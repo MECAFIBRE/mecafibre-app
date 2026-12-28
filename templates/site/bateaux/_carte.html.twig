@@ -1,0 +1,9 @@
+<article class="carte">
+    <a class="photo" href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}" tabindex="-1" aria-hidden="true">
+        {% if bateau.photoPrincipale %}<img src="{{ asset('/photos/bateaux/' ~ bateau.photoPrincipale.fichier) }}" alt="" {% if not tot|default(false) %}loading="lazy"{% endif %}>{% else %}<span>Photos à venir</span>{% endif %}
+        {% if bateau.vendu %}<strong class="vendu">Vendu</strong>{% endif %}
+    </a>
+    <h2><a href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}">{{ bateau.nom }}</a></h2>
+    <p class="discret">{{ [bateau.annee, bateau.moteur]|filter(v => v)|join(', ') }}<br>{{ bateau.port }}</p>
+    <p class="prix">{{ bateau.prix|number_format(0, ',', ' ') }} €</p>
+</article>

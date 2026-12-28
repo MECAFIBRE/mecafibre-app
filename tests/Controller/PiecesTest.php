@@ -77,6 +77,29 @@ class PiecesTest extends WebTestCase
         }
     }
 
+    public function testFichePiece(): void
+    {
+        $catalogue = static::getContainer()->get(CataloguePieces::class);
+        $catalogue->enregistrer((new Piece())->setNom('Hélice inox')->setReference('HEL-1')->setCategorie('Hélices et embases')->setEtat('Occasion')->setPrix(420));
+        $catalogue->enregistrer((new Piece())->setNom('Embase')->setCategorie('Hélices et embases')->setEtat('Neuf'));
+        $catalogue->enregistrer((new Piece())->setNom('Sonde')->setCategorie('Électronique')->setEtat('Neuf'));
+
+        $this->client->request('GET', '/pieces');
+        $this->client->clickLink('Hélice inox');
+        $this->assertSame('/pieces/helice-inox', $this->client->getRequest()->getPathInfo());
+        $this->assertSelectorTextContains('.resume', 'HEL-1');
+        $this->assertSelectorTextContains('.stock', 'En stock');
+        $this->assertSelectorCount(1, '.autres .carte');
+        $this->assertSelectorTextContains('.autres .carte h2', 'Embase');
+
+        // Le noyau a redémarré entre deux requêtes : on repart de la base
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(Piece::class)->findOneBy(['nom' => 'Hélice inox'])->setPublie(false);
+        $em->flush();
+        $this->client->request('GET', '/pieces/helice-inox');
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public function testRuptureDeStock(): void
     {
         static::getContainer()->get(CataloguePieces::class)->enregistrer((new Piece())->setNom('Sonde')->setCategorie('Électronique')->setEtat('Neuf'));

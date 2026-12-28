@@ -1,0 +1,34 @@
+{% extends 'site/base.html.twig' %}
+
+{% set prix = piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' %}
+{% block title %}{{ piece.nom }}{% endblock %}
+{% block meta %}
+    {% if not piece.publie %}<meta name="robots" content="noindex">{% endif %}
+    <meta name="description" content="{{ piece.nom }}, {{ piece.etat|lower }}. {{ prix }}. {{ piece.description|default('')|slice(0, 110) }}">
+    <meta property="og:title" content="{{ piece.nom }}">
+    {% if piece.photo %}<meta property="og:image" content="{{ absolute_url(asset('/photos/pieces/' ~ piece.photo)) }}">{% endif %}
+{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche">
+        {% if not piece.publie %}<p class="apercu">Aperçu : cette pièce est masquée, vous seul la voyez depuis l'admin.</p>{% endif %}
+        <p><a href="{{ path('pieces_liste') }}">Toutes les pièces</a></p>
+        <div class="colonnes colonnes-piece">
+            <div class="photo carree">{% if piece.photo %}<img src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="{{ piece.nom }}">{% else %}<span>Photo à venir</span>{% endif %}</div>
+            <div class="resume">
+                <span class="type">{{ piece.categorie }}</span>
+                <h1>{{ piece.nom }}</h1>
+                <p class="prix">{{ prix }}{% if piece.prix is not null %} <small class="discret">TTC</small>{% endif %}</p>
+                <p class="stock{{ piece.disponible ? '' : ' epuisee' }}">{{ piece.disponible ? "En stock à l'atelier" : 'Épuisée pour le moment' }}</p>
+                {% if piece.description %}<p>{{ piece.description|nl2br }}</p>{% endif %}
+                <dl><dt>État</dt><dd>{{ piece.etat }}</dd>{% if piece.reference %}<dt>Référence</dt><dd>{{ piece.reference }}</dd>{% endif %}</dl>
+                <a class="bouton" href="mailto:contact@mecafibre.com?subject={{ ('Pièce : ' ~ piece.nom ~ (piece.reference ? ' (' ~ piece.reference ~ ')'))|url_encode }}">{{ piece.disponible ? 'Demander cette pièce' : 'Demander un délai' }}</a>
+                <a class="bouton contour" href="tel:+33672858360">Appeler le 06 72 85 83 60</a>
+                <p class="discret">Indiquez la marque et le modèle du moteur : l'atelier vérifie la compatibilité avant de vous répondre.</p>
+            </div>
+        </div>
+        {% if voisines %}
+            <section class="autres"><h2>À voir aussi</h2><div class="cartes cartes-pieces">{% for voisine in voisines %}{{ include('site/pieces/_carte.html.twig', {piece: voisine}) }}{% endfor %}</div></section>
+        {% endif %}
+    </div>
+{% endblock %}

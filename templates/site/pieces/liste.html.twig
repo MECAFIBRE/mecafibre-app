@@ -15,13 +15,7 @@
         <p class="nombre" role="status">{{ total }} pièce{{ total > 1 ? 's' }}</p>
         <div class="cartes cartes-pieces">
             {% for piece in pieces %}
-                <article class="carte">
-                    <div class="photo carree">{% if piece.photo %}<img src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="{{ piece.nom }}" {% if loop.index > 4 %}loading="lazy"{% endif %}>{% else %}<span>Photo à venir</span>{% endif %}{% if not piece.disponible %}<strong class="vendu">Épuisée</strong>{% endif %}</div>
-                    <h2>{{ piece.nom }}</h2>
-                    <p class="discret">{{ piece.etat }}{% if piece.description %}. {{ piece.description }}{% endif %}{% if piece.reference %}<br>Réf. {{ piece.reference }}{% endif %}</p>
-                    <p class="prix">{{ piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' }}</p>
-                    <a href="mailto:contact@mecafibre.com?subject={{ ('Pièce : ' ~ piece.nom ~ (piece.reference ? ' (' ~ piece.reference ~ ')'))|url_encode }}">{{ piece.disponible ? 'Demander cette pièce' : 'Demander un délai' }}</a>
-                </article>
+                {{ include('site/pieces/_carte.html.twig', {tot: loop.index <= 4}) }}
             {% else %}
                 <p>Aucune pièce trouvée. <a href="{{ path('pieces_liste') }}">Voir tout le stock</a>, ou envoyez la référence à contact@mecafibre.com : l'atelier cherche chez ses fournisseurs.</p>
             {% endfor %}

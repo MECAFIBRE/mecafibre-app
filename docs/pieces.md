@@ -1,7 +1,7 @@
 # Pièces détachées
 
 - `/admin/pieces` : ajouter, modifier, masquer, marquer épuisée, supprimer. Une photo par pièce.
-- `/pieces` : la page publique, avec recherche et filtres. Une pièce épuisée reste visible, après les autres.
+- `/pieces` : la page publique, avec recherche et filtres, et une fiche par pièce. Une pièce épuisée reste visible, après les autres.
 
 Pour essayer en développement : `php bin/console app:demo:pieces`
 

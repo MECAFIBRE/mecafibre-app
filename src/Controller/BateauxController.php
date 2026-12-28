@@ -39,13 +39,16 @@ class BateauxController extends AbstractController
     }
 
     #[Route('/{slug}', name: 'fiche', methods: ['GET'])]
-    public function fiche(#[MapEntity(mapping: ['slug' => 'slug'])] Bateau $bateau): Response
+    public function fiche(#[MapEntity(mapping: ['slug' => 'slug'])] Bateau $bateau, BateauRepository $bateaux): Response
     {
         // L'admin peut relire une annonce masquée avant de la publier
         if (!$bateau->isPublie() && !$this->isGranted('ROLE_ADMIN')) {
             throw $this->createNotFoundException();
         }
 
-        return $this->render('site/bateaux/fiche.html.twig', ['bateau' => $bateau]);
+        return $this->render('site/bateaux/fiche.html.twig', [
+            'bateau' => $bateau,
+            'autres' => \array_slice(array_filter($bateaux->annonces(), static fn (Bateau $autre) => $autre !== $bateau), 0, 3),
+        ]);
     }
 }

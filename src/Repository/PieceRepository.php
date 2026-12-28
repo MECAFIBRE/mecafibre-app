@@ -45,6 +45,17 @@ class PieceRepository extends ServiceEntityRepository
         return $this->paginer($qb, $page);
     }
 
+    /** @return list<Piece> Autres pièces de la même catégorie, en stock d'abord. */
+    public function voisines(Piece $piece, int $limite = 4): array
+    {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.publie = true AND p.categorie = :categorie AND p.id != :id')
+            ->setParameter('categorie', $piece->getCategorie())->setParameter('id', $piece->getId())
+            ->orderBy('p.disponible', 'DESC')->addOrderBy('p.creeLe', 'DESC')->addOrderBy('p.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()->getResult();
+    }
+
     private function filtrer(QueryBuilder $qb, string $recherche): void
     {
         foreach (preg_split('/\s+/', mb_strtolower($recherche), -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $i => $mot) {

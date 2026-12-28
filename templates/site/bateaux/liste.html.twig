@@ -15,15 +15,7 @@
         <p class="nombre" role="status">{{ bateaux|length }} bateau{{ bateaux|length > 1 ? 'x' }}</p>
         <div class="cartes">
             {% for bateau in bateaux %}
-                <article class="carte">
-                    <a class="photo" href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}" tabindex="-1" aria-hidden="true">
-                        {% if bateau.photoPrincipale %}<img src="{{ asset('/photos/bateaux/' ~ bateau.photoPrincipale.fichier) }}" alt="" {% if loop.index > 3 %}loading="lazy"{% endif %}>{% else %}<span>Photos à venir</span>{% endif %}
-                        {% if bateau.vendu %}<strong class="vendu">Vendu</strong>{% endif %}
-                    </a>
-                    <h2><a href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}">{{ bateau.nom }}</a></h2>
-                    <p class="discret">{{ [bateau.annee, bateau.moteur]|filter(v => v)|join(', ') }}<br>{{ bateau.port }}</p>
-                    <p class="prix">{{ bateau.prix|number_format(0, ',', ' ') }} €</p>
-                </article>
+                {{ include('site/bateaux/_carte.html.twig', {tot: loop.index <= 3}) }}
             {% else %}
                 <p>Aucun bateau avec ces critères. <a href="{{ path('bateaux_liste') }}">Voir toutes les annonces</a>, ou appelez l'atelier au 06 72 85 83 60.</p>
             {% endfor %}

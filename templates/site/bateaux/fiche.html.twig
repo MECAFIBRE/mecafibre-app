@@ -29,7 +29,6 @@
                 <p class="prix">{% if bateau.vendu %}Vendu{% else %}{{ bateau.prix|number_format(0, ',', ' ') }} €{% endif %}</p>
                 <dl>
                     {% for libelle, valeur in {'Longueur': bateau.longueur, 'Moteur': bateau.moteur, 'Port': bateau.port} %}{% if valeur %}<dt>{{ libelle }}</dt><dd>{{ valeur }}</dd>{% endif %}{% endfor %}
-                    {% for ligne in bateau.caracteristiques %}<dt>{{ ligne.cle }}</dt><dd>{{ ligne.valeur }}</dd>{% endfor %}
                 </dl>
                 {% if not bateau.vendu %}
                     <a class="bouton" href="tel:+33672858360">Appeler le 06 72 85 83 60</a>
@@ -37,9 +36,13 @@
                 {% endif %}
             </div>
         </div>
-        <div class="texte">
-            {% if bateau.paragraphesDescription %}<h2>Description</h2>{% for paragraphe in bateau.paragraphesDescription %}<p>{{ paragraphe|nl2br }}</p>{% endfor %}{% endif %}
-            {% if bateau.listeTravaux %}<h2>Fait par l'atelier</h2><ul>{% for travail in bateau.listeTravaux %}<li>{{ travail }}</li>{% endfor %}</ul>{% endif %}
+        <div class="details">
+            {% if bateau.paragraphesDescription %}<section><h2>Le bateau</h2>{% for paragraphe in bateau.paragraphesDescription %}<p>{{ paragraphe|nl2br }}</p>{% endfor %}</section>{% endif %}
+            {% if bateau.caracteristiques %}<section><h2>Caractéristiques</h2><dl>{% for ligne in bateau.caracteristiques %}<dt>{{ ligne.cle }}</dt><dd>{{ ligne.valeur }}</dd>{% endfor %}</dl></section>{% endif %}
+            {% if bateau.listeTravaux %}<section><h2>Fait par l'atelier</h2><ul>{% for travail in bateau.listeTravaux %}<li>{{ travail }}</li>{% endfor %}</ul></section>{% endif %}
         </div>
+        {% if autres %}
+            <section class="autres"><h2>Autres bateaux</h2><div class="cartes">{% for autre in autres %}{{ include('site/bateaux/_carte.html.twig', {bateau: autre}) }}{% endfor %}</div></section>
+        {% endif %}
     </div>
 {% endblock %}
