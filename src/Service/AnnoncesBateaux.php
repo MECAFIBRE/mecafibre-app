@@ -9,7 +9,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\String\Slugger\SluggerInterface;
 
 /** Enregistre les annonces et garde les fichiers photo en accord avec la base. */
 class AnnoncesBateaux
@@ -17,7 +16,7 @@ class AnnoncesBateaux
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly BateauRepository $bateaux,
-        private readonly SluggerInterface $slugger,
+        private readonly SlugUnique $slugs,
         private readonly Filesystem $fichiers,
         #[Autowire('%dossier_photos_bateaux%')]
         private readonly string $dossier,
@@ -28,14 +27,7 @@ class AnnoncesBateaux
     public function enregistrer(Bateau $bateau): void
     {
         if (null === $bateau->getSlug()) {
-            $base = $this->slugger->slug($bateau->getNom().' '.$bateau->getAnnee(), '-', 'fr')->lower()->truncate(180)->trim('-')->toString() ?: 'bateau';
-            $slug = $base;
-
-            for ($i = 2; $this->bateaux->findOneBy(['slug' => $slug]); ++$i) {
-                $slug = "$base-$i";
-            }
-
-            $bateau->setSlug($slug);
+            $bateau->setSlug($this->slugs->creer($bateau->getNom().' '.$bateau->getAnnee(), $this->bateaux));
         }
 
         $this->em->persist($bateau);

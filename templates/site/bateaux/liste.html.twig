@@ -4,8 +4,8 @@
 {% block meta %}<meta name="description" content="Bateaux d'occasion contrôlés par l'atelier MECAFIBRE à Hendaye : pêche-promenade, semi-rigides, voiliers et vedettes.">{% endblock %}
 
 {% block contenu %}
-    <div class="bandeau"><div class="largeur"><h1>Des occasions passées par l'atelier</h1><p>Moteur révisé, coque contrôlée, points à surveiller notés. L'historique est remis avec la fiche.</p></div></div>
-    <div class="fond"><div class="largeur">
+    {{ include('site/_bandeau.html.twig', {image: 'images/bandeau-bateaux.jpg', titre: 'Bateaux à vendre', texte: "Chaque bateau est passé par l'atelier : moteur révisé, coque contrôlée, historique remis avec la fiche."}) }}
+    <div class="largeur corps">
         <form class="filtres" method="get" action="{{ path('bateaux_liste') }}" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
             <label>Type <select name="type"><option value="">Tous les types</option>{% for choix in constant('App\\Entity\\Bateau::TYPES') %}<option {% if choix == type %}selected{% endif %}>{{ choix }}</option>{% endfor %}</select></label>
             <label>Budget <select name="prix"><option value="">Tous les prix</option>{% for code, gamme in gammes %}<option value="{{ code }}" {% if code == prix %}selected{% endif %}>{{ gamme[0] }}</option>{% endfor %}</select></label>
@@ -20,16 +20,13 @@
                         {% if bateau.photoPrincipale %}<img src="{{ asset('/photos/bateaux/' ~ bateau.photoPrincipale.fichier) }}" alt="" {% if loop.index > 3 %}loading="lazy"{% endif %}>{% else %}<span>Photos à venir</span>{% endif %}
                         {% if bateau.vendu %}<strong class="vendu">Vendu</strong>{% endif %}
                     </a>
-                    <div>
-                        <span class="type">{{ bateau.type }}{% if bateau.annee %}, {{ bateau.annee }}{% endif %}</span>
-                        <h2><a href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}">{{ bateau.nom }}</a></h2>
-                        <dl>{% if bateau.moteur %}<dt>Moteur</dt><dd>{{ bateau.moteur }}</dd>{% endif %}<dt>Port</dt><dd>{{ bateau.port }}</dd></dl>
-                        <p class="prix">{{ bateau.prix|number_format(0, ',', ' ') }} €</p>
-                    </div>
+                    <h2><a href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}">{{ bateau.nom }}</a></h2>
+                    <p class="discret">{{ [bateau.annee, bateau.moteur]|filter(v => v)|join(', ') }}<br>{{ bateau.port }}</p>
+                    <p class="prix">{{ bateau.prix|number_format(0, ',', ' ') }} €</p>
                 </article>
             {% else %}
                 <p>Aucun bateau avec ces critères. <a href="{{ path('bateaux_liste') }}">Voir toutes les annonces</a>, ou appelez l'atelier au 06 72 85 83 60.</p>
             {% endfor %}
         </div>
-    </div></div>
+    </div>
 {% endblock %}

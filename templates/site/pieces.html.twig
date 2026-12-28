@@ -1,0 +1,38 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Pièces neuves et occasion{% endblock %}
+{% block meta %}<meta name="description" content="Pièces détachées de bateau neuves et d'occasion, contrôlées par l'atelier MECAFIBRE à Hendaye : hélices, embases, électronique, hydraulique.">{% endblock %}
+
+{% block contenu %}
+    {{ include('site/_bandeau.html.twig', {image: 'images/bandeau-pieces.jpg', titre: 'Pièces neuves et occasion', texte: "Contrôlées à l'atelier. Demandez la pièce, l'équipe confirme le prix, le délai et la compatibilité."}) }}
+    <div class="largeur corps">
+        <form class="filtres" method="get" action="{{ path('pieces_liste') }}" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
+            <label>Recherche <input type="search" name="q" value="{{ q }}" placeholder="Nom ou référence"></label>
+            <label>Catégorie <select name="categorie"><option value="">Toutes</option>{% for choix in constant('App\\Entity\\Piece::CATEGORIES') %}<option {% if choix == categorie %}selected{% endif %}>{{ choix }}</option>{% endfor %}</select></label>
+            <label>État <select name="etat"><option value="">Neuf et occasion</option>{% for choix in constant('App\\Entity\\Piece::ETATS') %}<option {% if choix == etat %}selected{% endif %}>{{ choix }}</option>{% endfor %}</select></label>
+            <noscript><button class="bouton">Filtrer</button></noscript>
+        </form>
+        <p class="nombre" role="status">{{ total }} pièce{{ total > 1 ? 's' }}</p>
+        <div class="cartes cartes-pieces">
+            {% for piece in pieces %}
+                <article class="carte">
+                    <div class="photo carree">{% if piece.photo %}<img src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="{{ piece.nom }}" {% if loop.index > 4 %}loading="lazy"{% endif %}>{% else %}<span>Photo à venir</span>{% endif %}{% if not piece.disponible %}<strong class="vendu">Épuisée</strong>{% endif %}</div>
+                    <h2>{{ piece.nom }}</h2>
+                    <p class="discret">{{ piece.etat }}{% if piece.description %}. {{ piece.description }}{% endif %}{% if piece.reference %}<br>Réf. {{ piece.reference }}{% endif %}</p>
+                    <p class="prix">{{ piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' }}</p>
+                    <a href="mailto:contact@mecafibre.com?subject={{ ('Pièce : ' ~ piece.nom ~ (piece.reference ? ' (' ~ piece.reference ~ ')'))|url_encode }}">{{ piece.disponible ? 'Demander cette pièce' : 'Demander un délai' }}</a>
+                </article>
+            {% else %}
+                <p>Aucune pièce trouvée. <a href="{{ path('pieces_liste') }}">Voir tout le stock</a>, ou envoyez la référence à contact@mecafibre.com : l'atelier cherche chez ses fournisseurs.</p>
+            {% endfor %}
+        </div>
+        {% if pages > 1 %}
+            {% set parametres = {q: q ?: null, categorie: categorie ?: null, etat: etat ?: null} %}
+            <nav class="pages" aria-label="Pages">
+                {% if page > 1 %}<a href="{{ path('pieces_liste', parametres|merge({page: page - 1})) }}">Page précédente</a>{% endif %}
+                <span>{{ page }} sur {{ pages }}</span>
+                {% if page < pages %}<a href="{{ path('pieces_liste', parametres|merge({page: page + 1})) }}">Page suivante</a>{% endif %}
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

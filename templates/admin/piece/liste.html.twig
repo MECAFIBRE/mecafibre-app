@@ -1,0 +1,52 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Pièces{% endblock %}
+
+{% macro basculer(piece, action, libelle) %}
+    <form method="post" action="{{ path('admin_piece_basculer', {id: piece.id, action: action}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit">{{ libelle }}</button></form>
+{% endmacro %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Pièces détachées</h1>
+        <div class="actions">
+            <a class="bouton" href="{{ path('pieces_liste') }}">Voir la page du site</a>
+            <a class="bouton principal" href="{{ path('admin_piece_nouvelle') }}">Ajouter une pièce</a>
+        </div>
+    </div>
+
+    <form class="recherche" method="get" action="{{ path('admin_piece_liste') }}" role="search" style="grid-template-columns: minmax(0, 1fr) auto">
+        <input type="search" name="q" value="{{ q }}" aria-label="Rechercher" placeholder="Nom, référence ou description">
+        <button class="bouton">Chercher</button>
+    </form>
+
+    <div class="lignes">
+        {% for piece in pieces %}
+            <article class="ligne-bateau">
+                {% if piece.photo %}<img class="vignette" src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="" loading="lazy">{% else %}<span class="vignette"></span>{% endif %}
+                <div>
+                    <h2><a href="{{ path('admin_piece_modifier', {id: piece.id}) }}">{{ piece.nom }}</a></h2>
+                    <span class="prix">{{ piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' }}</span>, {{ piece.etat|lower }}, {{ piece.categorie|lower }}{% if piece.reference %} <small>{{ piece.reference }}</small>{% endif %}<br>
+                    {% if piece.publie %}<span class="statut statut-en-ligne">En ligne</span>{% else %}<span class="statut statut-masque">Masquée</span>{% endif %}
+                    {% if not piece.disponible %}<span class="statut statut-vendu">Épuisée</span>{% endif %}
+                    {% if not piece.photo %}<small>Sans photo</small>{% endif %}
+                </div>
+                <div class="actions">
+                    {{ piece.disponible ? _self.basculer(piece, 'epuisee', 'Marquer épuisée') : _self.basculer(piece, 'en-stock', 'De nouveau en stock') }}
+                    {{ piece.publie ? _self.basculer(piece, 'masquer', 'Masquer') : _self.basculer(piece, 'publier', 'Mettre en ligne') }}
+                    <a class="bouton petit" href="{{ path('admin_piece_modifier', {id: piece.id}) }}">Modifier</a>
+                </div>
+            </article>
+        {% else %}
+            <p class="vide">{{ q ? 'Aucune pièce ne correspond.' : 'Aucune pièce. Ajoutez-en une : elle apparaîtra sur le site.' }}</p>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="filtres" aria-label="Pages" style="margin-top: 18px">
+            {% if page > 1 %}<a href="{{ path('admin_piece_liste', {q: q ?: null, page: page - 1}) }}">Précédentes</a>{% endif %}
+            <span>Page {{ page }} sur {{ pages }}, {{ total }} pièces</span>
+            {% if page < pages %}<a href="{{ path('admin_piece_liste', {q: q ?: null, page: page + 1}) }}">Suivantes</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

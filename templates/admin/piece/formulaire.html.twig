@@ -1,0 +1,39 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ piece.id ? piece.nom : 'Ajouter une pièce' }}{% endblock %}
+
+{% block contenu %}
+    <h1>{{ piece.id ? piece.nom : 'Ajouter une pièce' }}</h1>
+
+    {{ form_start(form, {attr: {class: 'carte formulaire', 'data-controller': 'photos', 'data-action': 'submit->photos#envoyer'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            <div class="large">{{ form_row(form.nom) }}</div>
+            {{ form_row(form.categorie) }}{{ form_row(form.etat) }}
+            {{ form_row(form.reference) }}{{ form_row(form.prix) }}
+            <div class="large">{{ form_row(form.description) }}</div>
+        </fieldset>
+        <fieldset class="photo-piece">
+            {% if piece.photo %}<img src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="Photo actuelle">{% endif %}
+            <div>
+                {{ form_label(form.fichierPhoto, piece.photo ? 'Remplacer la photo' : 'Ajouter une photo') }}
+                {{ form_errors(form.fichierPhoto) }}
+                {{ form_widget(form.fichierPhoto) }}
+                <p data-photos-target="etat" role="status"><small>JPEG, PNG ou WebP. Elle est réduite avant l'envoi.</small></p>
+                {% if piece.photo %}<label class="case">{{ form_widget(form.retirerPhoto) }} Retirer la photo actuelle</label>{% else %}{% do form.retirerPhoto.setRendered %}{% endif %}
+            </div>
+        </fieldset>
+        <fieldset>
+            <label class="case">{{ form_widget(form.disponible) }} En stock</label>
+            <label class="case">{{ form_widget(form.publie) }} Visible sur le site</label>
+        </fieldset>
+        <div class="actions">
+            <button class="bouton principal">Enregistrer</button>
+            <a class="bouton" href="{{ path('admin_piece_liste') }}">Retour à la liste</a>
+        </div>
+    {{ form_end(form) }}
+
+    {% if piece.id %}
+        <form method="post" action="{{ path('admin_piece_supprimer', {id: piece.id}) }}" data-turbo-confirm="Supprimer définitivement cette pièce et sa photo ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer la pièce</button></form>
+    {% endif %}
+{% endblock %}

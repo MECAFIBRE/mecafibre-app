@@ -215,3 +215,6 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
     .ligne-bateau .vignette { width: 90px; }
     .ligne-bateau .actions { grid-column: 1 / -1; }
 }
+
+/* Pièces détachées */
+.photo-piece img { width: 100%; max-width: 260px; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }

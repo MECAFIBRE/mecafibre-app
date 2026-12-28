@@ -11,7 +11,7 @@ export default class extends Controller {
     static targets = ['fichiers', 'etat'];
 
     async envoyer(event) {
-        if (this.pret) {
+        if (this.pret || this.fichiersTarget.files.length === 0) {
             this.pret = false;
 
             return;
