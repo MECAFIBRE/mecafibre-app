@@ -1,0 +1,31 @@
+{# Habillage du site public. Les pages pas encore reprises dans Symfony renvoient vers le site actuel. #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Réparation et maintenance navale à Hendaye{% endblock %} | MECAFIBRE</title>
+        {% block meta %}{% endblock %}
+        {% block importmap %}{{ importmap('site') }}{% endblock %}
+    </head>
+    <body>
+        {% set pages = {'Accueil.dc.html': 'Accueil', 'Activites.dc.html': 'Activités', bateaux: 'Bateaux à vendre', 'Pieces.dc.html': 'Pièces', 'Actualites.dc.html': 'Actualités', 'Contact.dc.html': 'Contact'} %}
+        <header class="haut">
+            <div class="largeur">
+                <a href="{{ site_actuel }}Accueil.dc.html"><img src="{{ asset('images/logo.png') }}" alt="MECAFIBRE, réparation et maintenance navale" width="576" height="175"></a>
+                <nav aria-label="Principal">
+                    {% for page, libelle in pages %}<a href="{{ page == 'bateaux' ? path('bateaux_liste') : site_actuel ~ page }}" {% if page == 'bateaux' %}aria-current="page"{% endif %}>{{ libelle }}</a>{% endfor %}
+                </nav>
+            </div>
+        </header>
+        <main>{% block contenu %}{% endblock %}</main>
+        <footer>
+            <div class="largeur">
+                <div><img src="{{ asset('images/logo-blanc.png') }}" alt="MECAFIBRE" width="576" height="175"><p>Zone technique portuaire<br>64700 Hendaye</p></div>
+                <div>{% for page, libelle in pages %}<a href="{{ page == 'bateaux' ? path('bateaux_liste') : site_actuel ~ page }}">{{ libelle }}</a>{% endfor %}</div>
+                <div>Lundi au vendredi, 8 h à 18 h<a href="tel:+33672858360">06 72 85 83 60</a><a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a></div>
+                <div><a href="{{ site_actuel }}Mentions-legales.dc.html">Mentions légales</a><a href="{{ site_actuel }}Confidentialite.dc.html">Confidentialité</a><a href="{{ site_actuel }}Cookies.dc.html">Cookies</a></div>
+            </div>
+        </footer>
+    </body>
+</html>

@@ -1,0 +1,74 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ bateau.id ? bateau.nom : 'Ajouter un bateau' }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>{{ bateau.id ? bateau.nom : 'Ajouter un bateau' }}</h1>
+        {% if bateau.id %}<a class="bouton" href="{{ path('bateaux_fiche', {slug: bateau.slug}) }}">Voir l'annonce</a>{% endif %}
+    </div>
+
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            <legend>Annonce</legend>
+            <div class="large">{{ form_row(form.nom) }}</div>
+            {{ form_row(form.type) }}{{ form_row(form.prix) }}{{ form_row(form.port) }}
+            {{ form_row(form.annee) }}{{ form_row(form.longueur) }}{{ form_row(form.moteur) }}
+            <div class="large">{{ form_row(form.description) }}</div>
+            <div class="large">{{ form_row(form.travaux) }}</div>
+        </fieldset>
+        <div data-controller="collection" data-collection-index-value="{{ form.caracteristiques|length }}">
+            <h2>Autres caractéristiques</h2>
+            <div class="caracteristiques" data-collection-target="lignes">
+                {% for ligne in form.caracteristiques %}{{ include('admin/bateau/_caracteristique.html.twig') }}{% endfor %}
+            </div>
+            <template data-collection-target="modele">{{ include('admin/bateau/_caracteristique.html.twig', {ligne: form.caracteristiques.vars.prototype}) }}</template>
+            <p><button type="button" class="bouton petit" data-action="collection#ajouter">Ajouter une caractéristique</button></p>
+            {% do form.caracteristiques.setRendered %}
+        </div>
+        <fieldset>
+            <label class="case">{{ form_widget(form.publie) }} Visible sur le site</label>
+            <label class="case">{{ form_widget(form.vendu) }} Vendu</label>
+        </fieldset>
+        <div class="actions">
+            <button class="bouton principal">{{ bateau.id ? 'Enregistrer' : 'Enregistrer et ajouter les photos' }}</button>
+            <a class="bouton" href="{{ path('admin_bateau_liste') }}">Retour à la liste</a>
+        </div>
+    {{ form_end(form) }}
+
+    {% if bateau.id %}
+        <section id="photos" style="margin-top: 34px">
+            <h2>Photos</h2>
+            <p>La première photo est celle de la liste. Enregistrez vos changements de texte avant d'ajouter des photos.</p>
+            <div class="photos">
+                {% for photo in bateau.photos %}
+                    {% set parametres = {id: bateau.id, photo: photo.id} %}
+                    <figure>
+                        <img src="{{ asset('/photos/bateaux/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy">
+                        <div class="actions">
+                            {% if not loop.first %}
+                                <form method="post" action="{{ path('admin_bateau_photo_placer', parametres) }}">{{ include('gestion/_jeton.html.twig') }}
+                                    <button class="bouton petit" name="rang" value="0">Mettre en premier</button>
+                                    {% if loop.index0 > 1 %}<button class="bouton petit" name="rang" value="{{ loop.index0 - 1 }}">Avancer</button>{% endif %}
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{{ path('admin_bateau_photo_supprimer', parametres) }}" data-turbo-confirm="Supprimer cette photo ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit danger">Supprimer</button></form>
+                        </div>
+                    </figure>
+                {% else %}<p class="vide">Aucune photo pour le moment.</p>{% endfor %}
+            </div>
+            <form method="post" enctype="multipart/form-data" action="{{ path('admin_bateau_photos', {id: bateau.id}) }}" class="carte" data-controller="photos" data-action="submit->photos#envoyer" style="max-width: 620px">
+                <label>Ajouter des photos <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required data-photos-target="fichiers"></label>
+                <p data-photos-target="etat" role="status"><small>JPEG, PNG ou WebP, 12 photos à la fois. Elles sont réduites avant l'envoi.</small></p>
+                {{ include('gestion/_jeton.html.twig') }}
+                <p><button class="bouton principal">Envoyer les photos</button></p>
+            </form>
+        </section>
+        <section>
+            <h2>Supprimer l'annonce</h2>
+            <p>Les photos sont supprimées aussi, sans retour possible. Pour la retirer du site un moment, décochez plutôt « Visible sur le site ».</p>
+            <form method="post" action="{{ path('admin_bateau_supprimer', {id: bateau.id}) }}" data-turbo-confirm="Supprimer définitivement cette annonce et ses photos ?" style="margin-top: 12px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer l'annonce</button></form>
+        </section>
+    {% endif %}
+{% endblock %}
