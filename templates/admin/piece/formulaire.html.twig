@@ -8,7 +8,7 @@
         {% if piece.id %}<a class="bouton" href="{{ path('pieces_fiche', {slug: piece.slug}) }}">Voir la fiche</a>{% endif %}
     </div>
 
-    {{ form_start(form, {attr: {class: 'carte formulaire', 'data-controller': 'photos', 'data-action': 'submit->photos#envoyer'}}) }}
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
         {{ form_errors(form) }}
         <fieldset>
             <div class="large">{{ form_row(form.nom) }}</div>
@@ -16,27 +16,19 @@
             {{ form_row(form.reference) }}{{ form_row(form.prix) }}
             <div class="large">{{ form_row(form.description) }}</div>
         </fieldset>
-        <fieldset class="photo-piece">
-            {% if piece.photo %}<img src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="Photo actuelle">{% endif %}
-            <div>
-                {{ form_label(form.fichierPhoto, piece.photo ? 'Remplacer la photo' : 'Ajouter une photo') }}
-                {{ form_errors(form.fichierPhoto) }}
-                {{ form_widget(form.fichierPhoto) }}
-                <p data-photos-target="etat" role="status"><small>JPEG, PNG ou WebP. Elle est réduite avant l'envoi.</small></p>
-                {% if piece.photo %}<label class="case">{{ form_widget(form.retirerPhoto) }} Retirer la photo actuelle</label>{% else %}{% do form.retirerPhoto.setRendered %}{% endif %}
-            </div>
-        </fieldset>
+        {{ include('admin/_caracteristiques.html.twig') }}
         <fieldset>
             <label class="case">{{ form_widget(form.disponible) }} En stock</label>
             <label class="case">{{ form_widget(form.publie) }} Visible sur le site</label>
         </fieldset>
         <div class="actions">
-            <button class="bouton principal">Enregistrer</button>
+            <button class="bouton principal">{{ piece.id ? 'Enregistrer' : 'Enregistrer et ajouter les photos' }}</button>
             <a class="bouton" href="{{ path('admin_piece_liste') }}">Retour à la liste</a>
         </div>
     {{ form_end(form) }}
 
     {% if piece.id %}
-        <form method="post" action="{{ path('admin_piece_supprimer', {id: piece.id}) }}" data-turbo-confirm="Supprimer définitivement cette pièce et sa photo ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer la pièce</button></form>
+        {{ include('admin/_photos.html.twig', {objet: piece, prefixe: 'admin_piece', dossier: 'pieces'}) }}
+        <form method="post" action="{{ path('admin_piece_supprimer', {id: piece.id}) }}" data-turbo-confirm="Supprimer définitivement cette pièce et ses photos ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer la pièce</button></form>
     {% endif %}
 {% endblock %}

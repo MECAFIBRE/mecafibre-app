@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class PiecesTest extends WebTestCase
 {
@@ -28,35 +29,40 @@ class PiecesTest extends WebTestCase
         (new Filesystem())->remove($this->dossier);
     }
 
-    public function testAjouterPuisModifierUnePieceAvecPhoto(): void
+    public function testAjouterUnePiecePuisSesPhotos(): void
     {
         $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
-        $this->client->request('GET', '/admin/pieces/nouvelle');
-        $saisie = ['piece[nom]' => 'Hélice inox', 'piece[categorie]' => 'Hélices et embases', 'piece[etat]' => 'Occasion', 'piece[prix]' => '1850'];
-
-        $this->client->submitForm('Enregistrer', $saisie + ['piece[fichierPhoto]' => $this->fichier('<?php echo 1;')]);
-        $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('.photo-piece', 'JPEG, PNG ou WebP');
-
-        $this->client->submitForm('Enregistrer', $saisie + ['piece[fichierPhoto]' => $this->fichier()]);
-        $this->assertResponseRedirects('/admin/pieces');
+        $page = $this->client->request('GET', '/admin/pieces/nouvelle');
+        $formulaire = $page->selectButton('Enregistrer et ajouter les photos')->form();
+        $valeurs = $formulaire->getPhpValues();
+        $valeurs['piece'] = ['nom' => 'Hélice inox', 'categorie' => 'Hélices et embases', 'etat' => 'Occasion', 'prix' => '1850', 'publie' => '1', 'disponible' => '1',
+            'caracteristiques' => [['cle' => 'Pas', 'valeur' => '17 pouces']]] + $valeurs['piece'];
+        $this->client->request('POST', '/admin/pieces/nouvelle', $valeurs);
         $piece = $this->relire();
-        $premiere = $this->dossier.'/'.$piece->getPhoto();
-        $this->assertFileExists($premiere);
+        $this->assertResponseRedirects('/admin/pieces/'.$piece->getId().'#photos');
 
+        $this->client->followRedirect();
+        $envoi = $this->client->getCrawler()->selectButton('Envoyer les photos')->form();
+        $this->client->request('POST', $envoi->getUri(), $envoi->getPhpValues(), ['photos' => [$this->envoi(), $this->envoi(), $this->envoi('<?php echo 1;')]]);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.message-erreur', 'JPEG, PNG ou WebP');
+        $this->assertCount(2, glob($this->dossier.'/*'));
+
+        $deuxieme = $this->relire()->getPhotos()[1]->getFichier();
+        $this->client->submitForm('Mettre en premier');
+        $this->assertSame($deuxieme, $this->relire()->getPhotoPrincipale()->getFichier());
+
+        $this->client->request('GET', '/pieces/helice-inox');
+        $this->assertSelectorCount(2, '.galerie img');
+        $this->assertSelectorTextContains('dl', '17 pouces');
         $this->client->request('GET', '/pieces');
-        $this->assertSelectorTextContains('.carte h2', 'Hélice inox');
         $this->assertSelectorTextContains('.carte .prix', '1 850 €');
-        $this->assertSelectorExists('.carte img');
 
-        // Remplacer la photo supprime l'ancien fichier, et un prix vide devient « sur demande »
+        // Un prix vide devient « sur demande », et la suppression retire aussi les fichiers
         $this->client->request('GET', '/admin/pieces/'.$piece->getId());
-        $this->client->submitForm('Enregistrer', ['piece[prix]' => '', 'piece[fichierPhoto]' => $this->fichier()]);
-        $this->assertFileDoesNotExist($premiere);
-        $this->assertCount(1, glob($this->dossier.'/*'));
+        $this->client->submitForm('Enregistrer', ['piece[prix]' => '']);
         $this->client->request('GET', '/pieces');
         $this->assertSelectorTextContains('.carte .prix', 'Prix sur demande');
-
         $this->client->request('GET', '/admin/pieces/'.$piece->getId());
         $this->client->submitForm('Supprimer la pièce');
         $this->assertSame([], glob($this->dossier.'/*'));
@@ -110,12 +116,12 @@ class PiecesTest extends WebTestCase
         $this->assertSelectorTextContains('.vendu', 'Épuisée');
     }
 
-    private function fichier(?string $contenu = null): string
+    private function envoi(?string $contenu = null): UploadedFile
     {
-        $chemin = tempnam(sys_get_temp_dir(), 'photo').'.png';
+        $chemin = tempnam(sys_get_temp_dir(), 'photo');
         file_put_contents($chemin, $contenu ?? base64_decode(self::PNG));
 
-        return $chemin;
+        return new UploadedFile($chemin, 'photo.png', test: true);
     }
 
     private function relire(): ?Piece

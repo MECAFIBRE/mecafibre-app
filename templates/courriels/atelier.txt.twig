@@ -1,0 +1,35 @@
+{% autoescape false %}
+{% if est_ticket -%}
+{{ recue.bateauNom }}, place {{ recue.place }}{{ recue.urgent ? ' (URGENT)' }}
+Domaine : {{ recue.typeLibelle }}
+{{ recue.clientPresent ? 'Le client veut être à bord.' : 'Intervention possible sans le client.' }}
+{%- else -%}
+{{ recue.typeLibelle }}
+{%- if recue.bateauConcerne %}
+
+Annonce : {{ recue.bateauConcerne.nom }}
+{%- endif %}
+{%- if recue.pieceConcernee %}
+
+Pièce : {{ recue.pieceConcernee.nom }}{{ recue.pieceConcernee.reference ? ', ' ~ recue.pieceConcernee.reference }}
+{%- endif %}
+{%- endif %}
+
+
+{{ est_ticket ? recue.description : recue.message }}
+
+{{ est_ticket ? recue.client : recue.nom }}
+{{ recue.telephone }}
+{{ recue.email }}
+{%- if recue.bateauModele %}
+
+Bateau et moteur : {{ recue.bateauModele }}
+{%- endif %}
+{%- if recue.photos|length %}
+
+Photos jointes : {{ recue.photos|length }}
+{%- endif %}
+
+
+Ouvrir dans l'admin : {{ est_ticket ? url('admin_ticket_voir', {id: recue.id}) : url('admin_demande_voir', {id: recue.id}) }}
+{% endautoescape %}

@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\PieceRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -59,8 +61,14 @@ class Piece
     #[ORM\Column]
     private bool $publie = true;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $photo = null;
+    /** @var array<int, array{cle: string, valeur: string}> */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $caracteristiques = [];
+
+    /** @var Collection<int, PhotoPiece> */
+    #[ORM\OneToMany(targetEntity: PhotoPiece::class, mappedBy: 'piece', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    private Collection $photos;
 
     #[ORM\Column]
     private ?\DateTimeImmutable $creeLe = null;
@@ -70,6 +78,7 @@ class Piece
 
     public function __construct()
     {
+        $this->photos = new ArrayCollection();
         $this->creeLe = new \DateTimeImmutable();
     }
 
@@ -192,16 +201,51 @@ class Piece
         return $this;
     }
 
-    public function getPhoto(): ?string
+    /** @return array<int, array{cle: string, valeur: string}> */
+    public function getCaracteristiques(): array
     {
-        return $this->photo;
+        return $this->caracteristiques;
     }
 
-    public function setPhoto(?string $photo): static
+    /** @param array<int, array{cle: string, valeur: string}> $caracteristiques */
+    public function setCaracteristiques(array $caracteristiques): static
     {
-        $this->photo = $photo;
+        $this->caracteristiques = array_values(array_filter(
+            $caracteristiques,
+            static fn (array $ligne) => '' !== trim((string) ($ligne['cle'] ?? '')),
+        ));
 
         return $this;
+    }
+
+    /** @return Collection<int, PhotoPiece> */
+    public function getPhotos(): Collection
+    {
+        return $this->photos;
+    }
+
+    public function addPhoto(PhotoPiece $photo): static
+    {
+        if (!$this->photos->contains($photo)) {
+            $this->photos->add($photo);
+            $photo->setPiece($this);
+        }
+
+        return $this;
+    }
+
+    public function removePhoto(PhotoPiece $photo): static
+    {
+        if ($this->photos->removeElement($photo) && $photo->getPiece() === $this) {
+            $photo->setPiece(null);
+        }
+
+        return $this;
+    }
+
+    public function getPhotoPrincipale(): ?PhotoPiece
+    {
+        return $this->photos->first() ?: null;
     }
 
     public function getCreeLe(): ?\DateTimeImmutable

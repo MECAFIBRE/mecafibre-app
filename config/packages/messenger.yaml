@@ -8,10 +8,11 @@ messenger:
         failed:
             dsn: 'doctrine://default?queue_name=failed'
             sign: true
-        # sync: 'sync://'
+        sync: 'sync://'
 
     routing:
-        Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+        # Les emails partent tout de suite : une file demanderait un processus messenger:consume en permanence
+        Symfony\Component\Mailer\Messenger\SendEmailMessage: sync
         Symfony\Component\Notifier\Message\ChatMessage: async
         Symfony\Component\Notifier\Message\SmsMessage: async
 

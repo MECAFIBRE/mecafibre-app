@@ -1,0 +1,52 @@
+# Site public
+
+| Page | Adresse | Où modifier le contenu |
+| --- | --- | --- |
+| Accueil | `/` | `templates/site/accueil.html.twig` |
+| Activités | `/activites` | `src/Site/Activites.php` |
+| Bateaux à vendre | `/bateaux-a-vendre` | admin, « Bateaux à vendre » |
+| Pièces | `/pieces` | admin, « Pièces » |
+| Actualités | `/actualites` | admin, « Actualités » |
+| Contact | `/contact` | `templates/site/contact.html.twig` |
+| Mentions légales, confidentialité, cookies | `/mentions-legales`, `/confidentialite`, `/cookies` | `templates/site/legal/` |
+
+Les adresses de l'ancien site (`/fr/Accueil.dc.html` et les autres) redirigent vers les nouvelles.
+
+## Demandes des clients
+
+- « Une intervention » crée un ticket, avec l'événement « Demande reçue depuis le site ». Le client arrive sur sa page de suivi, `/suivi/{clé secrète}`.
+- « Un devis » et « Un conseil ou une pièce » arrivent dans l'admin, « Demandes ». Le bouton « Créer un ticket » reprend les coordonnées et classe la demande.
+- Les photos vont dans `photos-clients/`, hors de `public/`. L'atelier voit celles des tickets, l'admin les voit toutes.
+- Le formulaire accepte 8 envois par quart d'heure et par adresse IP (`config/packages/rate_limiter.yaml`). Un champ caché écarte les robots.
+
+La politique de confidentialité annonce douze mois de conservation pour les demandes sans suite : supprimez-les depuis l'admin.
+
+## Emails
+
+Chaque demande envoie un message à l'atelier (`courriel_atelier` dans `config/services.yaml`) et un accusé de réception au client.
+Rien ne part tant que `MAILER_DSN` vaut `null://null`. Si l'envoi échoue, la demande est quand même enregistrée et l'erreur est dans les logs.
+
+## Installation
+
+```
+composer install
+php bin/console doctrine:migrations:migrate
+php bin/console app:articles:importer
+```
+
+`app:articles:importer` reprend les cinq articles de l'ancien site. Le relancer n'écrase rien.
+En développement, `app:demo:bateaux`, `app:demo:pieces` et `app:demo:charger` ajoutent des exemples.
+
+Pour essayer sans nginx : `php -S 0.0.0.0:8000 -t public bin/serveur.php`
+
+## Mise en ligne
+
+- `.env.local` : `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN` et `DEFAULT_URI=https://mecafibre.com`.
+- `php bin/console asset-map:compile` à chaque déploiement.
+- Gardez et sauvegardez `public/photos/`, `photos-clients/` et la base.
+- Derrière un proxy, réglez `trusted_proxies` : sinon la limite d'envois compte tous les visiteurs ensemble.
+- Complétez les pages légales. Ce qui manque s'affiche en haut de page quand vous êtes connecté à l'admin.
+
+## Photos
+
+Les images de `assets/images/site/` et `donnees/photos/` viennent d'Unsplash. Remplacez-les par des photos de l'atelier en gardant les noms de fichier, puis retirez les crédits des mentions légales.

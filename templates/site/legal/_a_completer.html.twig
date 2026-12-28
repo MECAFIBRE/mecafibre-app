@@ -1,0 +1,2 @@
+{# Rappel montré à l'admin seulement #}
+{% if is_granted('ROLE_ADMIN') %}<p class="apercu">À compléter avant la mise en ligne : {{ texte }}</p>{% endif %}

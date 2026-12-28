@@ -1,0 +1,28 @@
+{# Photos d'un bateau ou d'une pièce : objet, prefixe des routes, dossier public. #}
+<section id="photos" style="margin-top: 34px">
+    <h2>Photos</h2>
+    <p>La première photo est celle de la liste. Enregistrez vos changements de texte avant d'ajouter des photos.</p>
+    <div class="photos">
+        {% for photo in objet.photos %}
+            {% set parametres = {id: objet.id, photo: photo.id} %}
+            <figure>
+                <img src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy">
+                <div class="actions">
+                    {% if not loop.first %}
+                        <form method="post" action="{{ path(prefixe ~ '_photo_placer', parametres) }}">{{ include('gestion/_jeton.html.twig') }}
+                            <button class="bouton petit" name="rang" value="0">Mettre en premier</button>
+                            {% if loop.index0 > 1 %}<button class="bouton petit" name="rang" value="{{ loop.index0 - 1 }}">Avancer</button>{% endif %}
+                        </form>
+                    {% endif %}
+                    <form method="post" action="{{ path(prefixe ~ '_photo_supprimer', parametres) }}" data-turbo-confirm="Supprimer cette photo ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit danger">Supprimer</button></form>
+                </div>
+            </figure>
+        {% else %}<p class="vide">Aucune photo pour le moment.</p>{% endfor %}
+    </div>
+    <form method="post" enctype="multipart/form-data" action="{{ path(prefixe ~ '_photos', {id: objet.id}) }}" class="carte" data-controller="photos" data-action="submit->photos#envoyer" style="max-width: 620px">
+        <label>Ajouter des photos <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required data-photos-target="fichiers"></label>
+        <p data-photos-target="etat" role="status"><small>JPEG, PNG ou WebP, 12 photos à la fois. Elles sont réduites avant l'envoi.</small></p>
+        {{ include('gestion/_jeton.html.twig') }}
+        <p><button class="bouton principal">Envoyer les photos</button></p>
+    </form>
+</section>

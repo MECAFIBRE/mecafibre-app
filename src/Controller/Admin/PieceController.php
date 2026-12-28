@@ -3,9 +3,12 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Piece;
+use App\Entity\PhotoPiece;
 use App\Form\PieceType;
 use App\Repository\PieceRepository;
 use App\Service\CataloguePieces;
+use App\Service\Galerie;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
-#[Route('/admin/pieces', name: 'admin_piece_', requirements: ['id' => Requirement::DIGITS])]
+#[Route('/admin/pieces', name: 'admin_piece_', requirements: ['id' => Requirement::DIGITS, 'photo' => Requirement::DIGITS])]
 class PieceController extends AbstractController
 {
     public function __construct(private readonly CataloguePieces $catalogue)
@@ -36,13 +39,32 @@ class PieceController extends AbstractController
     #[Route('/nouvelle', name: 'nouvelle', methods: ['GET', 'POST'])]
     public function nouvelle(Request $request): Response
     {
-        return $this->formulaire(new Piece(), $request);
+        $piece = new Piece();
+        $form = $this->createForm(PieceType::class, $piece)->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->catalogue->enregistrer($piece);
+            $this->addFlash('succes', 'Pièce enregistrée. Ajoutez maintenant les photos.');
+
+            return $this->versPiece($piece, 'photos');
+        }
+
+        return $this->render('admin/piece/formulaire.html.twig', ['form' => $form, 'piece' => $piece]);
     }
 
     #[Route('/{id}', name: 'modifier', methods: ['GET', 'POST'])]
     public function modifier(Piece $piece, Request $request): Response
     {
-        return $this->formulaire($piece, $request);
+        $form = $this->createForm(PieceType::class, $piece)->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->catalogue->enregistrer($piece);
+            $this->addFlash('succes', 'Pièce enregistrée.');
+
+            return $this->versPiece($piece);
+        }
+
+        return $this->render('admin/piece/formulaire.html.twig', ['form' => $form, 'piece' => $piece]);
     }
 
     /** Boutons rapides de la liste. */
@@ -56,7 +78,7 @@ class PieceController extends AbstractController
         };
         $this->catalogue->enregistrer($piece);
 
-        return $this->versListe();
+        return $this->redirectToRoute('admin_piece_liste', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id}/supprimer', name: 'supprimer', methods: ['POST'])]
@@ -66,25 +88,43 @@ class PieceController extends AbstractController
         $this->catalogue->supprimer($piece);
         $this->addFlash('succes', \sprintf('« %s » est supprimée.', $piece->getNom()));
 
-        return $this->versListe();
+        return $this->redirectToRoute('admin_piece_liste', [], Response::HTTP_SEE_OTHER);
     }
 
-    private function formulaire(Piece $piece, Request $request): Response
+    #[Route('/{id}/photos', name: 'photos', methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function ajouterPhotos(Piece $piece, Request $request, Galerie $galerie): Response
     {
-        $form = $this->createForm(PieceType::class, $piece)->handleRequest($request);
+        [$acceptees, $erreurs] = $galerie->trier($request->files->all('photos'));
+        $this->catalogue->ajouterPhotos($piece, $acceptees);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->catalogue->enregistrer($piece, $form->get('fichierPhoto')->getData(), $form->get('retirerPhoto')->getData());
-            $this->addFlash('succes', \sprintf('« %s » est enregistrée.', $piece->getNom()));
-
-            return $this->versListe();
+        foreach ($erreurs as $erreur) {
+            $this->addFlash('erreur', $erreur);
         }
 
-        return $this->render('admin/piece/formulaire.html.twig', ['form' => $form, 'piece' => $piece]);
+        return $this->versPiece($piece, 'photos');
     }
 
-    private function versListe(): Response
+    #[Route('/{id}/photos/{photo}/placer', name: 'photo_placer', methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function placerPhoto(Piece $piece, #[MapEntity(mapping: ['photo' => 'id', 'id' => 'piece'])] PhotoPiece $photo, Request $request): Response
     {
-        return $this->redirectToRoute('admin_piece_liste', [], Response::HTTP_SEE_OTHER);
+        $this->catalogue->placerPhoto($photo, $request->getPayload()->getInt('rang'));
+
+        return $this->versPiece($piece, 'photos');
+    }
+
+    #[Route('/{id}/photos/{photo}/supprimer', name: 'photo_supprimer', methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function supprimerPhoto(Piece $piece, #[MapEntity(mapping: ['photo' => 'id', 'id' => 'piece'])] PhotoPiece $photo): Response
+    {
+        $this->catalogue->supprimerPhoto($photo);
+
+        return $this->versPiece($piece, 'photos');
+    }
+
+    private function versPiece(Piece $piece, string $ancre = ''): Response
+    {
+        return $this->redirectToRoute('admin_piece_modifier', ['id' => $piece->getId()] + ($ancre ? ['_fragment' => $ancre] : []), Response::HTTP_SEE_OTHER);
     }
 }

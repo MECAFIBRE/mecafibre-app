@@ -1,5 +1,5 @@
 <article class="carte">
-    <a class="photo carree" href="{{ path('pieces_fiche', {slug: piece.slug}) }}" tabindex="-1" aria-hidden="true">{% if piece.photo %}<img src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="" {% if not tot|default(false) %}loading="lazy"{% endif %}>{% else %}<span>Photo à venir</span>{% endif %}{% if not piece.disponible %}<strong class="vendu">Épuisée</strong>{% endif %}</a>
+    <a class="photo carree" href="{{ path('pieces_fiche', {slug: piece.slug}) }}" tabindex="-1" aria-hidden="true">{% if piece.photoPrincipale %}<img src="{{ asset('/photos/pieces/' ~ piece.photoPrincipale.fichier) }}" alt="" {% if not tot|default(false) %}loading="lazy"{% endif %}>{% else %}<span>Photo à venir</span>{% endif %}{% if not piece.disponible %}<strong class="vendu">Épuisée</strong>{% endif %}</a>
     <h2><a href="{{ path('pieces_fiche', {slug: piece.slug}) }}">{{ piece.nom }}</a></h2>
     <p class="discret">{{ piece.etat }}{% if piece.reference %}, réf. {{ piece.reference }}{% endif %}</p>
     <p class="prix">{{ piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' }}</p>

@@ -2,14 +2,16 @@
 
 {% block body %}
     {% set nombre_nouveaux = nombre_nouveaux_tickets() %}
+    {% set nombre_demandes = nombre_nouvelles_demandes() %}
     {% set onglet = app.current_route|default('') %}
     <header class="entete">
         <a href="{{ path('admin_tableau_de_bord') }}"><img src="{{ asset('images/logo-blanc.png') }}" alt="Mecafibre, tableau de bord" width="576" height="175"></a>
         <nav aria-label="Administration">
-            {% for route, libelle in {admin_ticket: 'Tickets', admin_planning: 'Planning', admin_bateau: 'Bateaux à vendre', admin_piece: 'Pièces', admin_intervenant: 'Équipe'} %}
-                <a href="{{ path(route != 'admin_planning' ? route ~ '_liste' : route) }}" {% if onglet starts with route %}aria-current="page"{% endif %}>{{ libelle }}{% if route == 'admin_ticket' and nombre_nouveaux %} <span class="pastille">{{ nombre_nouveaux }}<span class="cache"> nouveaux</span></span>{% endif %}</a>
+            {% for route, libelle in {admin_ticket: 'Tickets', admin_planning: 'Planning', admin_demande: 'Demandes', admin_bateau: 'Bateaux à vendre', admin_piece: 'Pièces', admin_article: 'Actualités', admin_intervenant: 'Équipe'} %}
+                <a href="{{ path(route != 'admin_planning' ? route ~ '_liste' : route) }}" {% if onglet starts with route %}aria-current="page"{% endif %}>{{ libelle }}{% if route == 'admin_ticket' and nombre_nouveaux %} <span class="pastille">{{ nombre_nouveaux }}<span class="cache"> nouveaux</span></span>{% endif %}{% if route == 'admin_demande' and nombre_demandes %} <span class="pastille">{{ nombre_demandes }}<span class="cache"> nouvelles</span></span>{% endif %}</a>
             {% endfor %}
             <a href="{{ path('atelier_accueil') }}">Écran atelier</a>
+            <a href="{{ path('accueil') }}">Voir le site</a>
         </nav>
         <p class="compte">{{ app.user.prenomNom }} <a href="{{ logout_path('main') }}" data-turbo="false">Se déconnecter</a></p>
     </header>

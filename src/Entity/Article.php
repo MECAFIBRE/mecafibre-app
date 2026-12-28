@@ -130,7 +130,7 @@ class Article
 
     public function setContenu(string $contenu): static
     {
-        $this->contenu = $contenu;
+        $this->contenu = str_replace("\r\n", "\n", $contenu);
 
         return $this;
     }
@@ -141,6 +141,28 @@ class Article
         $blocs = preg_split("/\n\s*\n/", trim((string) $this->contenu)) ?: [];
 
         return array_values(array_filter(array_map('trim', $blocs), static fn (string $b) => '' !== $b));
+    }
+
+    /**
+     * Contenu découpé pour l'affichage : « ## » ouvre un intertitre, « - » une ligne de liste.
+     *
+     * @return list<array{type: 'titre'|'liste'|'texte', texte: string, lignes: list<string>}>
+     */
+    public function getBlocs(): array
+    {
+        return array_map(static function (string $bloc): array {
+            $lignes = array_map('trim', explode("\n", $bloc));
+
+            if (str_starts_with($bloc, '## ')) {
+                return ['type' => 'titre', 'texte' => trim(substr($bloc, 3)), 'lignes' => []];
+            }
+
+            if (array_all($lignes, static fn (string $ligne) => str_starts_with($ligne, '- '))) {
+                return ['type' => 'liste', 'texte' => '', 'lignes' => array_map(static fn (string $ligne) => substr($ligne, 2), $lignes)];
+            }
+
+            return ['type' => 'texte', 'texte' => $bloc, 'lignes' => []];
+        }, $this->getParagraphes());
     }
 
     public function getPhoto(): ?string

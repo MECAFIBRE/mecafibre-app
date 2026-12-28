@@ -1,0 +1,37 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ article.id ? article.titre : 'Écrire un article' }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>{{ article.id ? article.titre : 'Écrire un article' }}</h1>
+        {% if article.id %}<a class="bouton" href="{{ path('actualites_article', {slug: article.slug}) }}">Voir l'article</a>{% endif %}
+    </div>
+
+    {{ form_start(form, {attr: {class: 'carte formulaire', 'data-controller': 'photos', 'data-photos-max-value': 1, 'data-action': 'submit->photos#envoyer'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            <div class="large">{{ form_row(form.titre) }}</div>
+            {{ form_row(form.categorie) }}{{ form_row(form.datePublication) }}
+            <div class="large">{{ form_row(form.extrait) }}</div>
+            <div class="large">{{ form_row(form.contenu) }}</div>
+        </fieldset>
+        <fieldset class="photo-piece">
+            {% if article.photo %}<img src="{{ asset('/photos/articles/' ~ article.photo) }}" alt="Photo actuelle">{% endif %}
+            <div>
+                {{ form_row(form.fichierPhoto) }}
+                <p data-photos-target="etat" role="status"></p>
+                {% if article.photo %}<label class="case">{{ form_widget(form.retirerPhoto) }} Retirer la photo actuelle</label>{% else %}{% do form.retirerPhoto.setRendered %}{% endif %}
+            </div>
+        </fieldset>
+        <label class="case">{{ form_widget(form.publie) }} Visible sur le site</label>
+        <div class="actions">
+            <button class="bouton principal">Enregistrer</button>
+            <a class="bouton" href="{{ path('admin_article_liste') }}">Retour à la liste</a>
+        </div>
+    {{ form_end(form) }}
+
+    {% if article.id %}
+        <form method="post" action="{{ path('admin_article_supprimer', {id: article.id}) }}" data-turbo-confirm="Supprimer définitivement cet article ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer l'article</button></form>
+    {% endif %}
+{% endblock %}

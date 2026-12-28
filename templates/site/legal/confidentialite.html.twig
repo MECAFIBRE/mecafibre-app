@@ -1,0 +1,31 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Politique de confidentialité{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche prose">
+        <h1>Politique de confidentialité</h1>
+        {{ include('site/legal/_a_completer.html.twig', {texte: "nom et pays de l'hébergeur du site et du service d'envoi des emails."}) }}
+        <p>Cette page explique quelles données personnelles MECAFIBRE recueille, pourquoi, combien de temps elles sont conservées et comment exercer vos droits.</p>
+        <h2>Données recueillies</h2>
+        <p>Les seules données recueillies sont celles que vous saisissez dans le formulaire de contact :</p>
+        <ul>
+            <li>vos coordonnées : prénom, nom, email, téléphone ;</li>
+            <li>votre bateau : nom, place au port, modèle et moteur ;</li>
+            <li>la description de votre demande et les photos que vous joignez.</li>
+        </ul>
+        <p>Les photos sont réduites dans votre navigateur avant l'envoi, ce qui retire la position GPS qu'elles peuvent contenir. Aucune donnée bancaire n'est collectée sur ce site.</p>
+        <h2>Finalité et base légale</h2>
+        <p>Ces données servent uniquement à traiter votre demande : répondre à une question, établir un devis, planifier et suivre une intervention. La base légale est l'intérêt légitime de l'entreprise à répondre à une sollicitation, et le cas échéant l'exécution du contrat de réparation.</p>
+        <h2>Destinataires</h2>
+        <p>Les données sont traitées par l'équipe de MECAFIBRE et, si besoin, par le prestataire qui intervient sur votre bateau. Elles ne sont ni vendues, ni transmises à des tiers à des fins de prospection.</p>
+        <h2>Page de suivi</h2>
+        <p>Après une demande d'intervention, vous recevez l'adresse d'une page de suivi. Toute personne qui a cette adresse peut la consulter : ne la publiez pas. Elle ne montre ni votre téléphone, ni votre email, ni vos photos.</p>
+        <h2>Durée de conservation</h2>
+        <p>Les demandes sans suite sont conservées douze mois. Les données liées à une intervention réalisée sont conservées le temps nécessaire au suivi technique du bateau et aux obligations comptables, soit dix ans pour les pièces comptables.</p>
+        <h2>Vos droits</h2>
+        <p>Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation et d'opposition. Pour l'exercer, écrivez à contact@mecafibre.com ou à MECAFIBRE, zone technique portuaire, 64700 Hendaye. Une réponse vous est apportée dans un délai d'un mois. En cas de désaccord, vous pouvez saisir la CNIL.</p>
+        <h2>Sécurité</h2>
+        <p>Les demandes et les photos sont enregistrées sur le serveur du site, accessibles à l'équipe après connexion par mot de passe. Une copie du message arrive dans la messagerie de l'entreprise.</p>
+    </div>
+{% endblock %}

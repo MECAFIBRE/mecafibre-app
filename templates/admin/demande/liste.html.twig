@@ -1,0 +1,27 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Demandes{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><div><h1>Demandes</h1><p>Devis, conseils et pièces. Les interventions arrivent dans les tickets.</p></div></div>
+    <nav class="filtres" aria-label="Filtrer par statut">
+        {% for code, libelle in {ouvertes: 'À traiter'}|merge(constant('App\\Entity\\Demande::STATUTS')) %}<a href="{{ path('admin_demande_liste', {statut: code}) }}" {% if code == statut %}aria-current="page"{% endif %}>{{ libelle }} {{ nombres[code] }}</a>{% endfor %}
+    </nav>
+    <div class="lignes">
+        {% for demande in demandes %}
+            <a class="ligne ligne-demande" href="{{ path('admin_demande_voir', {id: demande.id}) }}">
+                <div><strong>{{ demande.nom }}</strong>, {{ demande.typeLibelle|lower }}<br><small>{{ demande.message|slice(0, 140) }}{{ demande.message|length > 140 ? '…' }}</small></div>
+                <div class="etat"><span class="statut statut-{{ demande.statut == 'nouvelle' ? 'nouveau' : (demande.statut == 'traitee' ? 'termine' : 'en_cours') }}">{{ demande.statutLibelle }}</span><br><small>{{ demande.recueLe|depuis }}</small></div>
+            </a>
+        {% else %}
+            <p class="vide">Aucune demande ici.</p>
+        {% endfor %}
+    </div>
+    {% if pages > 1 %}
+        <nav class="filtres" aria-label="Pages" style="margin-top: 18px">
+            {% if page > 1 %}<a href="{{ path('admin_demande_liste', {statut: statut, page: page - 1}) }}">Précédentes</a>{% endif %}
+            <span>Page {{ page }} sur {{ pages }}</span>
+            {% if page < pages %}<a href="{{ path('admin_demande_liste', {statut: statut, page: page + 1}) }}">Suivantes</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

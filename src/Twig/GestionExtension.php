@@ -2,7 +2,9 @@
 
 namespace App\Twig;
 
+use App\Entity\Demande;
 use App\Entity\Ticket;
+use App\Repository\DemandeRepository;
 use App\Repository\TicketRepository;
 use App\Service\Format;
 use App\Service\GestionTickets;
@@ -15,6 +17,7 @@ class GestionExtension
         private readonly Format $format,
         private readonly TicketRepository $tickets,
         private readonly GestionTickets $gestion,
+        private readonly DemandeRepository $demandes,
     ) {
     }
 
@@ -28,6 +31,12 @@ class GestionExtension
     public function jour(\DateTimeInterface $date): string
     {
         return $this->format->jour($date);
+    }
+
+    #[AsTwigFilter('date_longue')]
+    public function dateLongue(\DateTimeInterface $date): string
+    {
+        return $this->format->date($date);
     }
 
     #[AsTwigFilter('heure')]
@@ -46,6 +55,12 @@ class GestionExtension
     public function nombreNouveauxTickets(): int
     {
         return $this->tickets->count(['statut' => Ticket::STATUT_NOUVEAU]);
+    }
+
+    #[AsTwigFunction('nombre_nouvelles_demandes')]
+    public function nombreNouvellesDemandes(): int
+    {
+        return $this->demandes->count(['statut' => Demande::STATUT_NOUVELLE]);
     }
 
     #[AsTwigFunction('peut')]

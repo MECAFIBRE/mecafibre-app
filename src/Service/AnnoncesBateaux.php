@@ -7,17 +7,16 @@ use App\Entity\PhotoBateau;
 use App\Repository\BateauRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-/** Enregistre les annonces et garde les fichiers photo en accord avec la base. */
+/** Enregistre les bateaux à vendre et garde les fichiers photo en accord avec la base. */
 class AnnoncesBateaux
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly BateauRepository $bateaux,
         private readonly SlugUnique $slugs,
-        private readonly Filesystem $fichiers,
+        private readonly Galerie $galerie,
         #[Autowire('%dossier_photos_bateaux%')]
         private readonly string $dossier,
     ) {
@@ -36,10 +35,10 @@ class AnnoncesBateaux
 
     public function supprimer(Bateau $bateau): void
     {
-        $chemins = $bateau->getPhotos()->map($this->chemin(...))->toArray();
+        $noms = $bateau->getPhotos()->map(static fn (PhotoBateau $photo) => $photo->getFichier())->toArray();
         $this->em->remove($bateau);
         $this->em->flush();
-        $this->fichiers->remove($chemins);
+        $this->galerie->supprimer($this->dossier, $noms);
     }
 
     /** @param iterable<UploadedFile> $envois Images déjà validées. */
@@ -48,9 +47,7 @@ class AnnoncesBateaux
         $position = \count($bateau->getPhotos());
 
         foreach ($envois as $envoi) {
-            $nom = bin2hex(random_bytes(12)).'.'.$envoi->guessExtension();
-            $envoi->move($this->dossier, $nom);
-            $bateau->addPhoto((new PhotoBateau())->setFichier($nom)->setPosition($position++));
+            $bateau->addPhoto((new PhotoBateau())->setFichier($this->galerie->ranger($envoi, $this->dossier))->setPosition($position++));
         }
 
         $this->em->flush();
@@ -58,33 +55,16 @@ class AnnoncesBateaux
 
     public function supprimerPhoto(PhotoBateau $photo): void
     {
-        $chemin = $this->chemin($photo);
         $bateau = $photo->getBateau();
         $bateau->removePhoto($photo);
-        $this->numeroter($bateau->getPhotos()->getValues());
+        $this->galerie->numeroter($bateau->getPhotos());
         $this->em->flush();
-        $this->fichiers->remove($chemin);
+        $this->galerie->supprimer($this->dossier, [$photo->getFichier()]);
     }
 
-    /** Place la photo au rang donné, en décalant les autres. Le rang 0 est la photo principale. */
     public function placerPhoto(PhotoBateau $photo, int $rang): void
     {
-        $photos = array_values(array_filter($photo->getBateau()->getPhotos()->toArray(), static fn (PhotoBateau $p) => $p !== $photo));
-        array_splice($photos, max(0, min($rang, \count($photos))), 0, [$photo]);
-        $this->numeroter($photos);
+        $this->galerie->placer($photo->getBateau()->getPhotos(), $photo, $rang);
         $this->em->flush();
-    }
-
-    /** @param list<PhotoBateau> $photos */
-    private function numeroter(array $photos): void
-    {
-        foreach ($photos as $rang => $photo) {
-            $photo->setPosition($rang);
-        }
-    }
-
-    private function chemin(PhotoBateau $photo): string
-    {
-        return $this->dossier.'/'.$photo->getFichier();
     }
 }

@@ -1,0 +1,42 @@
+[
+    {
+        "slug": "remotorisation",
+        "date": "2026-08-12",
+        "categorie": "Retour de chantier",
+        "titre": "Remotorisation complète d'une vedette de 8 mètres à Hendaye",
+        "extrait": "Dépose de l'ancien in-bord, adaptation du berceau, alignement de ligne d'arbre et mise au point : deux semaines d'atelier, moteur pour moteur.",
+        "contenu": "Le propriétaire d'une vedette de 8 mètres basée à Hendaye nous a confié son bateau en juin : moteur d'origine de 2003, 3 200 heures, consommation en hausse et démarrages difficiles à froid. Après diagnostic, la réparation dépassait la moitié du prix d'un moteur neuf. Nous avons proposé une remotorisation.\n\n## Le diagnostic avant décision\n\nAvant tout devis, nous avons relevé les compressions, contrôlé l'échangeur et testé l'injection. Le rapport chiffré a permis au propriétaire de comparer sereinement : réparation lourde d'un côté, moteur neuf et garantie de l'autre.\n\n- Compressions inégales sur deux cylindres, écart de 18 %.\n- Échangeur entartré, circuit d'eau de mer partiellement obstrué.\n- Support moteur avant fissuré, à reprendre dans tous les cas.\n\n## Deux semaines de chantier\n\nLa dépose a demandé le démontage partiel du plancher de cockpit. Le berceau a été repris en composite pour recevoir les silentblocs du nouveau moteur, puis stratifié et laissé en séchage 48 heures. L'alignement de la ligne d'arbre a été fait au comparateur, bateau à l'eau, après 24 heures de reprise de forme de la coque.\n\nLe tableau électrique a été adapté au faisceau du moteur neuf, avec un bornier repéré et un schéma laissé à bord. Essais en mer sur deux sorties : contrôle des températures, du régime maximal et de la consommation à différentes allures.\n\n## Ce que ça change pour le propriétaire\n\nÀ allure de croisière, la consommation relevée a baissé d'environ un quart par rapport aux valeurs du carnet d'entretien précédent. Le bateau est reparti fin juillet, avec un carnet de suivi neuf et une première révision programmée à 100 heures."
+    },
+    {
+        "slug": "hivernage",
+        "date": "2026-07-28",
+        "categorie": "Conseil d'entretien",
+        "titre": "Hivernage : ce qu'il faut faire avant de sortir le bateau de l'eau",
+        "extrait": "Rinçage du circuit de refroidissement, vidange, traitement du carburant, protection de l'électronique. La liste que nous suivons à l'atelier, dans l'ordre.",
+        "contenu": "Sur la côte basque, l'hivernage est moins une affaire de gel que d'humidité et de sel. Un bateau laissé six mois sans préparation repart au printemps avec des problèmes qui coûtent plus cher que la préparation elle-même.\n\n## Le moteur en premier\n\n- Rincer le circuit de refroidissement à l'eau douce, moteur tournant, jusqu'à température.\n- Vidanger l'huile moteur chaude et remplacer le filtre : les acides restent moins longtemps dans le carter.\n- Vidanger l'embase et vérifier la couleur de l'huile, indice d'une entrée d'eau.\n- Remplir le réservoir à 90 % et ajouter un stabilisateur de carburant.\n\n## La coque et les circuits\n\nLa sortie d'eau est le bon moment pour un carénage complet : la coque se nettoie beaucoup plus facilement avant que les salissures sèchent. Nous profitons de la manutention pour contrôler les passe-coques, les vannes et l'état des anodes.\n\n## L'intérieur et l'électronique\n\n- Débarquer les textiles et laisser les coffres ouverts pour la ventilation.\n- Déposer l'électronique portable et les batteries, ou les maintenir sur chargeur régulé.\n- Graisser les glissières, les serrures et les articulations de capot.\n- Bâcher en laissant circuler l'air : une bâche étanche posée à même le pont fait plus de dégâts qu'une absence de bâche.\n\nL'atelier prend en charge l'hivernage complet, du créneau de sortie d'eau à la remise en service au printemps. Les créneaux d'octobre et de novembre partent tôt : mieux vaut réserver dès septembre."
+    },
+    {
+        "slug": "banc-diagnostic",
+        "date": "2026-06-09",
+        "categorie": "Atelier",
+        "titre": "Nouveau banc de diagnostic électronique multimarques",
+        "extrait": "L'atelier lit désormais les calculateurs des principales marques de hors-bord et d'in-bord, avec relevés de paramètres moteur en fonctionnement.",
+        "contenu": "Depuis ce mois de juin, l'atelier d'Hendaye est équipé d'une interface de diagnostic multimarques. Concrètement, nous branchons le moteur, nous lisons les codes défaut et surtout nous enregistrons les paramètres en fonctionnement : régime, pression de rampe, avance, températures, tension de charge.\n\n## Pourquoi ça change le diagnostic\n\nBeaucoup de pannes intermittentes ne laissent aucun code. Un relevé en charge, moteur chaud, montre ce que ressent le calculateur au moment où le problème apparaît. Cela évite de remplacer des pièces au hasard, ce qui est la partie la plus coûteuse d'une réparation mal engagée.\n\n- Lecture et effacement des codes défaut, historiques inclus.\n- Relevé des paramètres en navigation, exportable en fichier.\n- Test des actionneurs et des capteurs à l'arrêt.\n- Contrôle de l'heure de fonctionnement réelle, utile avant achat d'occasion.\n\nLe diagnostic est facturé au forfait et déduit du devis si les travaux nous sont confiés. Il est également possible de le demander seul, par exemple dans le cadre d'une expertise avant achat."
+    },
+    {
+        "slug": "osmose-voilier",
+        "date": "2026-04-22",
+        "categorie": "Retour de chantier",
+        "titre": "Traitement préventif de l'osmose sur un voilier de 9,50 m",
+        "extrait": "Sondage de la coque, décapage du tiers avant, séchage contrôlé pendant cinq semaines, puis cycle époxy. Le déroulé complet du chantier.",
+        "contenu": "Un voilier de croisière de 2004, basé à Hendaye, présentait quelques cloques sur l'avant. Rien d'alarmant, mais le propriétaire souhaitait traiter avant que la situation ne s'étende.\n\n## Sonder avant de décaper\n\nNous avons commencé par un relevé d'humidité sur l'ensemble de la coque, points de mesure repérés sur un plan. Seul le tiers avant dépassait le seuil ; il n'y avait aucune raison de décaper le reste.\n\n## Séchage, la phase qu'on ne peut pas raccourcir\n\nAprès décapage, la coque a séché cinq semaines sous bâche ventilée, avec des relevés hebdomadaires. C'est la partie la plus longue du chantier et celle qu'il ne faut pas comprimer : un stratifié encore humide piège l'eau sous l'époxy.\n\n## Cycle époxy et remise à l'eau\n\nQuatre couches d'époxy croisées, ponçage intermédiaire, puis primaire et antifouling. Le bateau a été remis à l'eau début juin, avec le dossier photo du chantier et le plan des points de mesure pour le prochain contrôle."
+    },
+    {
+        "slug": "electronique-nmea",
+        "date": "2026-03-03",
+        "categorie": "Conseil d'entretien",
+        "titre": "Refaire son réseau NMEA 2000 sans tout racheter",
+        "extrait": "Une installation qui tombe en panne au large est rarement une histoire d'écran : c'est presque toujours le câblage. Comment reprendre l'existant proprement.",
+        "contenu": "Nous ouvrons régulièrement des consoles où trois générations d'électronique cohabitent, avec des dérivations bricolées et des terminaisons manquantes. Dans la plupart des cas, les appareils sont bons : c'est la dorsale qui est en cause.\n\n## Les trois erreurs les plus fréquentes\n\n- Absence d'une des deux terminaisons de dorsale, ou deux terminaisons du même côté.\n- Alimentation prise en bout de réseau au lieu du milieu, avec chute de tension sur les capteurs.\n- Dérivations trop longues : au-delà de six mètres, le réseau devient instable par intermittence.\n\n## Reprendre sans tout changer\n\nNous commençons par relever l'existant et tester la dorsale. Souvent, une réorganisation du câblage, deux terminaisons correctes et une alimentation replacée au milieu suffisent à rendre l'installation fiable. Le remplacement d'appareils vient après, s'il est nécessaire.\n\nÀ la fin de l'intervention, nous laissons un schéma du réseau à bord, avec les repères des dérivations. C'est ce document qui fait gagner du temps à la panne suivante."
+    }
+]

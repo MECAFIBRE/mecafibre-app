@@ -4,7 +4,7 @@
 {% block meta %}<meta name="description" content="Bateaux d'occasion contrôlés par l'atelier MECAFIBRE à Hendaye : pêche-promenade, semi-rigides, voiliers et vedettes.">{% endblock %}
 
 {% block contenu %}
-    {{ include('site/_bandeau.html.twig', {image: 'images/bandeau-bateaux.jpg', titre: 'Bateaux à vendre', texte: "Chaque bateau est passé par l'atelier : moteur révisé, coque contrôlée, historique remis avec la fiche."}) }}
+    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-bateaux.jpg', titre: 'Bateaux à vendre', texte: "Chaque bateau est passé par l'atelier : moteur révisé, coque contrôlée, historique remis avec la fiche."}) }}
     <div class="largeur corps">
         <form class="filtres" method="get" action="{{ path('bateaux_liste') }}" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
             <label>Type <select name="type"><option value="">Tous les types</option>{% for choix in constant('App\\Entity\\Bateau::TYPES') %}<option {% if choix == type %}selected{% endif %}>{{ choix }}</option>{% endfor %}</select></label>

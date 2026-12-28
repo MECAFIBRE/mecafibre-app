@@ -9,8 +9,10 @@
 parameters:
     dossier_photos_bateaux: '%kernel.project_dir%/public/photos/bateaux'
     dossier_photos_pieces: '%kernel.project_dir%/public/photos/pieces'
-    # Pages du site qui ne sont pas encore dans Symfony
-    site_actuel: 'https://mecafibre.com/fr/'
+    dossier_photos_articles: '%kernel.project_dir%/public/photos/articles'
+    # Photos envoyées par les clients : hors de public/, car elles ne sont montrées qu'à l'équipe
+    dossier_photos_clients: '%kernel.project_dir%/photos-clients'
+    courriel_atelier: 'contact@mecafibre.com'
 
 services:
     # default configuration for services in *this* file
@@ -30,3 +32,5 @@ when@test:
     parameters:
         dossier_photos_bateaux: '%kernel.project_dir%/var/test/photos'
         dossier_photos_pieces: '%kernel.project_dir%/var/test/photos-pieces'
+        dossier_photos_articles: '%kernel.project_dir%/var/test/photos-articles'
+        dossier_photos_clients: '%kernel.project_dir%/var/test/photos-clients'

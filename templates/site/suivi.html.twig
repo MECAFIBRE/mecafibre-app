@@ -1,0 +1,29 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Suivi de votre demande{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block contenu %}
+    {% set etape = {nouveau: 0, estime: 0, planifie: 1, en_cours: 2, standby: 2, termine: 3}[ticket.statut] %}
+    {% set prevue = ticket.intervenant and ticket.debutPrevu %}
+    <div class="largeur fiche suivi">
+        <p class="discret">Demande {{ ticket.id }}, reçue le {{ ticket.recuLe|date_longue }}</p>
+        <h1>{{ ticket.bateauNom }}, place {{ ticket.place }}</h1>
+        <p class="chapeau">
+            {% if etape == 3 %}L'intervention est terminée.
+            {% elseif ticket.statut == 'standby' %}L'intervention est en pause. L'atelier vous tient au courant.
+            {% elseif etape == 2 %}L'intervention est en cours.
+            {% elseif etape == 1 and prevue %}{{ ticket.intervenant.prenom }} passe {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}.
+            {% else %}L'atelier a bien reçu votre demande et vous répond sous 48 heures ouvrées.{% endif %}
+        </p>
+        <ol class="etapes">
+            {% for libelle in ['Reçue', 'Planifiée', 'En cours', 'Terminée'] %}<li class="{{ loop.index0 <= etape ? 'faite' }}" {% if loop.index0 == etape %}aria-current="step"{% endif %}>{{ libelle }}</li>{% endfor %}
+        </ol>
+        <dl>
+            <dt>Domaine</dt><dd>{{ ticket.typeLibelle }}</dd>
+            <dt>Votre besoin</dt><dd>{{ ticket.description|nl2br }}</dd>
+            {% if ticket.photos|length %}<dt>Photos jointes</dt><dd>{{ ticket.photos|length }}</dd>{% endif %}
+        </dl>
+        <p>Gardez l'adresse de cette page : elle se met à jour avec votre dossier. Pour changer quelque chose, appelez le <a href="tel:+33672858360">06 72 85 83 60</a>.</p>
+    </div>
+{% endblock %}

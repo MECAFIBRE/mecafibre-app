@@ -1,0 +1,21 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Journal de l'atelier{% endblock %}
+{% block meta %}<meta name="description" content="Retours de chantier et conseils d'entretien de l'atelier naval MECAFIBRE à Hendaye.">{% endblock %}
+
+{% block contenu %}
+    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-actus.jpg', titre: "Journal de l'atelier", texte: "Retours de chantier et conseils d'entretien, au fil des saisons."}) }}
+    <div class="largeur corps">
+        <nav class="onglets" aria-label="Catégories">
+            <a href="{{ path('actualites_liste') }}" {% if not categorie %}aria-current="page"{% endif %}>Tout</a>
+            {% for choix in constant('App\\Entity\\Article::CATEGORIES') %}<a href="{{ path('actualites_liste', {categorie: choix}) }}" {% if choix == categorie %}aria-current="page"{% endif %}>{{ choix }}</a>{% endfor %}
+        </nav>
+        <div class="cartes">
+            {% for article in articles %}
+                {{ include('site/actualites/_carte.html.twig', {une: loop.first}) }}
+            {% else %}
+                <p>Aucun article dans cette catégorie.</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

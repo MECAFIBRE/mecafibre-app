@@ -2,11 +2,13 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Demande;
 use App\Entity\Ticket;
 use App\Entity\Utilisateur;
 use App\Form\Planification;
 use App\Form\PlanificationType;
 use App\Form\TicketType;
+use App\Repository\DemandeRepository;
 use App\Repository\IntervenantRepository;
 use App\Repository\TicketRepository;
 use App\Service\Format;
@@ -60,13 +62,22 @@ class TicketController extends AbstractController
     }
 
     #[Route('/nouveau', name: 'nouveau', methods: ['GET', 'POST'])]
-    public function nouveau(Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    public function nouveau(Request $request, DemandeRepository $demandes, #[CurrentUser] Utilisateur $utilisateur, #[MapQueryParameter] ?int $demande = null): Response
     {
         $ticket = new Ticket();
+        $origine = null === $demande ? null : $demandes->find($demande);
+
+        if (null !== $origine) {
+            [$prenom, $nom] = explode(' ', $origine->getNom().' ', 2);
+            $ticket->setPrenom($prenom)->setNom(trim($nom))->setTelephone((string) $origine->getTelephone())->setEmail($origine->getEmail())
+                ->setBateauModele($origine->getBateauModele())->setDescription((string) $origine->getMessage());
+        }
+
         $form = $this->createForm(TicketType::class, $ticket)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom());
+            $origine?->setStatut(Demande::STATUT_TRAITEE);
+            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom(), null === $origine ? 'Ticket créé' : \sprintf('Ticket créé depuis la demande %d', $origine->getId()));
 
             return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
         }

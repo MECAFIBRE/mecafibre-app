@@ -1,0 +1,20 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Mentions légales{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche prose">
+        <h1>Mentions légales</h1>
+        {{ include('site/legal/_a_completer.html.twig', {texte: "forme juridique, capital social, numéro de TVA intracommunautaire, responsable de la publication, numéro d'inscription au registre des métiers le cas échéant, puis nom, adresse et téléphone de l'hébergeur."}) }}
+        <h2>Éditeur du site</h2>
+        <p>MECAFIBRE, atelier de maintenance et de réparation navale.<br>Zone technique portuaire, 64700 Hendaye, France.<br>Téléphone : 06 72 85 83 60<br>Email : contact@mecafibre.com<br>SIRET : 943 907 114 00014</p>
+        <h2>Propriété intellectuelle</h2>
+        <p>Les textes, le logo et les éléments graphiques du site appartiennent à MECAFIBRE, sauf mention contraire. Toute reproduction, totale ou partielle, sans autorisation écrite préalable est interdite.</p>
+        <h2>Crédits photographiques</h2>
+        <p>Une partie des photos d'illustration vient d'Unsplash : Alex Shuper, Andreas Jørnvil, Bruno FM, Chad Kirchoff, Da-shika, Daniel (bestjumpstarterreview.com), David Birozy, David Vives, Dmitrijs Safrans, Elimende Inagella, Fabio Sasso, Grant Durr, Ivan Jurilj, Jonathan Cooper, Julian Gojani, Kristaps Grundsteins, Lucas Liang, Maël Balland, Martti Salmi, Mathias Reding, Matthew Jackson, Navy Medicine, Porter Vest, Stephan de Maranthi, Stig-Ove Pettersen, Val Vesa, Vinicius, Zhen Yao.</p>
+        <h2>Responsabilité</h2>
+        <p>Les informations techniques publiées ici sont données à titre indicatif. Elles ne remplacent pas un diagnostic réalisé sur le bateau. MECAFIBRE ne peut être tenue responsable de l'usage fait de ces informations sans intervention préalable de l'atelier.</p>
+        <h2>Liens externes</h2>
+        <p>Le site peut renvoyer vers des sites tiers. MECAFIBRE n'exerce aucun contrôle sur leur contenu.</p>
+    </div>
+{% endblock %}

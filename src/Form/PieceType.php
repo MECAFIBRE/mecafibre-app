@@ -6,7 +6,7 @@ use App\Entity\Piece;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -25,14 +25,7 @@ class PieceType extends AbstractType
             ->add('etat', ChoiceType::class, ['label' => 'État', 'choices' => array_combine(Piece::ETATS, Piece::ETATS), 'placeholder' => 'Choisir', 'empty_data' => ''])
             ->add('prix', IntegerType::class, ['label' => 'Prix TTC (€)', 'required' => false, 'help' => 'Vide : « Prix sur demande ».', 'attr' => ['min' => 0], 'constraints' => [new Assert\LessThan(100000000, message: 'Ce prix est trop élevé.')]])
             ->add('description', TextareaType::class, ['label' => 'Description et compatibilité', 'required' => false, 'attr' => ['rows' => 4, 'placeholder' => 'Hors-bord 115 à 150 ch, moyeu 15 cannelures']])
-            ->add('fichierPhoto', FileType::class, [
-                'label' => 'Photo',
-                'mapped' => false,
-                'required' => false,
-                'attr' => ['accept' => 'image/jpeg,image/png,image/webp', 'data-photos-target' => 'fichiers'],
-                'constraints' => [new Assert\Image(maxSize: '10M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], mimeTypesMessage: 'Utilisez une image JPEG, PNG ou WebP.')],
-            ])
-            ->add('retirerPhoto', CheckboxType::class, ['label' => 'Retirer la photo actuelle', 'mapped' => false, 'required' => false])
+            ->add('caracteristiques', CollectionType::class, ['label' => false, 'entry_type' => CaracteristiqueType::class, 'entry_options' => ['label' => false], 'allow_add' => true, 'allow_delete' => true])
             ->add('disponible', CheckboxType::class, ['label' => 'En stock', 'required' => false])
             ->add('publie', CheckboxType::class, ['label' => 'Visible sur le site', 'required' => false]);
     }

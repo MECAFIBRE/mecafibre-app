@@ -1,0 +1,10 @@
+<article class="carte{{ une|default(false) ? ' une' }}">
+    <a class="photo" href="{{ path('actualites_article', {slug: article.slug}) }}" tabindex="-1" aria-hidden="true">
+        {% if article.photo %}<img src="{{ asset('/photos/articles/' ~ article.photo) }}" alt="" {% if not une|default(false) %}loading="lazy"{% endif %}>{% else %}<img class="logo-photo" src="{{ asset('images/logo.png') }}" alt="" loading="lazy">{% endif %}
+    </a>
+    <div>
+        <p class="discret">{{ article.datePublication|date_longue }}, {{ article.categorie|lower }}</p>
+        <h2><a href="{{ path('actualites_article', {slug: article.slug}) }}">{{ article.titre }}</a></h2>
+        <p class="discret">{{ article.extrait }}</p>
+    </div>
+</article>

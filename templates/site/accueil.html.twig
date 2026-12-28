@@ -1,0 +1,62 @@
+{% extends 'site/base.html.twig' %}
+
+{% block meta %}
+    <meta name="description" content="Atelier naval à Hendaye : mécanique, électronique, composite et hydraulique, toutes marques. À l'atelier ou directement au ponton, de La Rochelle à la Bidassoa.">
+    <link rel="canonical" href="{{ url('accueil') }}">
+{% endblock %}
+
+{% block contenu %}
+    <div class="bandeau ouverture" data-controller="eau" data-eau-masque-value="{{ asset('images/site/eau.png') }}">
+        <img src="{{ asset('images/site/port.jpg') }}" alt="" width="2000" height="1333" fetchpriority="high" data-eau-target="photo">
+        <canvas hidden aria-hidden="true" data-eau-target="toile"></canvas>
+        <div class="largeur">
+            <h1>L'atelier naval d'Hendaye</h1>
+            <div>
+                <p>Mécanique, électronique, composite et hydraulique, toutes marques. À l'atelier ou directement au ponton.</p>
+                <div class="actions"><a class="bouton clair" href="{{ path('contact') }}">Demander une intervention</a><a href="tel:+33672858360">06 72 85 83 60</a></div>
+            </div>
+        </div>
+    </div>
+
+    <section class="bande domaines" data-controller="bateau3d">
+        <h2>Tout le bateau, un seul atelier</h2>
+        <div class="bateau3d" data-bateau3d-target="cadre" style="--image: url('{{ asset('images/site/bateau.png') }}')">
+            <canvas data-bateau3d-target="toile" role="img" aria-label="Vedette en 3D sur son ber. La partie concernée par le domaine choisi se colore en bleu. Glissez pour la tourner."></canvas>
+        </div>
+        <div class="rangs">
+            {% for code, activite in activites %}
+                <details name="domaine" {% if loop.first %}open{% endif %} data-action="toggle->bateau3d#montrer" data-bateau3d-vue-param="{{ activite.vue }}">
+                    <summary>{{ activite.titre }}</summary>
+                    <p class="discret">{{ activite.resume }}</p>
+                    <a href="{{ path('contact', {activite: code}) }}">Décrire ma panne</a>
+                </details>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if bateaux %}
+        <section class="bande suite">
+            <div class="largeur">
+                <div class="tete"><h2>Bateaux à vendre</h2><a href="{{ path('bateaux_liste') }}">Toutes les annonces</a></div>
+                <div class="cartes">{% for bateau in bateaux %}{{ include('site/bateaux/_carte.html.twig') }}{% endfor %}</div>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="bande sombre aerien">
+        <img src="{{ asset('images/site/aerien.jpg') }}" alt="" loading="lazy">
+        <div class="largeur deux-tiers">
+            <div><h2>De La Rochelle à la Bidassoa</h2><p>Quand le bateau ne peut pas venir, l'équipe se déplace sur tout le Sud-Ouest.</p></div>
+            <ul class="ports">{% for port in ['La Rochelle', 'Royan', 'Arcachon', 'Capbreton', 'Bayonne', 'Anglet', 'Saint-Jean-de-Luz', 'Socoa', 'Hondarribia', 'Hendaye'] %}<li>{{ port }}</li>{% endfor %}</ul>
+        </div>
+    </section>
+
+    {% if articles %}
+        <section class="bande">
+            <div class="largeur">
+                <div class="tete"><h2>Journal de l'atelier</h2><a href="{{ path('actualites_liste') }}">Tous les articles</a></div>
+                <div class="cartes">{% for article in articles %}{{ include('site/actualites/_carte.html.twig') }}{% endfor %}</div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

@@ -1,8 +1,6 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
-    globals:
-        site_actuel: '%site_actuel%'
 
 when@test:
     twig:

@@ -133,6 +133,14 @@ class Ticket
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $termineLe = null;
 
+    /** Clé secrète de la page de suivi envoyée au client. Vide pour les tickets d'avant cette page. */
+    #[ORM\Column(length: 32, unique: true, nullable: true)]
+    private ?string $jeton = null;
+
+    /** @var Collection<int, PhotoClient> */
+    #[ORM\OneToMany(targetEntity: PhotoClient::class, mappedBy: 'ticket', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $photos;
+
     /** @var Collection<int, NoteTicket> */
     #[ORM\OneToMany(targetEntity: NoteTicket::class, mappedBy: 'ticket', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['id' => 'ASC'])]
@@ -146,6 +154,8 @@ class Ticket
     public function __construct()
     {
         $this->recuLe = new \DateTimeImmutable();
+        $this->jeton = bin2hex(random_bytes(16));
+        $this->photos = new ArrayCollection();
         $this->notes = new ArrayCollection();
         $this->evenements = new ArrayCollection();
     }
@@ -374,6 +384,17 @@ class Ticket
         $this->place = mb_strtoupper((string) preg_replace('/\s+/', '', $place));
 
         return $this;
+    }
+
+    public function getJeton(): ?string
+    {
+        return $this->jeton;
+    }
+
+    /** @return Collection<int, PhotoClient> */
+    public function getPhotos(): Collection
+    {
+        return $this->photos;
     }
 
     /** @return Collection<int, NoteTicket> */

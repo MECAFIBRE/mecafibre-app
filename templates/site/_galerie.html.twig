@@ -1,0 +1,8 @@
+{% if photos is empty %}
+    <div class="photo vide"><span>Photos à venir</span></div>
+{% else %}
+    <div class="galerie" tabindex="0" aria-label="Photos, faites défiler">
+        {% for photo in photos %}<img id="photo-{{ loop.index }}" src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="{{ photo.texteAlternatif ?: nom ~ ', photo ' ~ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}>{% endfor %}
+    </div>
+    {% if photos|length > 1 %}<nav class="miniatures" aria-label="Choisir une photo">{% for photo in photos %}<a href="#photo-{{ loop.index }}" data-turbo="false"><img src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy"></a>{% endfor %}</nav>{% endif %}
+{% endif %}

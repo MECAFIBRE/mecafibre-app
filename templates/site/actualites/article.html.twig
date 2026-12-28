@@ -1,0 +1,34 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}{{ article.titre }}{% endblock %}
+{% block meta %}
+    {% if not en_ligne %}<meta name="robots" content="noindex">{% endif %}
+    <meta name="description" content="{{ article.extrait|slice(0, 160) }}">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="{{ article.titre }}">
+    {% if article.photo %}<meta property="og:image" content="{{ absolute_url(asset('/photos/articles/' ~ article.photo)) }}">{% endif %}
+{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche">
+        {% if not en_ligne %}<p class="apercu">Aperçu : cet article n'est pas encore visible, vous seul le voyez depuis l'admin.</p>{% endif %}
+        <p><a href="{{ path('actualites_liste') }}">Tous les articles</a></p>
+        <article class="article">
+            <p class="discret">{{ article.datePublication|date_longue }}, {{ article.categorie|lower }}</p>
+            <h1>{{ article.titre }}</h1>
+            {% if article.photo %}<img src="{{ asset('/photos/articles/' ~ article.photo) }}" alt="" fetchpriority="high">{% endif %}
+            <div class="prose">
+                <p class="chapeau">{{ article.extrait }}</p>
+                {% for bloc in article.blocs %}
+                    {% if bloc.type == 'titre' %}<h2>{{ bloc.texte }}</h2>
+                    {% elseif bloc.type == 'liste' %}<ul>{% for ligne in bloc.lignes %}<li>{{ ligne }}</li>{% endfor %}</ul>
+                    {% else %}<p>{{ bloc.texte|nl2br }}</p>{% endif %}
+                {% endfor %}
+                <p><a class="bouton" href="{{ path('contact', {genre: 'conseil'}) }}">Poser une question à l'atelier</a></p>
+            </div>
+        </article>
+        {% if autres %}
+            <section class="autres"><h2>À lire aussi</h2><div class="cartes">{% for autre in autres %}{{ include('site/actualites/_carte.html.twig', {article: autre}) }}{% endfor %}</div></section>
+        {% endif %}
+    </div>
+{% endblock %}

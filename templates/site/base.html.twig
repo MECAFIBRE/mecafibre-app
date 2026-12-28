@@ -1,4 +1,4 @@
-{# Habillage du site public. Les pages pas encore reprises dans Symfony renvoient vers le site actuel. #}
+{# Habillage du site public #}
 <!DOCTYPE html>
 <html lang="fr">
     <head>
@@ -9,32 +9,27 @@
         {% block importmap %}{{ importmap('site') }}{% endblock %}
     </head>
     <body>
-        {% set pages_du_site = {
-            'Accueil': site_actuel ~ 'Accueil.dc.html',
-            'Activités': site_actuel ~ 'Activites.dc.html',
-            'Bateaux à vendre': path('bateaux_liste'),
-            'Pièces': path('pieces_liste'),
-            'Actualités': site_actuel ~ 'Actualites.dc.html',
-            'Contact': site_actuel ~ 'Contact.dc.html',
-        } %}
-        {% set page_courante = app.current_route|default('') starts with 'bateaux_' ? 'Bateaux à vendre' : (app.current_route|default('') starts with 'pieces_' ? 'Pièces' : '') %}
+        {% set pages_du_site = {accueil: 'Accueil', activites: 'Activités', bateaux_liste: 'Bateaux à vendre', pieces_liste: 'Pièces', actualites_liste: 'Actualités', contact: 'Contact'} %}
+        {% set rubrique = app.current_route|default('')|split('_')|first %}
+        <a class="evitement" href="#contenu">Aller au contenu</a>
         <header class="haut" data-controller="entete">
-            <a href="{{ site_actuel }}Accueil.dc.html" aria-label="Accueil MECAFIBRE">
+            <a href="{{ path('accueil') }}" aria-label="Accueil MECAFIBRE">
                 <img class="logo-couleur" src="{{ asset('images/logo.png') }}" alt="MECAFIBRE" width="576" height="175">
                 <img class="logo-blanc" src="{{ asset('images/logo-blanc.png') }}" alt="" width="576" height="175">
             </a>
             <button type="button" class="menu" data-action="entete#basculer" data-entete-target="bouton" aria-expanded="false">Menu</button>
             <nav aria-label="Principal">
-                {% for libelle, adresse in pages_du_site %}<a href="{{ adresse }}" {% if libelle == page_courante %}aria-current="page"{% endif %}>{{ libelle }}</a>{% endfor %}
+                {% for route, libelle in pages_du_site %}<a href="{{ path(route) }}" {% if rubrique == route|split('_')|first %}aria-current="page"{% endif %}>{{ libelle }}</a>{% endfor %}
+                <a class="bouton" href="{{ path('contact') }}">Demander une intervention</a>
             </nav>
         </header>
-        <main>{% block contenu %}{% endblock %}</main>
+        <main id="contenu">{% block contenu %}{% endblock %}</main>
         <footer>
             <div class="largeur">
                 <div><img src="{{ asset('images/logo-blanc.png') }}" alt="MECAFIBRE" width="576" height="175"></div>
-                <div>{% for libelle, adresse in pages_du_site %}<a href="{{ adresse }}">{{ libelle }}</a>{% endfor %}</div>
+                <div>{% for route, libelle in pages_du_site %}<a href="{{ path(route) }}">{{ libelle }}</a>{% endfor %}</div>
                 <div><a href="tel:+33672858360">06 72 85 83 60</a><a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a>Lundi au vendredi, 8 h à 18 h</div>
-                <div>Zone technique portuaire<br>64700 Hendaye<br><br><a href="{{ site_actuel }}Mentions-legales.dc.html">Mentions légales</a><a href="{{ site_actuel }}Confidentialite.dc.html">Confidentialité</a><a href="{{ site_actuel }}Cookies.dc.html">Cookies</a></div>
+                <div>Zone technique portuaire<br>64700 Hendaye<br><br><a href="{{ path('mentions_legales') }}">Mentions légales</a><a href="{{ path('confidentialite') }}">Confidentialité</a><a href="{{ path('cookies') }}">Cookies</a></div>
             </div>
         </footer>
     </body>

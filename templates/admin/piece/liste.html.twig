@@ -23,13 +23,13 @@
     <div class="lignes">
         {% for piece in pieces %}
             <article class="ligne-bateau">
-                {% if piece.photo %}<img class="vignette" src="{{ asset('/photos/pieces/' ~ piece.photo) }}" alt="" loading="lazy">{% else %}<span class="vignette"></span>{% endif %}
+                {% if piece.photoPrincipale %}<img class="vignette" src="{{ asset('/photos/pieces/' ~ piece.photoPrincipale.fichier) }}" alt="" loading="lazy">{% else %}<span class="vignette"></span>{% endif %}
                 <div>
                     <h2><a href="{{ path('admin_piece_modifier', {id: piece.id}) }}">{{ piece.nom }}</a></h2>
                     <span class="prix">{{ piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' }}</span>, {{ piece.etat|lower }}, {{ piece.categorie|lower }}{% if piece.reference %} <small>{{ piece.reference }}</small>{% endif %}<br>
                     {% if piece.publie %}<span class="statut statut-en-ligne">En ligne</span>{% else %}<span class="statut statut-masque">Masquée</span>{% endif %}
                     {% if not piece.disponible %}<span class="statut statut-vendu">Épuisée</span>{% endif %}
-                    {% if not piece.photo %}<small>Sans photo</small>{% endif %}
+                    {% if not piece.photoPrincipale %}<small>Sans photo</small>{% endif %}
                 </div>
                 <div class="actions">
                     {{ piece.disponible ? _self.basculer(piece, 'epuisee', 'Marquer épuisée') : _self.basculer(piece, 'en-stock', 'De nouveau en stock') }}

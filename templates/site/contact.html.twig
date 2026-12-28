@@ -1,0 +1,44 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Contact{% endblock %}
+{% block meta %}<meta name="description" content="Demandez une intervention, un devis ou une pièce à l'atelier naval MECAFIBRE à Hendaye. Réponse sous 48 heures ouvrées.">{% endblock %}
+
+{% macro case(champ) %}
+    <div>{{ form_errors(champ) }}<label class="case">{{ form_widget(champ) }} {{ champ.vars.label }}</label></div>
+{% endmacro %}
+
+{% block contenu %}
+    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-contact.jpg', titre: 'Parlons de votre bateau', texte: 'Réponse sous 48 heures ouvrées.'}) }}
+    <div class="largeur corps contact">
+        <div>
+            {% if bateau or piece %}<p class="concerne">Votre demande concerne : <strong>{{ bateau ? bateau.nom : piece.nom }}</strong></p>{% endif %}
+            {{ form_start(form, {attr: {class: 'saisie', 'data-controller': 'photos', 'data-photos-max-value': constant('App\\Form\\ContactType::PHOTOS_MAX'), 'data-action': 'submit->photos#envoyer'}}) }}
+                {{ form_errors(form) }}
+                <fieldset class="genres">
+                    <legend>Votre demande</legend>
+                    {{ form_errors(form.genre) }}
+                    {% for choix in form.genre %}<label>{{ form_widget(choix) }}{{ choix.vars.label }}</label>{% endfor %}
+                </fieldset>
+                {# Masqué par site.css pour un devis ou un conseil #}
+                <div class="paire intervention">
+                    {{ form_row(form.bateau) }}{{ form_row(form.place) }}{{ form_row(form.type) }}
+                    <div>{{ _self.case(form.urgent) }}{{ _self.case(form.present) }}</div>
+                </div>
+                {{ form_row(form.message) }}
+                {{ form_row(form.modele) }}
+                <div class="paire">{{ form_row(form.prenom) }}{{ form_row(form.nom) }}{{ form_row(form.telephone) }}{{ form_row(form.email) }}</div>
+                <div>{{ form_row(form.photos) }}<p class="discret" data-photos-target="etat" role="status">Six photos au plus. Elles ne sont vues que par l'atelier.</p></div>
+                <div class="piege" aria-hidden="true">{{ form_row(form.siteWeb) }}</div>
+                {{ _self.case(form.accord) }}
+                <p class="discret">Voir la <a href="{{ path('confidentialite') }}">politique de confidentialité</a>.</p>
+                <div><button class="bouton">Envoyer la demande</button></div>
+            {{ form_end(form) }}
+        </div>
+        <aside>
+            <p>Téléphone<a href="tel:+33672858360">06 72 85 83 60</a></p>
+            <p>Email<a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a></p>
+            <p>Horaires<strong>Lundi au vendredi, 8 h à 18 h</strong></p>
+            <p>Atelier<strong>Zone technique portuaire, 64700 Hendaye</strong></p>
+        </aside>
+    </div>
+{% endblock %}

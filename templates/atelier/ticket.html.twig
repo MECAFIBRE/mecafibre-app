@@ -56,6 +56,7 @@
             </form>
         {% else %}
             <p class="consigne">{{ ticket.description|nl2br }}{% if ticket.clientPresent %}<br><strong>Le client veut être présent.</strong>{% endif %}</p>
+            {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos}) }}
             <div class="choix">
                 {% if peut(ticket, 'demarrer') %}
                     {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: 'commencer'}) }}{{ ticket.statut == 'standby' ? 'Je reprends' : 'Je commence' }}{% endset %}

@@ -4,7 +4,7 @@
 {% block meta %}<meta name="description" content="Pièces détachées de bateau neuves et d'occasion, contrôlées par l'atelier MECAFIBRE à Hendaye : hélices, embases, électronique, hydraulique.">{% endblock %}
 
 {% block contenu %}
-    {{ include('site/_bandeau.html.twig', {image: 'images/bandeau-pieces.jpg', titre: 'Pièces neuves et occasion', texte: "Contrôlées à l'atelier. Demandez la pièce, l'équipe confirme le prix, le délai et la compatibilité."}) }}
+    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-pieces.jpg', titre: 'Pièces neuves et occasion', texte: "Contrôlées à l'atelier. Demandez la pièce, l'équipe confirme le prix, le délai et la compatibilité."}) }}
     <div class="largeur corps">
         <form class="filtres" method="get" action="{{ path('pieces_liste') }}" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
             <label>Recherche <input type="search" name="q" value="{{ q }}" placeholder="Nom ou référence"></label>
@@ -17,7 +17,7 @@
             {% for piece in pieces %}
                 {{ include('site/pieces/_carte.html.twig', {tot: loop.index <= 4}) }}
             {% else %}
-                <p>Aucune pièce trouvée. <a href="{{ path('pieces_liste') }}">Voir tout le stock</a>, ou envoyez la référence à contact@mecafibre.com : l'atelier cherche chez ses fournisseurs.</p>
+                <p>Aucune pièce trouvée. <a href="{{ path('pieces_liste') }}">Voir tout le stock</a>, ou <a href="{{ path('contact', {genre: 'conseil'}) }}">demandez-la</a> : l'atelier cherche chez ses fournisseurs.</p>
             {% endfor %}
         </div>
         {% if pages > 1 %}

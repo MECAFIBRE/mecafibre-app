@@ -1,0 +1,1 @@
+{% if photos|length %}<div class="photos-client">{% for photo in photos %}<a href="{{ path('photo_client', {id: photo.id}) }}" target="_blank" rel="noopener"><img src="{{ path('photo_client', {id: photo.id}) }}" alt="Photo {{ loop.index }} envoyée par le client" loading="lazy"></a>{% endfor %}</div>{% endif %}

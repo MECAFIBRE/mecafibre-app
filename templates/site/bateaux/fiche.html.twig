@@ -14,14 +14,7 @@
         <p><a href="{{ path('bateaux_liste') }}">Tous les bateaux à vendre</a></p>
         <div class="colonnes">
             <div>
-                {% if bateau.photos is empty %}
-                    <div class="photo vide"><span>Photos à venir</span></div>
-                {% else %}
-                    <div class="galerie" tabindex="0" aria-label="Photos, faites défiler">
-                        {% for photo in bateau.photos %}<img id="photo-{{ loop.index }}" src="{{ asset('/photos/bateaux/' ~ photo.fichier) }}" alt="{{ photo.texteAlternatif ?: bateau.nom ~ ', photo ' ~ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}>{% endfor %}
-                    </div>
-                    {% if bateau.photos|length > 1 %}<nav class="miniatures" aria-label="Choisir une photo">{% for photo in bateau.photos %}<a href="#photo-{{ loop.index }}" data-turbo="false"><img src="{{ asset('/photos/bateaux/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy"></a>{% endfor %}</nav>{% endif %}
-                {% endif %}
+                {{ include('site/_galerie.html.twig', {photos: bateau.photos, dossier: 'bateaux', nom: bateau.nom}) }}
             </div>
             <div class="resume">
                 <span class="type">{{ bateau.type }}{% if bateau.annee %}, {{ bateau.annee }}{% endif %}</span>
@@ -31,8 +24,8 @@
                     {% for libelle, valeur in {'Longueur': bateau.longueur, 'Moteur': bateau.moteur, 'Port': bateau.port} %}{% if valeur %}<dt>{{ libelle }}</dt><dd>{{ valeur }}</dd>{% endif %}{% endfor %}
                 </dl>
                 {% if not bateau.vendu %}
-                    <a class="bouton" href="tel:+33672858360">Appeler le 06 72 85 83 60</a>
-                    <a class="bouton contour" href="mailto:contact@mecafibre.com?subject={{ ('Bateau : ' ~ bateau.nom)|url_encode }}">Écrire à l'atelier</a>
+                    <a class="bouton" href="{{ path('contact', {genre: 'devis', bateau: bateau.slug}) }}">Demander une visite</a>
+                    <a class="bouton contour" href="tel:+33672858360">Appeler le 06 72 85 83 60</a>
                 {% endif %}
             </div>
         </div>

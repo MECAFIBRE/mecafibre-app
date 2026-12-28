@@ -26,7 +26,9 @@
                     {% if ticket.intervenant and ticket.debutPrevu %}<dt>Prévu</dt><dd>{{ ticket.intervenant.prenom }}, {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}</dd>{% endif %}
                     {% if ticket.dureeEstimee %}<dt>Temps estimé</dt><dd>{{ ticket.dureeEstimee|duree }}</dd>{% endif %}
                     {% if ticket.dureeReelle %}<dt>Temps passé</dt><dd>{{ ticket.dureeReelle|duree }}</dd>{% endif %}
+                    {% if ticket.jeton %}<dt>Suivi client</dt><dd><a href="{{ path('suivi', {jeton: ticket.jeton}) }}">Voir la page de suivi</a></dd>{% endif %}
                 </dl>
+                {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos}) }}
             </section>
             <section>
                 <h2>Notes de l'équipe</h2>

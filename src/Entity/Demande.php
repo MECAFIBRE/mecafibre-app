@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\DemandeRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -86,8 +88,13 @@ class Demande
     #[ORM\Column]
     private ?\DateTimeImmutable $recueLe = null;
 
+    /** @var Collection<int, PhotoClient> */
+    #[ORM\OneToMany(targetEntity: PhotoClient::class, mappedBy: 'demande', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $photos;
+
     public function __construct()
     {
+        $this->photos = new ArrayCollection();
         $this->recueLe = new \DateTimeImmutable();
     }
 
@@ -260,6 +267,12 @@ class Demande
         $this->noteInterne = $noteInterne;
 
         return $this;
+    }
+
+    /** @return Collection<int, PhotoClient> */
+    public function getPhotos(): Collection
+    {
+        return $this->photos;
     }
 
     public function getRecueLe(): ?\DateTimeImmutable

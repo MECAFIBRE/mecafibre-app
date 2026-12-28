@@ -23,3 +23,6 @@
 
 # Photos envoyées depuis l'admin
 /public/photos/
+
+# Photos envoyées par les clients
+/photos-clients/

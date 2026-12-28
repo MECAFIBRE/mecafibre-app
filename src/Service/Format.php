@@ -41,6 +41,12 @@ class Format
         return \sprintf('%s %d %s', self::JOURS[$date->format('N')], $date->format('j'), self::MOIS[$date->format('n')]);
     }
 
+    /** « 12 août 2026 » */
+    public function date(\DateTimeInterface $date): string
+    {
+        return \sprintf('%d %s %d', $date->format('j'), self::MOIS[$date->format('n')], $date->format('Y'));
+    }
+
     public function heure(\DateTimeInterface $date): string
     {
         return $date->format('G').' h'.('00' === $date->format('i') ? '' : ' '.$date->format('i'));

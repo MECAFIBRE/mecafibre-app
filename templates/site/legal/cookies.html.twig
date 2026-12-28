@@ -1,0 +1,18 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Gestion des cookies{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche prose">
+        <h1>Gestion des cookies</h1>
+        <p>Un cookie est un petit fichier déposé sur votre appareil lors de la consultation d'un site.</p>
+        <h2>Ce que le site utilise</h2>
+        <p>Le site ne dépose aucun cookie de mesure d'audience, aucun cookie publicitaire et aucun traceur de réseau social. Il n'y a donc pas de bandeau de consentement.</p>
+        <h2>Cookies techniques</h2>
+        <p>À l'envoi du formulaire de contact, un cookie de sécurité vérifie que la demande vient bien de ce site. Il est effacé juste après. L'équipe de l'atelier utilise aussi un cookie de connexion, qui ne concerne pas les visiteurs.</p>
+        <h2>Régler votre navigateur</h2>
+        <p>Vous pouvez bloquer ou supprimer les cookies depuis les réglages de votre navigateur. La consultation du site n'en dépend pas.</p>
+        <h2>Une question</h2>
+        <p>Écrivez à contact@mecafibre.com, ou lisez la <a href="{{ path('confidentialite') }}">politique de confidentialité</a>.</p>
+    </div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<div data-controller="collection" data-collection-index-value="{{ form.caracteristiques|length }}">
+    <h2>Autres caractéristiques</h2>
+    <div class="caracteristiques" data-collection-target="lignes">
+        {% for ligne in form.caracteristiques %}{{ include('admin/_caracteristique.html.twig') }}{% endfor %}
+    </div>
+    <template data-collection-target="modele">{{ include('admin/_caracteristique.html.twig', {ligne: form.caracteristiques.vars.prototype}) }}</template>
+    <p><button type="button" class="bouton petit" data-action="collection#ajouter">Ajouter une caractéristique</button></p>
+    {% do form.caracteristiques.setRendered %}
+</div>

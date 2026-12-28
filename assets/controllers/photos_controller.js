@@ -1,7 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
 const COTE_MAX = 1800;
-const NOMBRE_MAX = 12;
 
 /**
  * Réduit les photos dans le navigateur avant l'envoi. Une photo de téléphone dépasse la limite
@@ -9,6 +8,7 @@ const NOMBRE_MAX = 12;
  */
 export default class extends Controller {
     static targets = ['fichiers', 'etat'];
+    static values = { max: { type: Number, default: 12 } };
 
     async envoyer(event) {
         if (this.pret || this.fichiersTarget.files.length === 0) {
@@ -21,8 +21,8 @@ export default class extends Controller {
         event.stopImmediatePropagation();
         const originaux = [...this.fichiersTarget.files];
 
-        if (originaux.length > NOMBRE_MAX) {
-            this.etatTarget.textContent = `Choisissez ${NOMBRE_MAX} photos au maximum, puis recommencez pour les suivantes.`;
+        if (originaux.length > this.maxValue) {
+            this.etatTarget.textContent = `Choisissez ${this.maxValue} photos au maximum.`;
 
             return;
         }

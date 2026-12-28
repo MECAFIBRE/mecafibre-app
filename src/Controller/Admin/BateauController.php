@@ -7,16 +7,14 @@ use App\Entity\PhotoBateau;
 use App\Form\BateauType;
 use App\Repository\BateauRepository;
 use App\Service\AnnoncesBateaux;
+use App\Service\Galerie;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
-use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/admin/bateaux', name: 'admin_bateau_', requirements: ['id' => Requirement::DIGITS, 'photo' => Requirement::DIGITS])]
 class BateauController extends AbstractController
@@ -88,29 +86,14 @@ class BateauController extends AbstractController
 
     #[Route('/{id}/photos', name: 'photos', methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
-    public function ajouterPhotos(Bateau $bateau, Request $request, ValidatorInterface $validateur): Response
+    public function ajouterPhotos(Bateau $bateau, Request $request, Galerie $galerie): Response
     {
-        $acceptees = [];
-
-        foreach ($request->files->all('photos') as $envoi) {
-            if (!$envoi instanceof UploadedFile) {
-                continue;
-            }
-
-            $erreurs = $validateur->validate($envoi, new Assert\Image(
-                maxSize: '10M',
-                mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-                mimeTypesMessage: 'Utilisez une image JPEG, PNG ou WebP.',
-            ));
-
-            if (\count($erreurs)) {
-                $this->addFlash('erreur', \sprintf('%s : %s', $envoi->getClientOriginalName(), $erreurs->get(0)->getMessage()));
-            } else {
-                $acceptees[] = $envoi;
-            }
-        }
-
+        [$acceptees, $erreurs] = $galerie->trier($request->files->all('photos'));
         $this->annonces->ajouterPhotos($bateau, $acceptees);
+
+        foreach ($erreurs as $erreur) {
+            $this->addFlash('erreur', $erreur);
+        }
 
         return $this->versAnnonce($bateau, 'photos');
     }

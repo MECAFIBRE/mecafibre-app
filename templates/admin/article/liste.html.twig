@@ -1,0 +1,28 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Actualités{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Actualités</h1>
+        <div class="actions">
+            <a class="bouton" href="{{ path('actualites_liste') }}">Voir la page du site</a>
+            <a class="bouton principal" href="{{ path('admin_article_nouveau') }}">Écrire un article</a>
+        </div>
+    </div>
+    <div class="lignes">
+        {% for article in articles %}
+            <article class="ligne-bateau">
+                {% if article.photo %}<img class="vignette" src="{{ asset('/photos/articles/' ~ article.photo) }}" alt="" loading="lazy">{% else %}<span class="vignette"></span>{% endif %}
+                <div>
+                    <h2><a href="{{ path('admin_article_modifier', {id: article.id}) }}">{{ article.titre }}</a></h2>
+                    {{ article.datePublication|date_longue }}, {{ article.categorie|lower }}<br>
+                    {% if not article.publie %}<span class="statut statut-masque">Masqué</span>{% elseif article.datePublication > maintenant %}<span class="statut statut-masque">Programmé</span>{% else %}<span class="statut statut-en-ligne">En ligne</span>{% endif %}
+                </div>
+                <div class="actions"><a class="bouton petit" href="{{ path('admin_article_modifier', {id: article.id}) }}">Modifier</a></div>
+            </article>
+        {% else %}
+            <p class="vide">Aucun article. Écrivez le premier : il apparaîtra sur le site.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
