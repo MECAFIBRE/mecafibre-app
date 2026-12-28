@@ -17,7 +17,8 @@
             {% for bateau in bateaux %}
                 {{ include('site/bateaux/_carte.html.twig', {tot: loop.index <= 3}) }}
             {% else %}
-                <p>Aucun bateau avec ces critères. <a href="{{ path('bateaux_liste') }}">Voir toutes les annonces</a>, ou appelez l'atelier au 06 72 85 83 60.</p>
+                {% if not type and not prix %}<p>Pas de bateau à vendre en ce moment. Vous en cherchez un ? <a href="{{ path('contact', {genre: 'conseil'}) }}">Dites-le à l'atelier</a>.</p>{% else %}
+                <p>Aucun bateau avec ces critères. <a href="{{ path('bateaux_liste') }}">Voir toutes les annonces</a>, ou appelez l'atelier au 06 72 85 83 60.</p>{% endif %}
             {% endfor %}
         </div>
     </div>

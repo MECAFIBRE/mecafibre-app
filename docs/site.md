@@ -41,9 +41,16 @@ Pour essayer sans nginx : `php -S 0.0.0.0:8000 -t public bin/serveur.php`
 
 ## Mise en ligne
 
-- `.env.local` : `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `MAILER_DSN` et `DEFAULT_URI=https://mecafibre.com`.
-- `php bin/console asset-map:compile` à chaque déploiement.
-- Gardez et sauvegardez `public/photos/`, `photos-clients/` et la base.
+`bash deploiement/preparer.sh` fabrique `var/mecafibre-prod.tar.gz` à partir du dernier commit. Sur le serveur :
+
+```
+tar xzf mecafibre-prod.tar.gz
+sudo bash mecafibre-prod/installer.sh
+```
+
+- Le même script installe puis met à jour. Le site est dans `/var/www/mecafibre-app`, la base dans `/var/lib/mecafibre`, les sauvegardes de chaque nuit dans `/var/backups/mecafibre`.
+- Les réglages sont dans `/var/www/mecafibre-app/.env.local`, `MAILER_DSN` compris.
+- Le site est caché aux moteurs de recherche tant que la ligne `X-Robots-Tag` est dans `/etc/nginx/sites-available/mecafibre.com`.
 - Derrière un proxy, réglez `trusted_proxies` : sinon la limite d'envois compte tous les visiteurs ensemble.
 - Complétez les pages légales. Ce qui manque s'affiche en haut de page quand vous êtes connecté à l'admin.
 

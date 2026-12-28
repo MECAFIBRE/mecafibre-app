@@ -14,7 +14,7 @@
             {% for article in articles %}
                 {{ include('site/actualites/_carte.html.twig', {une: loop.first}) }}
             {% else %}
-                <p>Aucun article dans cette catégorie.</p>
+                <p>Aucun article pour le moment.</p>
             {% endfor %}
         </div>
     </div>
