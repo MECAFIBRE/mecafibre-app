@@ -1,0 +1,6 @@
+{% set ticket = bloc.ticket %}
+<a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}">
+    <strong>{{ ticket.bateauNom }} <span>{{ ticket.place }}</span></strong>
+    {{ bloc.segment.debut|heure }} à {{ bloc.segment.fin|heure }}<br>
+    {{ ticket.typeLibelle }}{% if ticket.statut in ['termine', 'standby', 'en_cours'] %} ({{ ticket.statutLibelle|lower }}){% endif %}
+</a>

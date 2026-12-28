@@ -1,0 +1,91 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Ticket {{ ticket.id }}, {{ ticket.bateauNom }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre fiche-titre">
+        <span class="plaque grande">{{ ticket.place }}</span>
+        <div>
+            <h1>{{ ticket.bateauNom }}{% if ticket.urgent %} <span class="urgent">Urgent</span>{% endif %}</h1>
+            <p>Ticket {{ ticket.id }}, reçu {{ ticket.recuLe|depuis }}. {{ include('admin/ticket/_statut.html.twig') }}</p>
+        </div>
+        <a class="bouton" href="{{ path('admin_ticket_modifier', {id: ticket.id}) }}">Modifier</a>
+    </div>
+
+    <div class="fiche">
+        <div>
+            <section>
+                <h2>{{ ticket.typeLibelle }}</h2>
+                <p class="texte">{{ ticket.description|nl2br }}</p>
+                <dl>
+                    <dt>Client</dt><dd>{{ ticket.client }}</dd>
+                    <dt>Téléphone</dt><dd><a href="tel:{{ ticket.telephone|replace({' ': '', '.': ''}) }}">{{ ticket.telephone }}</a></dd>
+                    {% if ticket.email %}<dt>Email</dt><dd><a href="mailto:{{ ticket.email }}">{{ ticket.email }}</a></dd>{% endif %}
+                    {% if ticket.bateauModele %}<dt>Bateau</dt><dd>{{ ticket.bateauModele }}</dd>{% endif %}
+                    <dt>Accès</dt><dd>{{ ticket.clientPresent ? 'Le client veut être présent' : 'Intervention possible sans le client' }}</dd>
+                    {% if ticket.intervenant and ticket.debutPrevu %}<dt>Prévu</dt><dd>{{ ticket.intervenant.prenom }}, {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}</dd>{% endif %}
+                    {% if ticket.dureeEstimee %}<dt>Temps estimé</dt><dd>{{ ticket.dureeEstimee|duree }}</dd>{% endif %}
+                    {% if ticket.dureeReelle %}<dt>Temps passé</dt><dd>{{ ticket.dureeReelle|duree }}</dd>{% endif %}
+                </dl>
+            </section>
+            <section>
+                <h2>Notes de l'équipe</h2>
+                {% for note in ticket.notes %}<p class="note">{{ note.texte|nl2br }}<br><small>{{ note.auteur }}, {{ note.creeLe|jour }} à {{ note.creeLe|heure }}</small></p>{% endfor %}
+                <form method="post" action="{{ path('admin_ticket_noter', {id: ticket.id}) }}" class="en-ligne">
+                    <input name="texte" aria-label="Nouvelle note" placeholder="Pièce à commander, code du ponton" required>
+                    {{ include('gestion/_jeton.html.twig') }}
+                    <button class="bouton">Ajouter</button>
+                </form>
+            </section>
+            <section>
+                <h2>Historique</h2>
+                <ul class="historique">
+                    {% for evenement in ticket.evenements %}<li><small>{{ evenement.creeLe|jour }}, {{ evenement.creeLe|heure }}</small><span>{{ evenement.libelle }} <small>({{ evenement.auteur }})</small></span></li>{% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        <aside class="carte">
+            {% if form %}
+                <h2>{{ ticket.debutPrevu ? 'Replanifier' : 'Estimer et attribuer' }}</h2>
+                {{ form_start(form, {attr: {'data-controller': 'disponibilites', 'data-disponibilites-url-value': path('admin_ticket_disponibilites', {id: ticket.id}), 'data-action': 'change->disponibilites#charger'}}) }}
+                    {{ form_errors(form) }}
+                    {{ form_row(form.heures, {attr: {'data-disponibilites-target': 'heures'}}) }}
+                    {{ form_row(form.debut, {attr: {'data-disponibilites-target': 'debut'}}) }}
+                    <fieldset class="choix-intervenant"><legend>Intervenant</legend>
+                        {{ form_errors(form.intervenant) }}
+                        {% for choix in form.intervenant %}
+                            <label>{{ form_widget(choix) }} <strong>{{ choix.vars.label }}</strong> <span data-disponibilites-target="etat" data-intervenant="{{ choix.vars.value }}"></span></label>
+                        {% else %}
+                            {% do form.intervenant.setRendered %}
+                            <p><a href="{{ path('admin_intervenant_nouveau') }}">Ajoutez d'abord un membre à l'équipe</a>.</p>
+                        {% endfor %}
+                    </fieldset>
+                    {{ form_row(form.forcer) }}
+                    <div class="actions pile">
+                        {{ form_widget(form.planifier, {attr: {class: 'bouton principal'}}) }}
+                        {{ form_widget(form.creneau, {attr: {class: 'bouton'}}) }}
+                        {% if peut(ticket, 'estimer') %}{{ form_widget(form.estimer, {attr: {class: 'bouton'}}) }}{% else %}{% do form.estimer.setRendered %}{% endif %}
+                    </div>
+                {{ form_end(form) }}
+            {% endif %}
+
+            {% if peut(ticket, 'demarrer') %}
+                <form method="post" action="{{ path('admin_ticket_demarrer', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton">{{ ticket.statut == 'standby' ? 'Reprendre maintenant' : 'Démarrer maintenant' }}</button></form>
+            {% endif %}
+
+            {% if peut(ticket, 'terminer') or ticket.statut == 'termine' %}
+                <form method="post" action="{{ path('admin_ticket_terminer', {id: ticket.id}) }}">
+                    <h2>{{ ticket.statut == 'termine' ? 'Temps passé' : 'Terminer' }}</h2>
+                    <label>Temps passé (heures) <input type="number" name="heures" min="0.25" step="0.25" value="{{ (ticket.dureeReelle ?? ticket.dureeEstimee) / 60 }}" required></label>
+                    {{ include('gestion/_jeton.html.twig') }}
+                    <button class="bouton">{{ ticket.statut == 'termine' ? 'Corriger le temps' : 'Marquer comme terminé' }}</button>
+                </form>
+            {% endif %}
+
+            {% if peut(ticket, 'rouvrir') %}
+                <form method="post" action="{{ path('admin_ticket_rouvrir', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton">Rouvrir le ticket</button></form>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

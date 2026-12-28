@@ -1,0 +1,11 @@
+{% for etat in etats %}
+    {% set i = etat.intervenant %}
+    <span data-intervenant="{{ i.id }}">
+        {% if etat.conflit %}
+            <span class="pris">Occupé</span>
+            <small>{{ etat.conflit.ticket.bateauNom }}, {{ etat.conflit.segment.debut|jour }} de {{ etat.conflit.segment.debut|heure }} à {{ etat.conflit.segment.fin|heure }}</small>
+        {% else %}
+            <span class="libre">Libre</span>{% if i.sOccupeDe(ticket.type) %} <small>spécialité adaptée</small>{% endif %}
+        {% endif %}
+    </span>
+{% endfor %}

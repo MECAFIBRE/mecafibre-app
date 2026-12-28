@@ -1,0 +1,416 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\TicketRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Demande d'intervention sur un bateau. Les passages d'un statut à l'autre sont décrits
+ * dans config/packages/workflow.yaml et se font par App\Service\GestionTickets.
+ */
+#[ORM\Entity(repositoryClass: TicketRepository::class)]
+#[ORM\Index(name: 'idx_ticket_statut', fields: ['statut'])]
+#[ORM\Index(name: 'idx_ticket_debut_prevu', fields: ['debutPrevu'])]
+class Ticket
+{
+    public const TYPES = [
+        'mecanique' => 'Mécanique',
+        'electronique' => 'Électronique et électricité',
+        'composite' => 'Composite et coque',
+        'entretien' => 'Entretien courant',
+        'carenage' => 'Carénage et antifouling',
+        'hydraulique' => 'Hydraulique',
+        'autre' => 'Autre',
+    ];
+
+    public const STATUT_NOUVEAU = 'nouveau';
+    public const STATUT_ESTIME = 'estime';
+    public const STATUT_PLANIFIE = 'planifie';
+    public const STATUT_EN_COURS = 'en_cours';
+    public const STATUT_STANDBY = 'standby';
+    public const STATUT_TERMINE = 'termine';
+
+    public const STATUTS = [
+        self::STATUT_NOUVEAU => 'Nouveau',
+        self::STATUT_ESTIME => 'Estimé',
+        self::STATUT_PLANIFIE => 'Planifié',
+        self::STATUT_EN_COURS => 'En cours',
+        self::STATUT_STANDBY => 'En stand-by',
+        self::STATUT_TERMINE => 'Terminé',
+    ];
+
+    public const MOTIFS_STANDBY = [
+        'piece' => 'Pièce manquante',
+        'client' => 'Client absent',
+        'meteo' => 'Mauvais temps',
+        'aide' => "Besoin d'aide",
+    ];
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank(message: 'Indiquez le nom du bateau.')]
+    #[Assert\Length(max: 80)]
+    private ?string $bateauNom = null;
+
+    /** Ponton et numéro de place, par exemple I49. */
+    #[ORM\Column(length: 20)]
+    #[Assert\NotBlank(message: 'Indiquez le ponton et la place.')]
+    #[Assert\Length(max: 20)]
+    private ?string $place = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Length(max: 180)]
+    private ?string $bateauModele = null;
+
+    #[ORM\Column(length: 30)]
+    #[Assert\Choice(callback: 'codesTypes', message: "Choisissez un type d'intervention.")]
+    #[Assert\NotBlank(message: "Choisissez un type d'intervention.")]
+    private ?string $type = null;
+
+    #[ORM\Column]
+    private bool $urgent = false;
+
+    #[ORM\Column(type: Types::TEXT)]
+    #[Assert\NotBlank(message: 'Décrivez le problème.')]
+    private ?string $description = null;
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank(message: 'Indiquez le prénom.')]
+    #[Assert\Length(max: 80)]
+    private ?string $prenom = null;
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank(message: 'Indiquez le nom.')]
+    #[Assert\Length(max: 80)]
+    private ?string $nom = null;
+
+    #[ORM\Column(length: 40)]
+    #[Assert\NotBlank(message: 'Indiquez un numéro de téléphone.')]
+    #[Assert\Length(max: 40)]
+    private ?string $telephone = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email(message: "Cette adresse email n'est pas valide.")]
+    #[Assert\Length(max: 180)]
+    private ?string $email = null;
+
+    /** Le client veut être à bord pendant l'intervention. */
+    #[ORM\Column]
+    private bool $clientPresent = false;
+
+    #[ORM\Column(length: 20)]
+    private string $statut = self::STATUT_NOUVEAU;
+
+    /** Durée estimée, en minutes. */
+    #[ORM\Column(nullable: true)]
+    private ?int $dureeEstimee = null;
+
+    /** Temps réellement passé, en minutes. */
+    #[ORM\Column(nullable: true)]
+    private ?int $dureeReelle = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $debutPrevu = null;
+
+    #[ORM\ManyToOne]
+    private ?Intervenant $intervenant = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $motifStandby = null;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $recuLe;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $termineLe = null;
+
+    /** @var Collection<int, NoteTicket> */
+    #[ORM\OneToMany(targetEntity: NoteTicket::class, mappedBy: 'ticket', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $notes;
+
+    /** @var Collection<int, EvenementTicket> */
+    #[ORM\OneToMany(targetEntity: EvenementTicket::class, mappedBy: 'ticket', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'DESC'])]
+    private Collection $evenements;
+
+    public function __construct()
+    {
+        $this->recuLe = new \DateTimeImmutable();
+        $this->notes = new ArrayCollection();
+        $this->evenements = new ArrayCollection();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getBateauNom(): ?string
+    {
+        return $this->bateauNom;
+    }
+
+    public function setBateauNom(string $bateauNom): static
+    {
+        $this->bateauNom = $bateauNom;
+
+        return $this;
+    }
+
+    public function getPlace(): ?string
+    {
+        return $this->place;
+    }
+
+    public function getBateauModele(): ?string
+    {
+        return $this->bateauModele;
+    }
+
+    public function setBateauModele(?string $bateauModele): static
+    {
+        $this->bateauModele = $bateauModele;
+
+        return $this;
+    }
+
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function setType(string $type): static
+    {
+        $this->type = $type;
+
+        return $this;
+    }
+
+    public function isUrgent(): bool
+    {
+        return $this->urgent;
+    }
+
+    public function setUrgent(bool $urgent): static
+    {
+        $this->urgent = $urgent;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(string $description): static
+    {
+        $this->description = $description;
+
+        return $this;
+    }
+
+    public function getPrenom(): ?string
+    {
+        return $this->prenom;
+    }
+
+    public function setPrenom(string $prenom): static
+    {
+        $this->prenom = $prenom;
+
+        return $this;
+    }
+
+    public function getNom(): ?string
+    {
+        return $this->nom;
+    }
+
+    public function setNom(string $nom): static
+    {
+        $this->nom = $nom;
+
+        return $this;
+    }
+
+    public function getTelephone(): ?string
+    {
+        return $this->telephone;
+    }
+
+    public function setTelephone(string $telephone): static
+    {
+        $this->telephone = $telephone;
+
+        return $this;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(?string $email): static
+    {
+        $this->email = $email;
+
+        return $this;
+    }
+
+    public function isClientPresent(): bool
+    {
+        return $this->clientPresent;
+    }
+
+    public function setClientPresent(bool $clientPresent): static
+    {
+        $this->clientPresent = $clientPresent;
+
+        return $this;
+    }
+
+    public function getStatut(): string
+    {
+        return $this->statut;
+    }
+
+    public function setStatut(string $statut): static
+    {
+        $this->statut = $statut;
+
+        return $this;
+    }
+
+    public function getDureeEstimee(): ?int
+    {
+        return $this->dureeEstimee;
+    }
+
+    public function setDureeEstimee(?int $dureeEstimee): static
+    {
+        $this->dureeEstimee = $dureeEstimee;
+
+        return $this;
+    }
+
+    public function getDureeReelle(): ?int
+    {
+        return $this->dureeReelle;
+    }
+
+    public function setDureeReelle(?int $dureeReelle): static
+    {
+        $this->dureeReelle = $dureeReelle;
+
+        return $this;
+    }
+
+    public function getDebutPrevu(): ?\DateTimeImmutable
+    {
+        return $this->debutPrevu;
+    }
+
+    public function setDebutPrevu(?\DateTimeImmutable $debutPrevu): static
+    {
+        $this->debutPrevu = $debutPrevu;
+
+        return $this;
+    }
+
+    public function getIntervenant(): ?Intervenant
+    {
+        return $this->intervenant;
+    }
+
+    public function setIntervenant(?Intervenant $intervenant): static
+    {
+        $this->intervenant = $intervenant;
+
+        return $this;
+    }
+
+    public function getMotifStandby(): ?string
+    {
+        return $this->motifStandby;
+    }
+
+    public function setMotifStandby(?string $motifStandby): static
+    {
+        $this->motifStandby = $motifStandby;
+
+        return $this;
+    }
+
+    public function getRecuLe(): \DateTimeImmutable
+    {
+        return $this->recuLe;
+    }
+
+    public function getTermineLe(): ?\DateTimeImmutable
+    {
+        return $this->termineLe;
+    }
+
+    public function setTermineLe(?\DateTimeImmutable $termineLe): static
+    {
+        $this->termineLe = $termineLe;
+
+        return $this;
+    }
+
+    public function setPlace(string $place): static
+    {
+        $this->place = mb_strtoupper((string) preg_replace('/\s+/', '', $place));
+
+        return $this;
+    }
+
+    /** @return Collection<int, NoteTicket> */
+    public function getNotes(): Collection
+    {
+        return $this->notes;
+    }
+
+    /** @return Collection<int, EvenementTicket> */
+    public function getEvenements(): Collection
+    {
+        return $this->evenements;
+    }
+
+    public function getTypeLibelle(): string
+    {
+        return self::TYPES[$this->type] ?? (string) $this->type;
+    }
+
+    public function getStatutLibelle(): string
+    {
+        return self::STATUTS[$this->statut] ?? $this->statut;
+    }
+
+    public function getMotifStandbyLibelle(): string
+    {
+        return self::MOTIFS_STANDBY[$this->motifStandby] ?? (string) $this->motifStandby;
+    }
+
+    public function getClient(): string
+    {
+        return trim($this->prenom.' '.$this->nom);
+    }
+
+    /** @return list<string> */
+    public static function codesTypes(): array
+    {
+        return array_keys(self::TYPES);
+    }
+}

@@ -1,0 +1,254 @@
+<?php
+
+namespace App\Controller\Admin;
+
+use App\Entity\Ticket;
+use App\Entity\Utilisateur;
+use App\Form\Planification;
+use App\Form\PlanificationType;
+use App\Form\TicketType;
+use App\Repository\IntervenantRepository;
+use App\Repository\TicketRepository;
+use App\Service\Format;
+use App\Service\GestionTickets;
+use App\Service\JoursOuvres;
+use App\Service\Planning;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+
+#[Route('/admin/tickets', name: 'admin_ticket_')]
+class TicketController extends AbstractController
+{
+    public function __construct(private readonly GestionTickets $gestion)
+    {
+    }
+
+    #[Route('', name: 'liste', methods: ['GET'])]
+    public function liste(
+        TicketRepository $tickets,
+        #[MapQueryParameter] string $statut = 'ouverts',
+        #[MapQueryParameter] string $q = '',
+        #[MapQueryParameter] string $tri = 'urgents',
+        #[MapQueryParameter] int $page = 1,
+    ): Response {
+        if (!isset(Ticket::STATUTS[$statut])) {
+            $statut = 'ouverts';
+        }
+
+        $page = max(1, $page);
+        $resultat = $tickets->rechercher($statut, $q, $tri, $page);
+
+        return $this->render('admin/ticket/liste.html.twig', [
+            'tickets' => $resultat['tickets'],
+            'total' => $resultat['total'],
+            'pages' => max(1, (int) ceil($resultat['total'] / TicketRepository::PAR_PAGE)),
+            'page' => $page,
+            'nombres' => $tickets->compterParStatut(),
+            'statut' => $statut,
+            'q' => $q,
+            'tri' => $tri,
+        ]);
+    }
+
+    #[Route('/nouveau', name: 'nouveau', methods: ['GET', 'POST'])]
+    public function nouveau(Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $ticket = new Ticket();
+        $form = $this->createForm(TicketType::class, $ticket)->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom());
+
+            return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('admin/ticket/formulaire.html.twig', ['form' => $form, 'ticket' => $ticket]);
+    }
+
+    #[Route('/{id}/modifier', name: 'modifier', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]
+    public function modifier(Ticket $ticket, Request $request, EntityManagerInterface $em): Response
+    {
+        $form = $this->createForm(TicketType::class, $ticket)->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $em->flush();
+            $this->addFlash('succes', 'Ticket modifié.');
+
+            return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('admin/ticket/formulaire.html.twig', ['form' => $form, 'ticket' => $ticket]);
+    }
+
+    #[Route('/{id}', name: 'voir', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]
+    public function voir(
+        Ticket $ticket,
+        Request $request,
+        Planning $planning,
+        Format $format,
+        JoursOuvres $joursOuvres,
+        ClockInterface $clock,
+        IntervenantRepository $intervenants,
+        #[CurrentUser] Utilisateur $utilisateur,
+    ): Response {
+        if (!$this->gestion->peut($ticket, 'planifier')) {
+            return $this->render('admin/ticket/voir.html.twig', ['ticket' => $ticket, 'form' => null]);
+        }
+
+        $saisie = new Planification();
+        $saisie->heures = null === $ticket->getDureeEstimee() ? 2 : $ticket->getDureeEstimee() / 60;
+        $saisie->debut = $ticket->getDebutPrevu() ?? $joursOuvres->prochain($clock->now()->modify('+1 day')->setTime(Planning::OUVERTURE, 0));
+        $saisie->intervenant = $ticket->getIntervenant();
+        $form = $this->createForm(PlanificationType::class, $saisie)->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $auteur = (string) $utilisateur->getPrenomNom();
+
+            if ($form->get('creneau')->isClicked()) {
+                $actifs = $intervenants->actifs();
+                $adaptes = array_filter($actifs, static fn ($intervenant) => $intervenant->sOccupeDe($ticket->getType()));
+                $creneau = $planning->premierCreneau($saisie->intervenant ? [$saisie->intervenant] : ($adaptes ?: $actifs), $saisie->getMinutes(), $ticket);
+
+                if (null === $creneau) {
+                    $form->addError(new FormError('Aucun créneau libre dans les trois prochains mois.'));
+                } else {
+                    // Rien n'est enregistré : le créneau est seulement proposé dans le formulaire
+                    $saisie->intervenant = $creneau->intervenant;
+                    $saisie->debut = $creneau->debut;
+                    $form = $this->createForm(PlanificationType::class, $saisie);
+                    $this->addFlash('info', \sprintf('Créneau proposé : %s, %s à %s. Validez pour le réserver.', $creneau->intervenant->getPrenom(), $format->jour($creneau->debut), $format->heure($creneau->debut)));
+
+                    // Turbo n'affiche la réponse d'un envoi de formulaire que si c'est une redirection ou une erreur
+                    return $this->render('admin/ticket/voir.html.twig', ['ticket' => $ticket, 'form' => $form->createView()], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+                }
+            } elseif ($form->get('estimer')->isClicked()) {
+                if ($this->gestion->peut($ticket, 'estimer')) {
+                    $this->gestion->estimer($ticket, $saisie->getMinutes(), $auteur);
+
+                    return $this->versTicket($ticket);
+                }
+
+                $form->addError(new FormError('Ce ticket est déjà planifié.'));
+            } else {
+                $debut = $joursOuvres->prochain($saisie->debut);
+                $conflit = $planning->conflit($saisie->intervenant, $debut, $saisie->getMinutes(), $ticket);
+
+                if (null === $conflit || $saisie->forcer) {
+                    $this->gestion->planifier($ticket, $saisie->intervenant, $debut, $saisie->getMinutes(), $auteur);
+                    $this->addFlash('succes', \sprintf('Attribué à %s, %s à %s.', $saisie->intervenant->getPrenom(), $format->jour($debut), $format->heure($debut)));
+
+                    return $this->versTicket($ticket);
+                }
+
+                $form->addError(new FormError(\sprintf(
+                    '%s est déjà pris %s de %s à %s (%s). Changez de créneau, ou cochez « Planifier quand même ».',
+                    $saisie->intervenant->getPrenom(),
+                    $format->jour($conflit->segment->debut),
+                    $format->heure($conflit->segment->debut),
+                    $format->heure($conflit->segment->fin),
+                    $conflit->ticket->getBateauNom(),
+                )));
+            }
+        }
+
+        return $this->render('admin/ticket/voir.html.twig', ['ticket' => $ticket, 'form' => $form]);
+    }
+
+    /** Fragment rechargé quand la date ou la durée change. */
+    #[Route('/{id}/disponibilites', name: 'disponibilites', requirements: ['id' => Requirement::DIGITS], methods: ['GET'])]
+    public function disponibilites(
+        Ticket $ticket,
+        IntervenantRepository $intervenants,
+        Planning $planning,
+        #[MapQueryParameter] string $debut,
+        #[MapQueryParameter] float $heures,
+    ): Response {
+        $debut = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', substr($debut, 0, 16));
+        $minutes = (int) round($heures * 60);
+
+        if (false === $debut || $minutes < 1 || $minutes > Planning::DUREE_MAX) {
+            return new Response('', Response::HTTP_NO_CONTENT);
+        }
+
+        $etats = [];
+
+        foreach ($intervenants->actifs() as $intervenant) {
+            $etats[] = ['intervenant' => $intervenant, 'conflit' => $planning->conflit($intervenant, $debut, $minutes, $ticket)];
+        }
+
+        return $this->render('admin/ticket/_disponibilites.html.twig', ['ticket' => $ticket, 'etats' => $etats]);
+    }
+
+    #[Route('/{id}/demarrer', name: 'demarrer', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function demarrer(Ticket $ticket, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        return $this->siPossible($ticket, 'demarrer', fn () => $this->gestion->demarrer($ticket, (string) $utilisateur->getPrenomNom()));
+    }
+
+    #[Route('/{id}/terminer', name: 'terminer', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function terminer(Ticket $ticket, Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $minutes = (int) round((float) $request->getPayload()->getString('heures') * 60);
+
+        if ($minutes < 1 || $minutes > 60000) {
+            $this->addFlash('erreur', 'Indiquez le temps passé, en heures.');
+
+            return $this->versTicket($ticket);
+        }
+
+        if (Ticket::STATUT_TERMINE === $ticket->getStatut()) {
+            $this->gestion->corrigerTemps($ticket, $minutes, (string) $utilisateur->getPrenomNom());
+
+            return $this->versTicket($ticket);
+        }
+
+        return $this->siPossible($ticket, 'terminer', fn () => $this->gestion->terminer($ticket, $minutes, (string) $utilisateur->getPrenomNom()));
+    }
+
+    #[Route('/{id}/rouvrir', name: 'rouvrir', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function rouvrir(Ticket $ticket, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        return $this->siPossible($ticket, 'rouvrir', fn () => $this->gestion->rouvrir($ticket, (string) $utilisateur->getPrenomNom()));
+    }
+
+    #[Route('/{id}/noter', name: 'noter', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function noter(Ticket $ticket, Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $texte = trim($request->getPayload()->getString('texte'));
+
+        if ('' !== $texte) {
+            $this->gestion->noter($ticket, $texte, (string) $utilisateur->getPrenomNom());
+        }
+
+        return $this->versTicket($ticket);
+    }
+
+    private function siPossible(Ticket $ticket, string $transition, callable $action): Response
+    {
+        if ($this->gestion->peut($ticket, $transition)) {
+            $action();
+        } else {
+            $this->addFlash('erreur', 'Ce ticket a changé entre-temps. Vérifiez son statut.');
+        }
+
+        return $this->versTicket($ticket);
+    }
+
+    private function versTicket(Ticket $ticket): Response
+    {
+        return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
+    }
+}

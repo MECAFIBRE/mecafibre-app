@@ -1,0 +1,14 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block contenu %}
+    <h1>Qui es-tu ?</h1>
+    <div class="visages">
+        {% for ligne in equipe %}
+            <a href="{{ path('atelier_taches', {intervenant: ligne.intervenant.id}) }}" style="--couleur: {{ ligne.intervenant.couleur }}">
+                <span class="rond">{{ ligne.intervenant.initiales }}</span>{{ ligne.intervenant.prenom }}<small>{{ ligne.a_faire }} à faire</small>
+            </a>
+        {% else %}
+            <p>L'équipe est vide. Ajoutez les prénoms dans l'admin, page Équipe.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

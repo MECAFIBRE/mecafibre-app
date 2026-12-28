@@ -1,0 +1,37 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Tickets{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Demandes d'intervention</h1>
+        <a class="bouton principal" href="{{ path('admin_ticket_nouveau') }}">Nouveau ticket</a>
+    </div>
+
+    <nav class="filtres" aria-label="Filtrer par statut">
+        {% for code, libelle in {ouverts: 'Tous les ouverts', nouveau: 'Nouveaux', estime: 'Estimés', planifie: 'Planifiés', en_cours: 'En cours', standby: 'En stand-by', termine: 'Terminés'} %}
+            <a href="{{ path('admin_ticket_liste', {statut: code, q: q ?: null, tri: tri}) }}" {% if code == statut %}aria-current="true"{% endif %}>{{ libelle }} {{ nombres[code] }}</a>
+        {% endfor %}
+    </nav>
+
+    <form class="recherche" method="get" action="{{ path('admin_ticket_liste') }}" role="search">
+        <input type="hidden" name="statut" value="{{ statut }}">
+        <input type="search" name="q" value="{{ q }}" aria-label="Rechercher" placeholder="Bateau, ponton, client, téléphone ou n° de ticket">
+        <select name="tri" aria-label="Trier">
+            {% for code, libelle in {urgents: "Urgents d'abord", recents: 'Plus récents', place: 'Par ponton'} %}<option value="{{ code }}" {% if code == tri %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+        </select>
+        <button class="bouton">Chercher</button>
+    </form>
+
+    <div class="lignes">
+        {% for ticket in tickets %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Aucun ticket ne correspond.</p>{% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="filtres" aria-label="Pages">
+            {% if page > 1 %}<a href="{{ path('admin_ticket_liste', {statut: statut, q: q ?: null, tri: tri, page: page - 1}) }}">Précédents</a>{% endif %}
+            <span>Page {{ page }} sur {{ pages }}, {{ total }} tickets</span>
+            {% if page < pages %}<a href="{{ path('admin_ticket_liste', {statut: statut, q: q ?: null, tri: tri, page: page + 1}) }}">Suivants</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

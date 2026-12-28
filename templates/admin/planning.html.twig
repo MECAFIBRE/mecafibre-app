@@ -1,0 +1,41 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Planning{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Semaine du {{ lundi|jour|replace({'lundi ': ''}) }}</h1>
+        <nav class="filtres" aria-label="Changer de semaine">
+            <a href="{{ path('admin_planning', {semaine: lundi|date_modify('-7 days')|date('Y-m-d')}) }}">Précédente</a>
+            <a href="{{ path('admin_planning') }}">Cette semaine</a>
+            <a href="{{ path('admin_planning', {semaine: lundi|date_modify('+7 days')|date('Y-m-d')}) }}">Suivante</a>
+        </nav>
+    </div>
+
+    <div class="defile">
+        <table class="planning">
+            <thead><tr><th>Intervenant</th>{% for jour in jours %}<th {% if jour.date|date('Y-m-d') == aujourdhui %}class="aujourdhui"{% endif %}>{{ jour.date|jour }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for intervenant in intervenants %}
+                    {% set minutes = 0 %}
+                    {% for blocs in grille[intervenant.id]|default([]) %}{% for bloc in blocs %}{% if bloc.ticket.statut != 'standby' %}{% set minutes = minutes + bloc.segment.minutes %}{% endif %}{% endfor %}{% endfor %}
+                    <tr>
+                        <th><strong>{{ intervenant.prenom }}</strong><small>{{ intervenant.typeLibelle }}<br>{{ (minutes / 60)|number_format(minutes % 60 ? 1 : 0, ',') }} h prévues</small></th>
+                        {% for jour in jours %}
+                            <td>
+                                {% for bloc in grille[intervenant.id][jour.date|date('Y-m-d')]|default([]) %}{{ include('admin/_bloc.html.twig') }}{% else %}<span class="discret">{{ jour.ferie ? 'Férié' : 'Libre' }}</span>{% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6"><a href="{{ path('admin_intervenant_nouveau') }}">Ajoutez les membres de l'équipe</a> pour remplir le planning.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <section>
+        <h2>À planifier</h2>
+        <div class="lignes">{% for ticket in a_planifier %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Tout est planifié.</p>{% endfor %}</div>
+    </section>
+{% endblock %}

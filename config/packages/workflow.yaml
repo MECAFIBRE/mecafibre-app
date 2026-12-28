@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schema.json
+workflow:
+    workflows:
+        ticket:
+            marking_store:
+                type: method
+                property: statut
+            supports: App\Entity\Ticket
+            initial_marking: nouveau
+            places: [nouveau, estime, planifie, en_cours, standby, termine]
+            transitions:
+                - { name: estimer, from: nouveau, to: estime }
+                - { name: estimer, from: estime, to: estime }
+                - { name: planifier, from: nouveau, to: planifie }
+                - { name: planifier, from: estime, to: planifie }
+                - { name: planifier, from: planifie, to: planifie }
+                - { name: planifier, from: standby, to: planifie }
+                - { name: demarrer, from: planifie, to: en_cours }
+                - { name: demarrer, from: standby, to: en_cours }
+                - { name: bloquer, from: planifie, to: standby }
+                - { name: bloquer, from: en_cours, to: standby }
+                - { name: terminer, from: planifie, to: termine }
+                - { name: terminer, from: en_cours, to: termine }
+                - { name: terminer, from: standby, to: termine }
+                - { name: rouvrir, from: termine, to: en_cours }

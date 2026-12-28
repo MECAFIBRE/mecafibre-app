@@ -9,6 +9,9 @@ security:
                 class: App\Entity\Utilisateur
                 property: email
 
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_ATELIER
+
     firewalls:
         dev:
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
@@ -22,17 +25,20 @@ security:
                 check_path: admin_connexion
                 username_parameter: email
                 password_parameter: motdepasse
-                default_target_path: admin_tableau_de_bord
+                default_target_path: compte_accueil
                 enable_csrf: true
             logout:
                 path: admin_deconnexion
                 target: admin_connexion
             remember_me:
                 secret: '%kernel.secret%'
-                lifetime: 604800
-                path: /admin
+                # 30 jours, renouvelés à chaque utilisation : la tablette de l'atelier reste connectée
+                lifetime: 2592000
+                path: /
 
     # Note : seule la première règle qui correspond est appliquée
     access_control:
         - { path: ^/admin/connexion, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/atelier, roles: ROLE_ATELIER }
+        - { path: ^/compte, roles: ROLE_USER }

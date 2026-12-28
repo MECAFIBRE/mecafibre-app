@@ -1,0 +1,19 @@
+{% extends 'gestion/base.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+{% block body_class %}connexion{% endblock %}
+
+{% block body %}
+    <main>
+        <img src="{{ asset('images/logo-blanc.png') }}" alt="Mecafibre" width="576" height="175">
+        <form method="post" action="{{ path('admin_connexion') }}" class="carte" data-turbo="false">
+            <h1>Connexion</h1>
+            {% if erreur %}<p class="message message-erreur" role="alert">{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>{% endif %}
+            <label>Email <input type="email" name="email" value="{{ dernier_email }}" autocomplete="username" required autofocus></label>
+            <label>Mot de passe <input type="password" name="motdepasse" autocomplete="current-password" required></label>
+            <label class="case"><input type="checkbox" name="_remember_me"> Rester connecté sur cet appareil</label>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
+            <button class="bouton principal">Se connecter</button>
+        </form>
+    </main>
+{% endblock %}

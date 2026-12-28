@@ -1,0 +1,45 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>{{ aujourdhui|jour|capitalize }}</h1>
+        <a class="bouton principal" href="{{ path('admin_ticket_nouveau') }}">Nouveau ticket</a>
+    </div>
+
+    <section>
+        <h2>L'atelier aujourd'hui</h2>
+        <div class="equipe-jour">
+            {% for intervenant in intervenants %}
+                <div>
+                    <h3>{{ intervenant.prenom }}</h3>
+                    {% for bloc in semaine[intervenant.id][aujourdhui|date('Y-m-d')]|default([]) %}
+                        {{ include('admin/_bloc.html.twig') }}
+                    {% else %}
+                        <p class="discret">Rien de prévu</p>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>Commencez par <a href="{{ path('admin_intervenant_nouveau') }}">ajouter les membres de l'équipe</a>.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="colonnes">
+        <section>
+            <h2>Nouveaux tickets</h2>
+            <div class="lignes">
+                {% for ticket in nouveaux %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Aucun ticket en attente.</p>{% endfor %}
+            </div>
+            {% if nombres.nouveau > nouveaux|length %}<p><a href="{{ path('admin_ticket_liste', {statut: 'nouveau'}) }}">Voir les {{ nombres.nouveau }} nouveaux tickets</a></p>{% endif %}
+        </section>
+        <section>
+            <h2>En stand-by</h2>
+            <div class="lignes">
+                {% for ticket in standby %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Rien n'est bloqué.</p>{% endfor %}
+            </div>
+            {% if nombres.standby > standby|length %}<p><a href="{{ path('admin_ticket_liste', {statut: 'standby'}) }}">Voir les {{ nombres.standby }} tickets en stand-by</a></p>{% endif %}
+        </section>
+    </div>
+{% endblock %}

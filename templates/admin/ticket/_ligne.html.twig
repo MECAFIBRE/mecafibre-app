@@ -1,0 +1,11 @@
+<a class="ligne" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}">
+    <span class="plaque">{{ ticket.place }}</span>
+    <span>
+        <strong>{{ ticket.bateauNom }}</strong>{% if ticket.urgent %} <span class="urgent">Urgent</span>{% endif %}<br>
+        {{ ticket.typeLibelle }}, {{ ticket.client }}
+    </span>
+    <span class="etat">
+        {{ include('admin/ticket/_statut.html.twig') }}<br>
+        <small>{% if ticket.intervenant and ticket.debutPrevu %}{{ ticket.intervenant.prenom }}, {{ ticket.debutPrevu|jour }}{% else %}reçu {{ ticket.recuLe|depuis }}{% endif %}</small>
+    </span>
+</a>

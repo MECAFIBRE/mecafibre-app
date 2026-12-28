@@ -1,0 +1,71 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% macro action(intervenant, ticket, action, contenu, classe, champ, valeur) %}
+    <form method="post" action="{{ path('atelier_action', {intervenant: intervenant.id, ticket: ticket.id, action: action}) }}">
+        {{ include('gestion/_jeton.html.twig') }}
+        <button class="{{ classe }}" {% if champ %}name="{{ champ }}" value="{{ valeur }}"{% endif %}>{{ contenu }}</button>
+    </form>
+{% endmacro %}
+
+{% block contenu %}
+    {% set parametres = {intervenant: intervenant.id, ticket: ticket.id} %}
+    {% if etape in ['termine', 'bloque', 'note-ajoutee'] %}
+        <div class="confirmation">
+            {{ include('atelier/_icone.html.twig', {nom: etape == 'bloque' ? 'pause' : 'ok'}) }}
+            <h1>C'est enregistré</h1>
+            <p>{{ ticket.bateauNom }} : {% if etape == 'termine' %}terminé en {{ ticket.dureeReelle|duree }}{% elseif etape == 'bloque' %}en stand-by, {{ ticket.motifStandbyLibelle|lower }}{% else %}note ajoutée{% endif %}</p>
+            <a class="gros-lien" href="{{ path('atelier_taches', {intervenant: intervenant.id}) }}">Retour à mes tâches</a>
+            {% if etape != 'note-ajoutee' %}{{ _self.action(intervenant, ticket, 'annuler', 'Je me suis trompé', 'lien') }}{% endif %}
+        </div>
+    {% else %}
+        <a class="retour" href="{{ etape == 'choix' ? path('atelier_taches', {intervenant: intervenant.id}) : path('atelier_ticket', parametres) }}">Retour</a>
+        <div class="tache-titre">
+            <span class="plaque">{{ ticket.place }}</span>
+            {{ include('atelier/_icone.html.twig', {nom: ticket.type}) }}
+            <div><strong>{{ ticket.bateauNom }}</strong>{{ ticket.typeLibelle }}</div>
+            {% if ticket.statut == 'standby' %}<span class="etiquette etiquette-standby">Stand-by : {{ ticket.motifStandbyLibelle|lower }}</span>{% endif %}
+        </div>
+
+        {% if etape == 'temps' %}
+            <h1>Combien de temps ?</h1>
+            <form method="post" action="{{ path('atelier_action', parametres|merge({action: 'terminer'})) }}" data-controller="duree" class="temps">
+                {{ include('gestion/_jeton.html.twig') }}
+                <input type="hidden" name="minutes" value="{{ ticket.dureeEstimee ?? 60 }}" data-duree-target="minutes">
+                <div class="reglage">
+                    <button type="button" data-action="duree#ajouter" data-duree-pas-param="-30" aria-label="Moins 30 minutes">−</button>
+                    <output data-duree-target="affichage">{{ (ticket.dureeEstimee ?? 60)|duree }}</output>
+                    <button type="button" data-action="duree#ajouter" data-duree-pas-param="30" aria-label="Plus 30 minutes">+</button>
+                </div>
+                <div class="raccourcis">{% for minutes in [30, 60, 120, 180, 240, 480] %}<button type="button" data-action="duree#choisir" data-duree-minutes-param="{{ minutes }}">{{ minutes|duree }}</button>{% endfor %}</div>
+                <button class="valider">Valider</button>
+            </form>
+        {% elseif etape == 'blocage' %}
+            <h1>Pourquoi ça bloque ?</h1>
+            <div class="choix">
+                {% for code, libelle in constant('App\\Entity\\Ticket::MOTIFS_STANDBY') %}
+                    {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: code}) }}{{ libelle }}{% endset %}
+                    {{ _self.action(intervenant, ticket, 'bloquer', contenu, 'jaune', 'motif', code) }}
+                {% endfor %}
+            </div>
+        {% elseif etape == 'note' %}
+            <h1>Ta note</h1>
+            <form method="post" action="{{ path('atelier_action', parametres|merge({action: 'noter'})) }}">
+                {{ include('gestion/_jeton.html.twig') }}
+                <textarea name="texte" rows="5" required autofocus aria-label="Ta note" placeholder="Écris ici, ou touche le micro du clavier et parle"></textarea>
+                <button class="valider">Enregistrer</button>
+            </form>
+        {% else %}
+            <p class="consigne">{{ ticket.description|nl2br }}{% if ticket.clientPresent %}<br><strong>Le client veut être présent.</strong>{% endif %}</p>
+            <div class="choix">
+                {% if peut(ticket, 'demarrer') %}
+                    {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: 'commencer'}) }}{{ ticket.statut == 'standby' ? 'Je reprends' : 'Je commence' }}{% endset %}
+                    {{ _self.action(intervenant, ticket, 'demarrer', contenu, 'bleu') }}
+                {% endif %}
+                {% if peut(ticket, 'terminer') %}<a class="vert" href="{{ path('atelier_ticket', parametres|merge({etape: 'temps'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'ok'}) }}Terminé</a>{% endif %}
+                {% if peut(ticket, 'bloquer') %}<a class="jaune" href="{{ path('atelier_ticket', parametres|merge({etape: 'blocage'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'pause'}) }}Stand-by</a>{% endif %}
+                <a class="clair" href="{{ path('atelier_ticket', parametres|merge({etape: 'note'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'note'}) }}Note</a>
+            </div>
+            {% if ticket.notes|length %}<h2>Notes</h2>{% for note in ticket.notes %}<p>{{ note.texte|nl2br }} <small>({{ note.auteur }})</small></p>{% endfor %}{% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

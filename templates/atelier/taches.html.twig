@@ -1,0 +1,22 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block contenu %}
+    <div class="barre"><h1>Bonjour {{ intervenant.prenom }}</h1><a class="retour" href="{{ path('atelier_accueil') }}">Changer de personne</a></div>
+    {% for titre, tickets in groupes %}
+        {% if tickets or loop.first %}
+            <h2>{{ titre }}</h2>
+            <div class="taches">
+                {% for ticket in tickets %}
+                    <a href="{{ path('atelier_ticket', {intervenant: intervenant.id, ticket: ticket.id}) }}">
+                        <span class="plaque">{{ ticket.place }}</span>
+                        {{ include('atelier/_icone.html.twig', {nom: ticket.type}) }}
+                        <span><strong>{{ ticket.bateauNom }}</strong>{{ ticket.typeLibelle }}{% if ticket.statut == 'planifie' %}, {{ ticket.debutPrevu|date('Y-m-d') == aujourdhui ? ticket.debutPrevu|heure : ticket.debutPrevu|jour }}{% endif %}</span>
+                        <span class="etiquette etiquette-{{ ticket.statut }}">{{ ticket.statut == 'planifie' ? 'À faire' : ticket.statut == 'standby' ? 'Stand-by' : ticket.statutLibelle }}</span>
+                    </a>
+                {% else %}
+                    <p>Rien de prévu aujourd'hui.</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

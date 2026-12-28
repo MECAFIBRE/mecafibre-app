@@ -1,0 +1,14 @@
+{# Squelette commun à l'admin et à l'écran atelier. Le site public garde base.html.twig. #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>{% block title %}Gestion{% endblock %} | Mecafibre</title>
+        {% block importmap %}{{ importmap('gestion') }}{% endblock %}
+    </head>
+    <body class="{% block body_class %}{% endblock %}">
+        {% block body %}{% endblock %}
+    </body>
+</html>

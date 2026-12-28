@@ -1,0 +1,16 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Équipe{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><h1>Équipe</h1><a class="bouton principal" href="{{ path('admin_intervenant_nouveau') }}">Ajouter une personne</a></div>
+    <div class="lignes">
+        {% for intervenant in intervenants %}
+            <a class="ligne" href="{{ path('admin_intervenant_modifier', {id: intervenant.id}) }}">
+                <span class="plaque" style="background: {{ intervenant.couleur }}">{{ intervenant.initiales }}</span>
+                <span><strong>{{ intervenant.prenom }}</strong><br>{% for code in intervenant.specialites %}{{ constant('App\\Entity\\Ticket::TYPES')[code]|default(code) }}{{ loop.last ? '' : ', ' }}{% else %}Aucune spécialité indiquée{% endfor %}</span>
+                <span class="etat">{{ intervenant.typeLibelle }}{% if not intervenant.actif %}<br><small>Absent de l'équipe</small>{% endif %}</span>
+            </a>
+        {% else %}<p class="vide">Ajoutez les salariés et les prestataires pour pouvoir leur attribuer des tickets.</p>{% endfor %}
+    </div>
+{% endblock %}
