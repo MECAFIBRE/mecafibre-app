@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-/** En-tête du site : transparent sur le bandeau photo, blanc ensuite. Menu déroulant sur mobile. */
+/** En-tête du site (transparent sur le bandeau photo, blanc ensuite) et volet de l'admin. Menu déroulant sur mobile. */
 export default class extends Controller {
     static targets = ['bouton'];
 
