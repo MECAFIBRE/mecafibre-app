@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Accueil | `/` | `templates/site/accueil.html.twig` |
 | Activités | `/activites` | `src/Site/Activites.php` |
+| Une activité | `/activites/mecanique-bateau` et les autres | `src/Site/Activites.php` |
 | Bateaux à vendre | `/bateaux-a-vendre` | admin, « Bateaux à vendre » |
 | Pièces | `/pieces` | admin, « Pièces » |
 | Actualités | `/actualites` | admin, « Actualités » |
@@ -54,6 +55,20 @@ sudo bash mecafibre-prod/installer.sh
 - Derrière un proxy, réglez `trusted_proxies` : sinon la limite d'envois compte tous les visiteurs ensemble.
 - Complétez les pages légales. Ce qui manque s'affiche en haut de page quand vous êtes connecté à l'admin.
 
+## Référencement
+
+- `/sitemap.xml` se met à jour tout seul avec les bateaux, les pièces et les articles visibles. `/robots.txt` écarte l'admin et l'atelier.
+- Chaque page a son titre, son résumé, son adresse canonique et son image de partage : blocs `title`, `description`, `adresse` et `image` de `templates/site/base.html.twig`.
+- Les données schema.org sont dans `src/Twig/DonneesStructureesExtension.php`. Changez-y aussi l'adresse, le téléphone et les horaires s'ils bougent.
+- Les listes filtrées portent `noindex` : seule la liste complète va dans Google.
+
 ## Photos
 
-Les images de `assets/images/site/` et `donnees/photos/` viennent d'Unsplash. Remplacez-les par des photos de l'atelier en gardant les noms de fichier, puis retirez les crédits des mentions légales.
+Les images de `assets/images/site/` et `donnees/photos/` viennent d'Unsplash. Remplacez-les par des photos de l'atelier, puis retirez les crédits des mentions légales. Chaque image du site a deux tailles, à fabriquer ainsi :
+
+```
+convert photo.jpg -strip -resize 1800x -quality 76 assets/images/site/port.webp
+convert photo.jpg -strip -resize 900x -quality 74 assets/images/site/port-petit.webp
+```
+
+Pour les photos d'activité (`a-*.webp`), les largeurs sont 1000 et 600.

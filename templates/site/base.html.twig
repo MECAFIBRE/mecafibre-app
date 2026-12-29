@@ -4,8 +4,26 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}Réparation et maintenance navale à Hendaye{% endblock %} | MECAFIBRE</title>
+        {% set titre_page %}{% block title %}Réparation et entretien de bateau à Hendaye{% endblock %}{% endset %}
+        {% set description_page %}{% block description %}Atelier naval à Hendaye : mécanique, électronique, composite et hydraulique, toutes marques.{% endblock %}{% endset %}
+        {% set adresse_page %}{% block adresse %}{{ app.request.uri|split('?')|first }}{% endblock %}{% endset %}
+        {% set image_page %}{% block image %}{{ absolute_url(asset('images/partage.jpg')) }}{% endblock %}{% endset %}
+        <title>{{ titre_page }} | MECAFIBRE</title>
+        <meta name="description" content="{{ description_page }}">
+        <link rel="canonical" href="{{ adresse_page }}">
+        <meta property="og:site_name" content="MECAFIBRE">
+        <meta property="og:locale" content="fr_FR">
+        <meta property="og:type" content="{% block genre %}website{% endblock %}">
+        <meta property="og:title" content="{{ titre_page }}">
+        <meta property="og:description" content="{{ description_page }}">
+        <meta property="og:url" content="{{ adresse_page }}">
+        <meta property="og:image" content="{{ image_page }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <link rel="icon" href="/favicon.ico" sizes="48x48">
+        <link rel="icon" href="/icone-192.png" type="image/png" sizes="192x192">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         {% block meta %}{% endblock %}
+        {% block donnees %}{% endblock %}
         {% block importmap %}{{ importmap('site') }}{% endblock %}
     </head>
     <body>
@@ -14,8 +32,8 @@
         <a class="evitement" href="#contenu">Aller au contenu</a>
         <header class="haut" data-controller="entete">
             <a href="{{ path('accueil') }}" aria-label="Accueil MECAFIBRE">
-                <img class="logo-couleur" src="{{ asset('images/logo.png') }}" alt="MECAFIBRE" width="576" height="175">
-                <img class="logo-blanc" src="{{ asset('images/logo-blanc.png') }}" alt="" width="576" height="175">
+                <img class="logo-couleur" src="{{ asset('images/logo.webp') }}" alt="MECAFIBRE" width="576" height="175">
+                <img class="logo-blanc" src="{{ asset('images/logo-blanc.webp') }}" alt="" width="576" height="175">
             </a>
             <button type="button" class="menu" data-action="entete#basculer" data-entete-target="bouton" aria-expanded="false">Menu</button>
             <nav aria-label="Principal">
@@ -26,7 +44,7 @@
         <main id="contenu">{% block contenu %}{% endblock %}</main>
         <footer>
             <div class="largeur">
-                <div><img src="{{ asset('images/logo-blanc.png') }}" alt="MECAFIBRE" width="576" height="175"></div>
+                <div><img src="{{ asset('images/logo-blanc.webp') }}" alt="MECAFIBRE" width="576" height="175" loading="lazy"></div>
                 <div>{% for route, libelle in pages_du_site %}<a href="{{ path(route) }}">{{ libelle }}</a>{% endfor %}</div>
                 <div><a href="tel:+33672858360">06 72 85 83 60</a><a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a>Lundi au vendredi, 8 h à 18 h</div>
                 <div>Zone technique portuaire<br>64700 Hendaye<br><br><a href="{{ path('mentions_legales') }}">Mentions légales</a><a href="{{ path('confidentialite') }}">Confidentialité</a><a href="{{ path('cookies') }}">Cookies</a></div>

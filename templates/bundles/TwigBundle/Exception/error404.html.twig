@@ -1,0 +1,16 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Page introuvable{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche prose introuvable">
+        <h1>Cette page n'existe plus</h1>
+        <p>Le bateau ou la pièce a peut-être été vendu.</p>
+        <ul>
+            <li><a href="{{ path('bateaux_liste') }}">Voir les bateaux à vendre</a></li>
+            <li><a href="{{ path('pieces_liste') }}">Voir les pièces</a></li>
+            <li><a href="{{ path('contact') }}">Contacter l'atelier</a></li>
+        </ul>
+    </div>
+{% endblock %}

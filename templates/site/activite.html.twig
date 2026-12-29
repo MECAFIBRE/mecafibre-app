@@ -1,0 +1,30 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}{{ activite.seo }}{% endblock %}
+{% block description %}{{ activite.description }}{% endblock %}
+{% block image %}{{ absolute_url(asset('images/site/' ~ activite.photo ~ '.webp')) }}{% endblock %}
+{% block donnees %}{{ fil_structure({(path('activites')): 'Activités', (path('activites_detail', {slug: activite.slug})): activite.titre}) }}{% endblock %}
+
+{% block contenu %}
+    <div class="largeur fiche">
+        <p><a href="{{ path('activites') }}">Toutes les activités</a></p>
+        <div class="colonnes">
+            <div class="photo">{{ include('site/_image.html.twig', {nom: activite.photo, largeur: 1000, hauteur: 750, alt: activite.alt, sizes: '(max-width: 1180px) 100vw, 60vw', tot: true}) }}</div>
+            <div class="resume">
+                <h1>{{ activite.seo|split(' : ')|first }}</h1>
+                <p>{{ activite.resume }}</p>
+                <a class="bouton" href="{{ path('contact', {activite: code}) }}">Demander une intervention</a>
+                <a class="bouton contour" href="{{ path('contact', {genre: 'devis', activite: code}) }}">Demander un devis</a>
+                <a class="bouton contour" href="tel:+33672858360">Appeler le 06 72 85 83 60</a>
+            </div>
+        </div>
+        <div class="details">
+            <section class="prose">{% for paragraphe in activite.intro %}<p>{{ paragraphe }}</p>{% endfor %}</section>
+            <section><h2>Ce que l'atelier fait</h2><ul class="liste">{% for detail in activite.details %}<li>{{ detail }}</li>{% endfor %}</ul><p class="discret">{{ activite.note }}</p></section>
+            <section><h2>Quand nous appeler</h2><ul class="liste">{% for signe in activite.signes %}<li>{{ signe }}</li>{% endfor %}</ul></section>
+            <section class="prose"><h2>Comment ça se passe</h2><p>Décrivez votre besoin dans le formulaire, avec des photos si vous en avez. L'atelier répond sous 48 heures ouvrées. Le bateau vient à Hendaye, ou l'équipe se déplace au ponton, de La Rochelle à la Bidassoa.</p><p>Vous suivez ensuite l'avancement en ligne, de la demande à la fin des travaux.</p></section>
+        </div>
+        {% if articles %}<section class="autres"><h2>Dans le journal de l'atelier</h2><div class="cartes">{% for article in articles %}{{ include('site/actualites/_carte.html.twig') }}{% endfor %}</div></section>{% endif %}
+        <section class="autres"><h2>Les autres activités</h2><ul class="liens">{% for autre in autres %}<li><a href="{{ path('activites_detail', {slug: autre.slug}) }}">{{ autre.titre }}</a></li>{% endfor %}</ul></section>
+    </div>
+{% endblock %}

@@ -5,6 +5,7 @@
 set -euo pipefail
 
 DOMAINE=mecafibre.com
+COURRIEL=contact@mecafibre.com
 APP=/var/www/mecafibre-app
 BASE=/var/lib/mecafibre
 SAUVEGARDES=/var/backups/mecafibre
@@ -191,7 +192,7 @@ fi
 etape "Vérification"
 sleep 2
 if [ -f "$CERTIFICAT/fullchain.pem" ]; then URL="https://$DOMAINE"; PORT=443; else URL="http://$DOMAINE"; PORT=80; fi
-for page in / /pieces /contact /admin/connexion; do
+for page in / /pieces /contact /sitemap.xml /admin/connexion; do
     code="$(curl -sk --noproxy "$DOMAINE" -o /dev/null -m 20 -w '%{http_code}' --resolve "$DOMAINE:$PORT:127.0.0.1" "$URL$page" || true)"
     echo "$page : $code"
     if [ "$code" != 200 ]; then
@@ -219,6 +220,45 @@ if [ $PREMIERE = oui ]; then
         read -r -p "Prénom et nom : " nom
         console app:utilisateur:creer "$email" "$nom" && break
     done
+fi
+
+if grep -q '^MAILER_DSN=null' "$APP/.env.local"; then
+    etape "Emails"
+    echo "Sans réglage, aucun message ne part. Il faut un mot de passe d'application Google (16 lettres)"
+    echo "pour $COURRIEL, à créer sur https://myaccount.google.com/apppasswords"
+    while :; do
+        read -r -s -p "Mot de passe d'application (vide pour plus tard, rien ne s'affiche) : " secret || true; echo
+        secret="$(tr -d '[:space:]' <<<"$secret")"
+        [ -n "$secret" ] || break
+        [[ "$secret" =~ ^[A-Za-z]{16}$ ]] || { echo "Il doit faire 16 lettres. Ce n'est pas le mot de passe habituel du compte."; continue; }
+        cp -p "$APP/.env.local" "$APP/.env.local.avant"
+        sed -i "s|^MAILER_DSN=.*|MAILER_DSN=\"smtp://${COURRIEL/@/%40}:$secret@smtp.gmail.com:587\"|" "$APP/.env.local"
+        if console mailer:test "$COURRIEL" --from="$COURRIEL" --subject="Test du site $DOMAINE" --body="Les emails du site fonctionnent." >/dev/null 2>&1; then
+            rm -f "$APP/.env.local.avant"
+            echo "Message de test envoyé à $COURRIEL : vérifie qu'il est arrivé."
+            break
+        fi
+        mv "$APP/.env.local.avant" "$APP/.env.local"
+        echo "Google a refusé la connexion, je n'ai rien gardé."
+    done
+    unset secret
+fi
+
+if grep -qs 'X-Robots-Tag' "$VHOST"; then
+    etape "Google"
+    echo "Le site est caché aux moteurs de recherche. Complète d'abord les mentions légales."
+    read -r -p "L'ouvrir à Google maintenant ? (o/N) " reponse || true
+    if [[ "$reponse" =~ ^[oOyY]$ ]]; then
+        cp "$VHOST" "$SAUVEGARDES/nginx-avant-ouverture.conf"
+        sed -i '/X-Robots-Tag/d; /Site caché aux moteurs/d' "$VHOST"
+        if nginx -t 2>/dev/null; then
+            systemctl reload nginx
+            echo "C'est ouvert. Déclare $URL/sitemap.xml dans Google Search Console."
+        else
+            cp "$SAUVEGARDES/nginx-avant-ouverture.conf" "$VHOST"
+            echo "Nginx refuse le changement, le site reste caché."
+        fi
+    fi
 fi
 
 echo

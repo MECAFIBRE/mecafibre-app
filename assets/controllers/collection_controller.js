@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
+/* stimulusFetch: 'lazy' */
 /** Ajoute et retire des lignes dans un champ CollectionType. */
 export default class extends Controller {
     static targets = ['lignes', 'ligne', 'modele'];

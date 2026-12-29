@@ -1,2 +1,2 @@
 {# La classe « bandeau » rend aussi l'en-tête transparent, voir site.css. #}
-<div class="bandeau"><img src="{{ asset(image) }}" alt="" fetchpriority="high"><div class="largeur"><h1>{{ titre }}</h1><p>{{ texte }}</p></div></div>
+<div class="bandeau">{{ include('site/_image.html.twig', {nom: image, largeur: 1800, hauteur: 1200, tot: true}) }}<div class="largeur"><h1>{{ titre }}</h1><p>{{ texte }}</p></div></div>

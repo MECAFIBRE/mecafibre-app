@@ -1,13 +1,11 @@
 {% extends 'site/base.html.twig' %}
 
 {% block title %}{{ article.titre }}{% endblock %}
-{% block meta %}
-    {% if not en_ligne %}<meta name="robots" content="noindex">{% endif %}
-    <meta name="description" content="{{ article.extrait|slice(0, 160) }}">
-    <meta property="og:type" content="article">
-    <meta property="og:title" content="{{ article.titre }}">
-    {% if article.photo %}<meta property="og:image" content="{{ absolute_url(asset('/photos/articles/' ~ article.photo)) }}">{% endif %}
-{% endblock %}
+{% block description %}{{ article.extrait|length > 160 ? article.extrait|slice(0, 157) ~ '…' : article.extrait }}{% endblock %}
+{% block genre %}article{% endblock %}
+{% block image %}{% if article.photo %}{{ absolute_url(asset('/photos/articles/' ~ article.photo)) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block meta %}{% if not en_ligne %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block donnees %}{{ article_structure(article) }}{{ fil_structure({(path('actualites_liste')): 'Actualités', (path('actualites_article', {slug: article.slug})): article.titre}) }}{% endblock %}
 
 {% block contenu %}
     <div class="largeur fiche">
@@ -24,6 +22,7 @@
                     {% elseif bloc.type == 'liste' %}<ul>{% for ligne in bloc.lignes %}<li>{{ ligne }}</li>{% endfor %}</ul>
                     {% else %}<p>{{ bloc.texte|nl2br }}</p>{% endif %}
                 {% endfor %}
+                {% if activite %}<p>En savoir plus : <a href="{{ path('activites_detail', {slug: activite.slug}) }}">{{ activite.seo|split(' : ')|first }}</a>.</p>{% endif %}
                 <p><a class="bouton" href="{{ path('contact', {genre: 'conseil'}) }}">Poser une question à l'atelier</a></p>
             </div>
         </article>

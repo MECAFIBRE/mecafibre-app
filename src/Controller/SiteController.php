@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Article;
 use App\Repository\ArticleRepository;
 use App\Repository\BateauRepository;
 use App\Site\Activites;
@@ -39,6 +40,19 @@ class SiteController extends AbstractController
     public function activites(): Response
     {
         return $this->render('site/activites.html.twig', ['activites' => Activites::TOUTES]);
+    }
+
+    #[Route('/activites/{slug}', name: 'activites_detail', methods: ['GET'])]
+    public function activite(string $slug, ArticleRepository $articles): Response
+    {
+        [$code, $activite] = Activites::parSlug($slug) ?? throw $this->createNotFoundException();
+
+        return $this->render('site/activite.html.twig', [
+            'code' => $code,
+            'activite' => $activite,
+            'articles' => array_filter($articles->publies(), static fn (Article $article) => \in_array($article->getSlug(), $activite['articles'], true)),
+            'autres' => array_diff_key(Activites::TOUTES, [$code => true]),
+        ]);
     }
 
     #[Route('/mentions-legales', name: 'mentions_legales', methods: ['GET'])]

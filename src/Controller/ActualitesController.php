@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Article;
 use App\Repository\ArticleRepository;
+use App\Site\Activites;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -33,6 +34,7 @@ class ActualitesController extends AbstractController
         return $this->render('site/actualites/article.html.twig', [
             'article' => $article,
             'en_ligne' => $enLigne,
+            'activite' => Activites::pourArticle((string) $article->getSlug()),
             'autres' => \array_slice(array_filter($articles->publies(4), static fn (Article $autre) => $autre !== $article), 0, 3),
         ]);
     }

@@ -3,6 +3,8 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Article;
+use App\Entity\Bateau;
+use App\Service\AnnoncesBateaux;
 use App\Service\Articles;
 use App\Tests\BaseDeDonneesTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +41,8 @@ class SiteTest extends WebTestCase
     {
         yield ['/', "L'atelier naval d'Hendaye"];
         yield ['/activites', "Ce que l'atelier prend en charge"];
+        yield ['/activites/mecanique-bateau', 'Mécanique bateau à Hendaye'];
+        yield ['/activites/reparation-coque-polyester', 'Réparation de coque polyester'];
         yield ['/bateaux-a-vendre', 'Bateaux à vendre'];
         yield ['/pieces', 'Pièces neuves et occasion'];
         yield ['/actualites', "Journal de l'atelier"];
@@ -106,6 +110,62 @@ class SiteTest extends WebTestCase
         $this->client->clickLink('Une <b>nouvelle</b> grue');
         $this->assertSelectorTextSame('.prose h2', 'Titre');
         $this->assertSelectorCount(2, '.prose li');
+    }
+
+    public function testSitemapNeCiteQueLesPagesVisibles(): void
+    {
+        $this->importer();
+        $annonces = static::getContainer()->get(AnnoncesBateaux::class);
+        $annonces->enregistrer($this->bateau('Visible'));
+        $annonces->enregistrer($this->bateau('Masque')->setPublie(false));
+        $annonces->enregistrer($this->bateau('Parti')->setVendu(true));
+
+        $this->client->request('GET', '/sitemap.xml');
+        $this->assertResponseHeaderSame('Content-Type', 'application/xml');
+        $plan = simplexml_load_string($this->client->getResponse()->getContent());
+        $adresses = array_map(static fn ($page) => parse_url((string) $page->loc, \PHP_URL_PATH), iterator_to_array($plan->url, false));
+        $this->assertCount(6 + 6 + 1 + 5, $adresses);
+        $this->assertContains('/bateaux-a-vendre/visible-2016', $adresses);
+
+        foreach ($adresses as $adresse) {
+            $this->client->request('GET', $adresse);
+            $this->assertResponseIsSuccessful($adresse);
+            $this->assertSelectorNotExists('meta[name=robots]', $adresse);
+            $this->assertSame('http://localhost'.$adresse, $this->client->getCrawler()->filter('link[rel=canonical]')->attr('href'));
+            $titres[] = $this->client->getCrawler()->filter('title')->text();
+            $resumes[] = $this->client->getCrawler()->filter('meta[name=description]')->attr('content');
+        }
+
+        $this->assertSame($titres, array_unique($titres), 'Chaque page a son propre titre.');
+        $this->assertSame($resumes, array_unique($resumes), 'Chaque page a son propre résumé.');
+        $this->client->request('GET', '/robots.txt');
+        $this->assertStringContainsString('Sitemap: http://localhost/sitemap.xml', $this->client->getResponse()->getContent());
+    }
+
+    public function testListesFiltreesHorsDesMoteurs(): void
+    {
+        foreach (['/pieces?q=helice', '/bateaux-a-vendre?type=Voilier', '/actualites?categorie=Atelier'] as $adresse) {
+            $this->client->request('GET', $adresse);
+            $this->assertSelectorExists('meta[name=robots][content^=noindex]');
+            $this->assertSame('http://localhost'.parse_url($adresse, \PHP_URL_PATH), $this->client->getCrawler()->filter('link[rel=canonical]')->attr('href'));
+        }
+    }
+
+    public function testDonneesStructurees(): void
+    {
+        static::getContainer()->get(AnnoncesBateaux::class)->enregistrer($this->bateau('</script><b>Izarra'));
+        $this->client->request('GET', '/bateaux-a-vendre/script-b-izarra-2016');
+        $donnees = $this->client->getCrawler()->filter('script[type="application/ld+json"]')->each(static fn ($balise) => json_decode($balise->text(null, false), true, flags: \JSON_THROW_ON_ERROR));
+        $this->assertSame(['Product', 'BreadcrumbList'], array_column($donnees, '@type'));
+        $this->assertSame('</script><b>Izarra', $donnees[0]['name']);
+        $this->assertSame(54900, $donnees[0]['offers']['price']);
+        $this->client->request('GET', '/');
+        $this->assertStringContainsString('LocalBusiness', $this->client->getCrawler()->filter('script[type="application/ld+json"]')->text(null, false));
+    }
+
+    private function bateau(string $nom): Bateau
+    {
+        return (new Bateau())->setNom($nom)->setType('Vedette')->setAnnee('2016')->setPort('Hendaye')->setPrix(54900);
     }
 
     private function article(string $titre): Article

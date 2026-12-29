@@ -45,6 +45,12 @@ class PieceRepository extends ServiceEntityRepository
         return $this->paginer($qb, $page);
     }
 
+    /** @return list<Piece> Toutes les pièces visibles sur le site. */
+    public function publiees(): array
+    {
+        return $this->findBy(['publie' => true], ['id' => 'ASC']);
+    }
+
     /** @return list<Piece> Autres pièces de la même catégorie, en stock d'abord. */
     public function voisines(Piece $piece, int $limite = 4): array
     {

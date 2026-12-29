@@ -1,12 +1,11 @@
 {% extends 'site/base.html.twig' %}
 
-{% block title %}{{ bateau.nom }}{% endblock %}
-{% block meta %}
-    {% if not bateau.publie %}<meta name="robots" content="noindex">{% endif %}
-    <meta name="description" content="{{ [bateau.type, bateau.annee, bateau.moteur, bateau.port]|filter(v => v)|join(', ') }}. {{ bateau.vendu ? 'Vendu' : bateau.prix|number_format(0, ',', ' ') ~ ' €' }}.">
-    <meta property="og:title" content="{{ bateau.nom }}">
-    {% if bateau.photoPrincipale %}<meta property="og:image" content="{{ absolute_url(asset('/photos/bateaux/' ~ bateau.photoPrincipale.fichier)) }}">{% endif %}
-{% endblock %}
+{% block title %}{{ bateau.nom }}{{ bateau.vendu ? ', vendu' : ' à vendre' }}{{ bateau.port ? ', ' ~ bateau.port }}{% endblock %}
+{% block description %}{{ [bateau.type, bateau.annee, bateau.moteur, bateau.port]|filter(v => v)|join(', ') }}. {{ bateau.vendu ? 'Vendu' : bateau.prix|number_format(0, ',', ' ') ~ ' €' }}.{% endblock %}
+{% block genre %}product{% endblock %}
+{% block image %}{% if bateau.photoPrincipale %}{{ absolute_url(asset('/photos/bateaux/' ~ bateau.photoPrincipale.fichier)) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block meta %}{% if not bateau.publie %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block donnees %}{{ bateau_structure(bateau) }}{{ fil_structure({(path('bateaux_liste')): 'Bateaux à vendre', (path('bateaux_fiche', {slug: bateau.slug})): bateau.nom}) }}{% endblock %}
 
 {% block contenu %}
     <div class="largeur fiche">

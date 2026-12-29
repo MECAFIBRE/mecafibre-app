@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
+/* stimulusFetch: 'lazy' */
 /** Tablette partagée : retour au choix du prénom après deux minutes sans toucher l'écran. */
 export default class extends Controller {
     static values = { url: String, delai: { type: Number, default: 120000 } };

@@ -1,10 +1,11 @@
 {% extends 'site/base.html.twig' %}
 
-{% block title %}Journal de l'atelier{% endblock %}
-{% block meta %}<meta name="description" content="Retours de chantier et conseils d'entretien de l'atelier naval MECAFIBRE à Hendaye.">{% endblock %}
+{% block title %}Conseils d'entretien et chantiers navals à Hendaye{% endblock %}
+{% block meta %}{% if categorie %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block description %}Retours de chantier et conseils d'entretien de l'atelier naval MECAFIBRE à Hendaye.{% endblock %}
 
 {% block contenu %}
-    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-actus.jpg', titre: "Journal de l'atelier", texte: "Retours de chantier et conseils d'entretien, au fil des saisons."}) }}
+    {{ include('site/_bandeau.html.twig', {image: 'b-actus', titre: "Journal de l'atelier", texte: "Retours de chantier et conseils d'entretien, au fil des saisons."}) }}
     <div class="largeur corps">
         <nav class="onglets" aria-label="Catégories">
             <a href="{{ path('actualites_liste') }}" {% if not categorie %}aria-current="page"{% endif %}>Tout</a>

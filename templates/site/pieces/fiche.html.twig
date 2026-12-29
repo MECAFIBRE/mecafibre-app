@@ -1,13 +1,12 @@
 {% extends 'site/base.html.twig' %}
 
 {% set prix = piece.prix is null ? 'Prix sur demande' : piece.prix|number_format(0, ',', ' ') ~ ' €' %}
-{% block title %}{{ piece.nom }}{% endblock %}
-{% block meta %}
-    {% if not piece.publie %}<meta name="robots" content="noindex">{% endif %}
-    <meta name="description" content="{{ piece.nom }}, {{ piece.etat|lower }}. {{ prix }}. {{ piece.description|default('')|slice(0, 110) }}">
-    <meta property="og:title" content="{{ piece.nom }}">
-    {% if piece.photoPrincipale %}<meta property="og:image" content="{{ absolute_url(asset('/photos/pieces/' ~ piece.photoPrincipale.fichier)) }}">{% endif %}
-{% endblock %}
+{% block title %}{{ piece.nom }}{{ piece.reference ? ', ' ~ piece.reference }}, {{ piece.etat|lower }}{% endblock %}
+{% block description %}{{ piece.nom }}, {{ piece.etat|lower }}. {{ prix }}. {{ piece.description|default('')|slice(0, 110) }}{% endblock %}
+{% block genre %}product{% endblock %}
+{% block image %}{% if piece.photoPrincipale %}{{ absolute_url(asset('/photos/pieces/' ~ piece.photoPrincipale.fichier)) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block meta %}{% if not piece.publie %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block donnees %}{{ piece_structuree(piece) }}{{ fil_structure({(path('pieces_liste')): 'Pièces', (path('pieces_fiche', {slug: piece.slug})): piece.nom}) }}{% endblock %}
 
 {% block contenu %}
     <div class="largeur fiche">

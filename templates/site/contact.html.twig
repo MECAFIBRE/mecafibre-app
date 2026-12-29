@@ -1,14 +1,15 @@
 {% extends 'site/base.html.twig' %}
 
-{% block title %}Contact{% endblock %}
-{% block meta %}<meta name="description" content="Demandez une intervention, un devis ou une pièce à l'atelier naval MECAFIBRE à Hendaye. Réponse sous 48 heures ouvrées.">{% endblock %}
+{% block title %}Contacter l'atelier naval à Hendaye{% endblock %}
+{% block donnees %}{{ entreprise_structuree() }}{% endblock %}
+{% block description %}Demandez une intervention, un devis ou une pièce à l'atelier naval MECAFIBRE à Hendaye. Réponse sous 48 heures ouvrées.{% endblock %}
 
 {% macro case(champ) %}
     <div>{{ form_errors(champ) }}<label class="case">{{ form_widget(champ) }} {{ champ.vars.label }}</label></div>
 {% endmacro %}
 
 {% block contenu %}
-    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-contact.jpg', titre: 'Parlons de votre bateau', texte: 'Réponse sous 48 heures ouvrées.'}) }}
+    {{ include('site/_bandeau.html.twig', {image: 'b-contact', titre: 'Parlons de votre bateau', texte: 'Réponse sous 48 heures ouvrées.'}) }}
     <div class="largeur corps contact">
         <div>
             {% if bateau or piece %}<p class="concerne">Votre demande concerne : <strong>{{ bateau ? bateau.nom : piece.nom }}</strong></p>{% endif %}

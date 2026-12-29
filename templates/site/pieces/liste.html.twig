@@ -1,10 +1,13 @@
 {% extends 'site/base.html.twig' %}
 
-{% block title %}Pièces neuves et occasion{% endblock %}
-{% block meta %}<meta name="description" content="Pièces détachées de bateau neuves et d'occasion, contrôlées par l'atelier MECAFIBRE à Hendaye : hélices, embases, électronique, hydraulique.">{% endblock %}
+{% block title %}Pièces détachées bateau, neuves et occasion{{ page > 1 ? ', page ' ~ page }}{% endblock %}
+{% block adresse %}{{ url('pieces_liste', page > 1 ? {page: page} : {}) }}{% endblock %}
+{# Les listes filtrées répètent la liste complète : Google n'en garde qu'une #}
+{% block meta %}{% if q or categorie or etat or page > pages %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block description %}Pièces détachées de bateau neuves et d'occasion, contrôlées par l'atelier MECAFIBRE à Hendaye : hélices, embases, électronique, hydraulique.{% endblock %}
 
 {% block contenu %}
-    {{ include('site/_bandeau.html.twig', {image: 'images/site/b-pieces.jpg', titre: 'Pièces neuves et occasion', texte: "Contrôlées à l'atelier. Demandez la pièce, l'équipe confirme le prix, le délai et la compatibilité."}) }}
+    {{ include('site/_bandeau.html.twig', {image: 'b-pieces', titre: 'Pièces neuves et occasion', texte: "Contrôlées à l'atelier. Demandez la pièce, l'équipe confirme le prix, le délai et la compatibilité."}) }}
     <div class="largeur corps">
         <form class="filtres" method="get" action="{{ path('pieces_liste') }}" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
             <label>Recherche <input type="search" name="q" value="{{ q }}" placeholder="Nom ou référence"></label>

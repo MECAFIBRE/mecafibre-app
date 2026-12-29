@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
+/* stimulusFetch: 'lazy' */
 /** Affiche qui est libre pour la date et la durée saisies. Le serveur revérifie à l'enregistrement. */
 export default class extends Controller {
     static targets = ['heures', 'debut', 'etat'];

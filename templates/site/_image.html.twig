@@ -1,0 +1,3 @@
+{# Image du site en deux tailles : nom, largeur et hauteur du grand fichier. « nom-petit » sert aux petits écrans. #}
+{% set petite = largeur > 1200 ? 900 : 600 %}
+<img src="{{ asset('images/site/' ~ nom ~ '.webp') }}" srcset="{{ asset('images/site/' ~ nom ~ '-petit.webp') }} {{ petite }}w, {{ asset('images/site/' ~ nom ~ '.webp') }} {{ largeur }}w" sizes="{{ sizes|default('100vw') }}" width="{{ largeur }}" height="{{ hauteur }}" alt="{{ alt|default('') }}" {% if tot|default(false) %}fetchpriority="high"{% else %}loading="lazy"{% endif %}{% if cible|default(false) %} data-eau-target="{{ cible }}"{% endif %}>

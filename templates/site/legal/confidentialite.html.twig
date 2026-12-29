@@ -2,10 +2,11 @@
 
 {% block title %}Politique de confidentialité{% endblock %}
 
+{% block description %}Quelles données MECAFIBRE recueille avec son formulaire, pourquoi et combien de temps.{% endblock %}
+
 {% block contenu %}
     <div class="largeur fiche prose">
         <h1>Politique de confidentialité</h1>
-        {{ include('site/legal/_a_completer.html.twig', {texte: "nom et pays de l'hébergeur du site et du service d'envoi des emails."}) }}
         <p>Cette page explique quelles données personnelles MECAFIBRE recueille, pourquoi, combien de temps elles sont conservées et comment exercer vos droits.</p>
         <h2>Données recueillies</h2>
         <p>Les seules données recueillies sont celles que vous saisissez dans le formulaire de contact :</p>
@@ -26,6 +27,6 @@
         <h2>Vos droits</h2>
         <p>Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation et d'opposition. Pour l'exercer, écrivez à contact@mecafibre.com ou à MECAFIBRE, zone technique portuaire, 64700 Hendaye. Une réponse vous est apportée dans un délai d'un mois. En cas de désaccord, vous pouvez saisir la CNIL.</p>
         <h2>Sécurité</h2>
-        <p>Les demandes et les photos sont enregistrées sur le serveur du site, accessibles à l'équipe après connexion par mot de passe. Une copie du message arrive dans la messagerie de l'entreprise.</p>
+        <p>Les demandes et les photos sont enregistrées sur le serveur du site, hébergé en France par OVH, accessibles à l'équipe après connexion par mot de passe. Une copie du message, sans les photos, arrive dans la messagerie de l'entreprise, fournie par Google.</p>
     </div>
 {% endblock %}

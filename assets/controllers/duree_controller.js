@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 const JOURNEE = 480;
 
+/* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static targets = ['minutes', 'affichage'];
 
