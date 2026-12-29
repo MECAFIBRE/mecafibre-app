@@ -16,7 +16,7 @@ mv deploiement/installer.sh ../installer.sh
 export APP_ENV=prod APP_DEBUG=0 APP_SECRET=construction
 composer install --no-dev --no-interaction --no-progress --optimize-autoloader --quiet
 php bin/console asset-map:compile --quiet
-rm -rf deploiement tests donnees/demo var .env.dev .env.test .gitignore .symfony.local.yaml .editorconfig AGENTS.md compose*.yaml phpunit.dist.xml bin/serveur.php bin/phpunit
+rm -rf deploiement tests donnees/demo var .env.dev .env.test .gitignore .symfony.local.yaml .editorconfig AGENTS.md CLAUDE.md compose*.yaml phpunit.dist.xml bin/serveur.php bin/phpunit
 # Les attributs propres à macOS gêneraient tar sous Linux
 COPYFILE_DISABLE=1 tar -czf "$SORTIE" -C "$TRAVAIL" mecafibre-prod
 echo "$SORTIE"

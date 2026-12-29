@@ -123,3 +123,15 @@ The application can tell what exists:
 - the source and the docblocks in `vendor/`;
 - https://symfony.com/doc/current/, switched to the version of `composer.json`
   when it differs.
+
+## Travail à deux
+
+Deux personnes travaillent sur ce projet, chacune avec son assistant : le propriétaire de MECAFIBRE, qui ne connaît pas Git, et Florent. L'assistant s'occupe de Git et l'explique en mots simples, sans jargon.
+
+- Branches : `mecafibre` pour le propriétaire, `florent` pour Florent. Au début, demandez qui parle si ce n'est pas clair.
+- Avant de commencer : récupérez `origin/main` dans la branche de la personne, créée à partir de `main` si elle n'existe pas.
+- Quand la personne dit « enregistre » ou « envoie » : lancez les tests, faites le commit et poussez sa branche.
+- Quand elle dit « c'est fini » : ouvrez une pull request vers `main` et donnez-lui le lien. Florent la relit et la fusionne.
+- Ne poussez jamais sur `main` et ne forcez jamais un push.
+- En cas de conflit, ou si une migration est nécessaire, prévenez la personne avant de continuer et proposez-lui d'appeler Florent.
+- Pousser ne met rien en ligne. Seul Florent met à jour mecafibre.com.
