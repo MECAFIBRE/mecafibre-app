@@ -141,4 +141,10 @@ class BateauxTest extends WebTestCase
 
         return $em->find(Bateau::class, $id);
     }
+
+    public function testListeDesTravauxSansTiretsSaisis(): void
+    {
+        $bateau = (new Bateau())->setTravaux("- Antifouling\r\n• Anodes neuves\n-\nMoteur 8-10 ch révisé");
+        $this->assertSame(['Antifouling', 'Anodes neuves', 'Moteur 8-10 ch révisé'], $bateau->getListeTravaux());
+    }
 }
