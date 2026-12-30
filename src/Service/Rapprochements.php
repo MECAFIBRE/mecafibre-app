@@ -7,6 +7,7 @@ use App\Entity\Intervention;
 use App\Entity\Navire;
 use App\Entity\Proprietaire;
 use App\Entity\ProprieteNavire;
+use App\Entity\RappelEntretien;
 use App\Entity\Ticket;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
@@ -115,7 +116,8 @@ class Rapprochements
     {
         if (null === $navire || !$navire->isAVerifier() || !$navire->getPhotos()->isEmpty()
             || \count($navire->getProprietes()) > 1 || $this->tickets->count(['navire' => $navire]) > 0
-            || $this->em->getRepository(Intervention::class)->count(['navire' => $navire]) > 0) {
+            || $this->em->getRepository(Intervention::class)->count(['navire' => $navire]) > 0
+            || $this->em->getRepository(RappelEntretien::class)->count(['navire' => $navire]) > 0) {
             return;
         }
 

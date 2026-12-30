@@ -7,6 +7,7 @@ use App\Entity\MoteurNavire;
 use App\Entity\Navire;
 use App\Entity\PhotoNavire;
 use App\Entity\ProprieteNavire;
+use App\Entity\RappelEntretien;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -97,7 +98,7 @@ class Fusions
         $this->em->createQuery(\sprintf('UPDATE %s p SET p.position = p.position + :decalage WHERE p.navire = :autre', PhotoNavire::class))
             ->execute(['decalage' => \count($garde->getPhotos()), 'autre' => $autre->getId()]);
 
-        foreach ([Ticket::class, Intervention::class, PhotoNavire::class, MoteurNavire::class, ProprieteNavire::class] as $classe) {
+        foreach ([Ticket::class, Intervention::class, PhotoNavire::class, MoteurNavire::class, ProprieteNavire::class, RappelEntretien::class] as $classe) {
             $this->em->createQuery("UPDATE $classe x SET x.navire = :garde WHERE x.navire = :autre")->execute($parametres);
         }
 

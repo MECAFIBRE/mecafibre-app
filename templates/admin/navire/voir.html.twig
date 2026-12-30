@@ -106,6 +106,19 @@
                     {{ form_end(form) }}
                 </details>
             </section>
+            <section id="rappels">
+                <h2>Rappels d'entretien</h2>
+                {% for rappel in rappels %}
+                    <div class="note">
+                        <p><strong>{{ rappel.libelle }}</strong><br><small>{{ include('admin/navire/_rappel.html.twig') }}</small></p>
+                        <div class="actions">
+                            <form method="post" action="{{ path('admin_navire_rappel_fait', {id: rappel.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit">Entretien fait</button></form>
+                            <form method="post" action="{{ path('admin_navire_rappel_supprimer', {id: rappel.id}) }}" data-turbo-confirm="Supprimer ce rappel ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit danger">Supprimer</button></form>
+                        </div>
+                    </div>
+                {% endfor %}
+                <p style="margin-top: 10px"><a class="bouton petit" href="{{ path('admin_navire_rappel_nouveau', {id: navire.id}) }}">Ajouter un rappel</a></p>
+            </section>
             {% set anciennes = navire.proprietes|filter(p => not p.estActuelle) %}
             {% if anciennes %}
                 <section>

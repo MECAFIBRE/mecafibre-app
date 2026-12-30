@@ -25,6 +25,16 @@
             </div>
         </section>
     {% endif %}
+    {% if rappels %}
+        <section>
+            <h2>Entretiens à faire</h2>
+            <div class="lignes">
+                {% for rappel in rappels %}
+                    <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: rappel.navire.id, _fragment: 'rappels'}) }}"><span><strong>{{ rappel.navire.nom }}</strong><br>{{ rappel.libelle }}</span><span class="etat"><small>{{ include('admin/navire/_rappel.html.twig') }}</small></span></a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
     {% if a_choisir %}
         <section>
             <h2>Tickets dont le navire est à choisir</h2>
@@ -42,7 +52,12 @@
         </section>
     {% endif %}
 
+    <nav class="filtres" aria-label="Filtrer les navires">
+        <a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null}) }}" {% if not filtre %}aria-current="true"{% endif %}>Tous</a>
+        {% for code, libelle in constant('App\\Repository\\NavireRepository::FILTRES') %}<a href="{{ path('admin_navire_liste', {filtre: code, q: q ?: null, situation: situation ?: null}) }}" {% if code == filtre %}aria-current="true"{% endif %}>{{ libelle }}</a>{% endfor %}
+    </nav>
     <form class="recherche" method="get" action="{{ path('admin_navire_liste') }}" role="search">
+        {% if filtre %}<input type="hidden" name="filtre" value="{{ filtre }}">{% endif %}
         <input type="search" name="q" value="{{ q }}" aria-label="Rechercher" placeholder="Nom, propriétaire, immatriculation ou téléphone">
         <select name="situation" aria-label="Situation">
             <option value="">Toutes situations</option>
@@ -63,16 +78,16 @@
                 <div class="actions"><a class="bouton petit" href="{{ path('admin_navire_modifier', {id: navire.id}) }}">Modifier</a></div>
             </article>
         {% else %}
-            <p class="vide">{{ q or situation ? 'Aucun navire ne correspond.' : 'Aucun navire pour le moment.' }}</p>
+            <p class="vide">{{ q or situation or filtre ? 'Aucun navire ne correspond.' : 'Aucun navire pour le moment.' }}</p>
         {% endfor %}
     </div>
 
     {% if pages > 1 %}
         <nav class="filtres" aria-label="Pages" style="margin-top: 18px">
-            {% if page > 1 %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, page: page - 1}) }}">Précédents</a>{% endif %}
+            {% if page > 1 %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, filtre: filtre ?: null, page: page - 1}) }}">Précédents</a>{% endif %}
             <span>Page {{ page }} sur {{ pages }}, {{ total }} navires</span>
-            {% if page < pages %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, page: page + 1}) }}">Suivants</a>{% endif %}
+            {% if page < pages %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, filtre: filtre ?: null, page: page + 1}) }}">Suivants</a>{% endif %}
         </nav>
     {% endif %}
-    {% if navires %}<p style="margin-top: 18px"><a href="{{ path('admin_navire_export', {q: q ?: null, situation: situation ?: null}) }}" data-turbo="false">Télécharger cette liste (CSV)</a></p>{% endif %}
+    {% if navires %}<p style="margin-top: 18px"><a href="{{ path('admin_navire_export', {q: q ?: null, situation: situation ?: null, filtre: filtre ?: null}) }}" data-turbo="false">Télécharger cette liste (CSV)</a></p>{% endif %}
 {% endblock %}

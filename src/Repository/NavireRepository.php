@@ -2,11 +2,16 @@
 
 namespace App\Repository;
 
+use App\Entity\Intervention;
 use App\Entity\Navire;
 use App\Entity\ProprieteNavire;
+use App\Entity\RappelEntretien;
+use App\Entity\Ticket;
 use App\Service\Normalisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Clock\ClockInterface;
 
 /**
  * @extends ServiceEntityRepository<Navire>
@@ -15,7 +20,15 @@ class NavireRepository extends ServiceEntityRepository
 {
     public const PAR_PAGE = 50;
 
-    public function __construct(ManagerRegistry $registry)
+    public const FILTRES = [
+        'tickets' => 'Tickets ouverts',
+        'travaux' => 'En travaux',
+        'prevoir' => 'Travaux à prévoir',
+        'rappels' => 'Entretien à faire',
+        'ancien' => "Rien depuis plus d'un an",
+    ];
+
+    public function __construct(ManagerRegistry $registry, private readonly ClockInterface $clock, private readonly RappelEntretienRepository $rappels)
     {
         parent::__construct($registry, Navire::class);
     }
@@ -27,13 +40,15 @@ class NavireRepository extends ServiceEntityRepository
      *
      * @return array{navires: list<Navire>, total: int}
      */
-    public function rechercher(string $recherche, string $situation, int $page, ?int $parPage = self::PAR_PAGE): array
+    public function rechercher(string $recherche, string $situation, string $filtre, int $page, ?int $parPage = self::PAR_PAGE): array
     {
         $qb = $this->createQueryBuilder('n');
 
         if (isset(Navire::SITUATIONS[$situation])) {
             $qb->andWhere('n.situation = :situation')->setParameter('situation', $situation);
         }
+
+        $this->filtrer($qb, $filtre);
 
         if ('' !== trim($recherche)) {
             $mots = array_values(array_filter(array_map(Normalisation::texte(...), preg_split('/\s+/', $recherche) ?: [])));
@@ -67,6 +82,25 @@ class NavireRepository extends ServiceEntityRepository
                 ->setFirstResult((max(1, $page) - 1) * (int) $parPage)->setMaxResults($parPage)
                 ->getQuery()->getResult(),
         ];
+    }
+
+    private function filtrer(QueryBuilder $qb, string $filtre): void
+    {
+        // Deux sous-requêtes d'une même recherche ont besoin d'alias différents
+        $existe = static fn (string $classe, string $condition, string $alias = 'x') => \sprintf('EXISTS (SELECT %2$s.id FROM %1$s %2$s WHERE %2$s.navire = n AND %3$s)', $classe, $alias, $condition);
+
+        match ($filtre) {
+            'tickets' => $qb->andWhere($existe(Ticket::class, 'x.spam = false AND x.statut != :termine'))->setParameter('termine', Ticket::STATUT_TERMINE),
+            'travaux' => $qb->andWhere("n.situation = 'en_travaux' OR ".$existe(Ticket::class, 'x.spam = false AND x.statut = :en_cours'))->setParameter('en_cours', Ticket::STATUT_EN_COURS),
+            'prevoir' => $qb->andWhere($existe(Intervention::class, 'x.aPrevoir IS NOT NULL AND x.prevuFait = false')),
+            // Un bateau parti n'a plus à être relancé
+            'ancien' => $qb->andWhere("n.situation IS NULL OR n.situation != 'parti'")
+                ->andWhere('NOT '.$existe(Intervention::class, 'x.jour >= :unAn'))
+                ->andWhere('NOT '.$existe(Ticket::class, 'y.termineLe >= :unAn', 'y'))
+                ->setParameter('unAn', $this->clock->now()->modify('-1 year')->setTime(0, 0)),
+            'rappels' => $qb->andWhere('n IN (:avecRappel)')->setParameter('avecRappel', array_map(static fn (RappelEntretien $r) => $r->getNavire()->getId(), $this->rappels->dus()) ?: [0]),
+            default => null,
+        };
     }
 
     /** @return list<Navire> Navires de même immatriculation, ou dont le nom est identique ou proche */

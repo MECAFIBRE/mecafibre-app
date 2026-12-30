@@ -8,6 +8,7 @@ use App\Entity\PhotoIntervention;
 use App\Entity\PhotoNavire;
 use App\Entity\Proprietaire;
 use App\Entity\ProprieteNavire;
+use App\Entity\RappelEntretien;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -73,6 +74,10 @@ class Navires
         foreach ($this->em->getRepository(Intervention::class)->findBy(['navire' => $navire]) as $intervention) {
             array_push($noms, ...$intervention->getPhotos()->map(static fn (PhotoIntervention $photo) => $photo->getFichier())->toArray());
             $this->em->remove($intervention);
+        }
+
+        foreach ($this->em->getRepository(RappelEntretien::class)->findBy(['navire' => $navire]) as $rappel) {
+            $this->em->remove($rappel);
         }
 
         foreach ($this->em->getRepository(Ticket::class)->findBy(['navire' => $navire]) as $ticket) {

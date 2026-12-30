@@ -7,6 +7,7 @@ use App\Entity\Navire;
 use App\Entity\Ticket;
 use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
+use App\Repository\RappelEntretienRepository;
 use App\Repository\TicketRepository;
 use App\Service\Rapprochements;
 use Twig\Attribute\AsTwigFunction;
@@ -18,15 +19,17 @@ class NavireExtension
         private readonly TicketRepository $tickets,
         private readonly Rapprochements $rapprochements,
         private readonly InterventionRepository $interventions,
+        private readonly RappelEntretienRepository $rappels,
     ) {
     }
 
-    /** Fiches à vérifier, tickets dont le navire reste à choisir, interventions à valider. */
+    /** Fiches à vérifier, tickets dont le navire reste à choisir, interventions à valider, entretiens à faire. */
     #[AsTwigFunction('nombre_navires_a_traiter')]
     public function nombreATraiter(): int
     {
         return $this->navires->count(['aVerifier' => true]) + $this->tickets->count(['navireAChoisir' => true, 'spam' => false])
-            + $this->tickets->nombreInterventionsAValider();
+            + $this->tickets->nombreInterventionsAValider()
+            + \count($this->rappels->dus());
     }
 
     #[AsTwigFunction('intervention_du_ticket')]

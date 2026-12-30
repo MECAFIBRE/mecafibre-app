@@ -13,6 +13,7 @@ use App\Form\NavireType;
 use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
+use App\Repository\RappelEntretienRepository;
 use App\Repository\TicketRepository;
 use App\Service\ExportNavires;
 use App\Service\Fusions;
@@ -45,9 +46,9 @@ class NavireController extends AbstractController
     }
 
     #[Route('', name: 'liste', methods: ['GET'])]
-    public function liste(TicketRepository $tickets, #[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = '', #[MapQueryParameter] int $page = 1): Response
+    public function liste(TicketRepository $tickets, RappelEntretienRepository $rappels, #[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = '', #[MapQueryParameter] string $filtre = '', #[MapQueryParameter] int $page = 1): Response
     {
-        $resultat = $this->navires->rechercher($q, $situation, $page);
+        $resultat = $this->navires->rechercher($q, $situation, $filtre, $page);
 
         return $this->render('admin/navire/liste.html.twig', $resultat + [
             'q' => $q,
@@ -55,16 +56,18 @@ class NavireController extends AbstractController
             'anciens' => $tickets->nombreSansNavire(),
             'a_valider' => $tickets->interventionsAValider(),
             'a_choisir' => $tickets->findBy(['navireAChoisir' => true, 'spam' => false], ['recuLe' => 'DESC']),
+            'rappels' => $rappels->dus(),
             'situation' => $situation,
+            'filtre' => $filtre,
             'page' => max(1, $page),
             'pages' => max(1, (int) ceil($resultat['total'] / NavireRepository::PAR_PAGE)),
         ]);
     }
 
     #[Route('/export', name: 'export', methods: ['GET'])]
-    public function export(ExportNavires $export, ClockInterface $clock, #[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = ''): Response
+    public function export(ExportNavires $export, ClockInterface $clock, #[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = '', #[MapQueryParameter] string $filtre = ''): Response
     {
-        return RepriseController::telechargement($export->csv($this->navires->rechercher($q, $situation, 1, null)['navires']), 'text/csv; charset=UTF-8', \sprintf('navires-%s.csv', $clock->now()->format('Y-m-d')));
+        return RepriseController::telechargement($export->csv($this->navires->rechercher($q, $situation, $filtre, 1, null)['navires']), 'text/csv; charset=UTF-8', \sprintf('navires-%s.csv', $clock->now()->format('Y-m-d')));
     }
 
     #[Route('/{id}/historique.pdf', name: 'pdf', methods: ['GET'])]
@@ -119,6 +122,7 @@ class NavireController extends AbstractController
         Request $request,
         Historique $historique,
         InterventionRepository $interventions,
+        RappelEntretienRepository $rappels,
         #[MapQueryParameter] string $type = '',
         #[MapQueryParameter] string $annee = '',
     ): Response
@@ -154,6 +158,7 @@ class NavireController extends AbstractController
             'annees' => array_values(array_unique(array_map(static fn (array $ligne) => $ligne['date']->format('Y'), $lignes))),
             'type' => $type,
             'annee' => $annee,
+            'rappels' => $rappels->aFaire($navire),
             'a_prevoir' => $interventions->aPrevoir($navire),
         ]);
     }

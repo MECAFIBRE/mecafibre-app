@@ -7,6 +7,7 @@ use App\Entity\MoteurNavire;
 use App\Entity\Navire;
 use App\Entity\PhotoNavire;
 use App\Entity\Proprietaire;
+use App\Entity\RappelEntretien;
 use App\Entity\Ticket;
 use App\Service\AnciensProprietaires;
 use App\Service\Navires;
@@ -43,6 +44,7 @@ class VieDuNavireTest extends WebTestCase
             $navire->addMoteur((new MoteurNavire())->setMarque('Moteur '.$navire->getNom()));
             $navire->getPhotos()->add(new PhotoNavire($navire, 'fictive-'.$navire->getId().'.jpg', 0));
             $this->ticket($em, $navire->getNom())->setNavire($navire);
+            $em->persist((new RappelEntretien($navire))->setLibelle('Vidange')->setHeures(500));
             $em->persist((new Intervention($navire))->setJour(new \DateTimeImmutable('2025-01-01'))->setType('mecanique')->setDescription('Travail sur '.$navire->getNom())->signer('Compte test', new \DateTimeImmutable()));
         }
 
@@ -75,7 +77,7 @@ class VieDuNavireTest extends WebTestCase
         $this->assertCount(2, $relu->getMoteurs());
         $this->assertSame([0, 1], array_values($relu->getPhotos()->map(static fn (PhotoNavire $p) => $p->getPosition())->toArray()));
 
-        foreach ([Ticket::class, Intervention::class] as $classe) {
+        foreach ([Ticket::class, Intervention::class, RappelEntretien::class] as $classe) {
             $this->assertCount(2, $em->getRepository($classe)->findBy(['navire' => $relu]), $classe);
         }
     }
