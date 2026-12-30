@@ -19,6 +19,7 @@ class TicketType extends AbstractType
     {
         $builder
             ->add('bateauNom', TextType::class, ['label' => 'Nom du bateau', 'empty_data' => ''])
+            ->add('immatriculation', TextType::class, ['label' => 'Immatriculation', 'required' => false])
             ->add('place', TextType::class, ['label' => 'Ponton et place', 'empty_data' => '', 'attr' => ['placeholder' => 'I49']])
             ->add('bateauModele', TextType::class, ['label' => 'Type et modèle', 'required' => false])
             ->add('type', ChoiceType::class, ['label' => "Type d'intervention", 'choices' => array_flip(Ticket::TYPES), 'placeholder' => 'Choisir', 'empty_data' => ''])

@@ -10,6 +10,7 @@ use App\Form\ChoixProprietaireType;
 use App\Form\NavireType;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
+use App\Repository\TicketRepository;
 use App\Service\Galerie;
 use App\Service\Navires;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,12 +38,14 @@ class NavireController extends AbstractController
     }
 
     #[Route('', name: 'liste', methods: ['GET'])]
-    public function liste(#[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = '', #[MapQueryParameter] int $page = 1): Response
+    public function liste(TicketRepository $tickets, #[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = '', #[MapQueryParameter] int $page = 1): Response
     {
         $resultat = $this->navires->rechercher($q, $situation, $page);
 
         return $this->render('admin/navire/liste.html.twig', $resultat + [
             'q' => $q,
+            'a_verifier' => $this->navires->findBy(['aVerifier' => true], ['creeLe' => 'DESC']),
+            'a_choisir' => $tickets->findBy(['navireAChoisir' => true, 'spam' => false], ['recuLe' => 'DESC']),
             'situation' => $situation,
             'page' => max(1, $page),
             'pages' => max(1, (int) ceil($resultat['total'] / NavireRepository::PAR_PAGE)),
@@ -90,7 +93,7 @@ class NavireController extends AbstractController
     }
 
     #[Route('/{id}', name: 'voir', methods: ['GET', 'POST'])]
-    public function voir(Navire $navire, Request $request): Response
+    public function voir(Navire $navire, Request $request, TicketRepository $tickets): Response
     {
         $form = $this->createFormBuilder()
             ->add('proprietaire', ChoixProprietaireType::class, ['label' => false])
@@ -112,7 +115,7 @@ class NavireController extends AbstractController
             $form->addError(new FormError('Ce téléphone ou cet email est déjà enregistré. Choisissez la personne dans la liste.'));
         }
 
-        return $this->render('admin/navire/voir.html.twig', ['navire' => $navire, 'form' => $form, 'memes' => $memes]);
+        return $this->render('admin/navire/voir.html.twig', ['navire' => $navire, 'form' => $form, 'memes' => $memes, 'tickets' => $tickets->pourNavire($navire)]);
     }
 
     #[Route('/{id}/modifier', name: 'modifier', methods: ['GET', 'POST'])]
@@ -130,6 +133,7 @@ class NavireController extends AbstractController
             }
 
             if ([] === $ressemblants || $form->get('forcer')->getData()) {
+                $navire->verifier();
                 $em->flush();
                 $this->addFlash('succes', 'Navire enregistré.');
 
@@ -140,6 +144,17 @@ class NavireController extends AbstractController
         }
 
         return $this->render('admin/navire/formulaire.html.twig', ['form' => $form, 'navire' => $navire, 'titre' => $titre, 'ressemblants' => $ressemblants, 'memes' => []]);
+    }
+
+    #[Route('/{id}/verifier', name: 'verifier', methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function verifier(Navire $navire, EntityManagerInterface $em): Response
+    {
+        $navire->verifier();
+        $em->flush();
+        $this->addFlash('succes', 'Fiche vérifiée.');
+
+        return $this->versNavire($navire);
     }
 
     #[Route('/{id}/supprimer', name: 'supprimer', methods: ['POST'])]

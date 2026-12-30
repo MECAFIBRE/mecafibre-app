@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Navire;
+use App\Entity\NoteTicket;
+use App\Entity\Proprietaire;
+use App\Entity\Ticket;
+use App\Service\Navires;
+use App\Tests\BaseDeDonneesTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+class RapprochementTest extends WebTestCase
+{
+    use BaseDeDonneesTrait;
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->viderLaBase();
+        static::getContainer()->get('cache.rate_limiter')->clear();
+    }
+
+    public function testUnTicketDuSiteCreeUneFicheAVerifier(): void
+    {
+        $ticket = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893', 'modele' => 'Vedette 7 m']);
+        $navire = $ticket->getNavire();
+
+        $this->assertTrue($navire->isAVerifier());
+        $this->assertSame(['Mouette', 'ST C30893', 'Vedette 7 m', 'I49', $ticket->getId()], [$navire->getNom(), $navire->getImmatriculation(), $navire->getModele(), $navire->getPlace(), $navire->getTicketOrigine()]);
+        $this->assertSame('Alix Fictif', $navire->getProprietaires()[0]->getNom());
+
+        $this->connecter();
+        $page = $this->client->request('GET', '/admin/navires');
+        $this->assertStringContainsString('Fiches à vérifier', $page->text());
+        $this->assertSame('1 à traiter', $page->filter('nav a[aria-current] .pastille')->text());
+
+        $this->client->request('GET', '/admin/navires/'.$navire->getId());
+        $this->client->submitForm("C'est vérifié");
+        $this->assertStringNotContainsString('Fiche à vérifier', $this->client->followRedirect()->text());
+    }
+
+    public function testDeuxTicketsDuMemeBateauDonnentUneFiche(): void
+    {
+        // Même immatriculation écrite autrement, puis même nom et même téléphone
+        $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893']);
+        $this->envoyer(['bateau' => 'La Mouette', 'immatriculation' => 'st-c30893', 'telephone' => '06 39 98 00 09', 'email' => 'autre@example.com']);
+        $dernier = $this->envoyer(['bateau' => 'MOUETTE', 'telephone' => '+33 6 39 98 00 01', 'email' => 'nouveau@example.com']);
+
+        $this->assertSame(1, $this->nombre(Navire::class));
+        $this->assertSame(1, $this->nombre(Proprietaire::class));
+        $this->assertCount(3, $this->em()->getRepository(Ticket::class)->pourNavire($dernier->getNavire()));
+    }
+
+    public function testMemeNomEtAutreProprietaireLaisseChoisir(): void
+    {
+        $premier = $this->envoyer(['bateau' => 'Mouette'])->getNavire()->getId();
+        $ticket = $this->envoyer(['bateau' => 'Mouette', 'prenom' => 'Sacha', 'telephone' => '06 39 98 00 02', 'email' => 'sacha@example.com']);
+
+        $this->assertNull($ticket->getNavire());
+        $this->assertTrue($ticket->isNavireAChoisir());
+        $this->assertSame(1, $this->nombre(Navire::class));
+
+        $this->connecter();
+        $page = $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+        $this->assertStringContainsString('Alix Fictif', $page->filter('.candidat')->text());
+        $this->client->submitForm('Créer une nouvelle fiche');
+
+        $ticket = $this->relire($ticket);
+        $this->assertNotSame($premier, $ticket->getNavire()->getId());
+        $this->assertSame('Sacha Fictif', $ticket->getNavire()->getProprietaires()[0]->getNom());
+        $this->assertFalse($ticket->isNavireAChoisir());
+    }
+
+    public function testUnNomProcheOuUneAutreImmatriculationLaisseChoisir(): void
+    {
+        $navire = $this->envoyer(['bateau' => 'Belle Étoile', 'immatriculation' => 'ST C00001'])->getNavire();
+
+        foreach ([['bateau' => 'Belle Etoille'], ['bateau' => 'Belle Étoile', 'immatriculation' => 'ST C00002']] as $saisie) {
+            $ticket = $this->envoyer($saisie);
+            $this->assertTrue($ticket->isNavireAChoisir(), $saisie['bateau']);
+        }
+
+        $this->connecter();
+        $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+        $this->client->submitForm('Oui, relier');
+        $this->assertSame($navire->getId(), $this->relire($ticket)->getNavire()->getId());
+    }
+
+    public function testUneInformationValideeNEstJamaisRemplacee(): void
+    {
+        $navire = (new Navire())->setNom('Mouette')->setImmatriculation('ST C30893')->setPonton('I')->setPlace('49');
+        static::getContainer()->get(Navires::class)->creer($navire, (new Proprietaire())->setNom('Alix Fictif')->setTelephone('06 39 98 00 01'), 'Compte test');
+        $ticket = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'STC30893', 'place' => 'B12', 'telephone' => '06 39 98 00 07']);
+
+        $relu = $ticket->getNavire();
+        $this->assertSame(['I', '49', '06 39 98 00 01'], [$relu->getPonton(), $relu->getPlace(), $relu->getProprietaires()[0]->getTelephone()]);
+        $this->assertFalse($relu->isAVerifier());
+
+        $this->connecter();
+        $texte = $this->client->request('GET', '/admin/tickets/'.$ticket->getId())->filter('#navire .ressemblance')->text();
+        $this->assertStringContainsString('« B12 » dans le ticket, « I49 » dans la fiche', $texte);
+        $this->assertStringContainsString('06 39 98 00 07', $texte);
+        $this->assertStringNotContainsString('Immatriculation', $texte, 'même immatriculation, écrite sans espace');
+        $this->assertStringNotContainsString('Propriétaire', $texte);
+    }
+
+    public function testLaReponseAuClientNeReveleRien(): void
+    {
+        $textes = [];
+
+        foreach (['06 39 98 00 01', '06 39 98 00 01', '06 39 98 00 02'] as $telephone) {
+            $ticket = $this->envoyer(['bateau' => 'Mouette', 'telephone' => $telephone, 'email' => 'alix'.substr($telephone, -1).'@example.com']);
+            $this->assertResponseRedirects('/suivi/'.$ticket->getJeton());
+            $textes[] = str_replace('Demande '.$ticket->getId(), 'Demande', $this->client->followRedirect()->filter('main')->text());
+        }
+
+        $this->assertCount(1, array_unique($textes), 'bateau nouveau, connu ou en doute : même page');
+    }
+
+    public function testUnSpamOuUnTicketSupprimeNeLaissePasDeFicheVide(): void
+    {
+        $this->connecter();
+
+        foreach (['Marquer comme spam', 'Supprimer le ticket'] as $bouton) {
+            $ticket = $this->envoyer(['bateau' => 'Mouette']);
+            $this->assertSame(1, $this->nombre(Navire::class));
+            $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+            $this->client->submitForm($bouton);
+            $this->assertResponseRedirects();
+            $this->assertSame([0, 0], [$this->nombre(Navire::class), $this->nombre(Proprietaire::class)], $bouton);
+        }
+
+        $this->assertStringNotContainsString('Mouette', $this->client->request('GET', '/admin/tickets')->filter('.lignes')->text());
+        $page = $this->client->request('GET', '/admin/tickets?statut=spam');
+        $this->client->click($page->filter('.ligne')->link());
+        $this->client->submitForm("Ce n'est pas un spam");
+        $this->assertSame(1, $this->nombre(Navire::class), 'le ticket retrouve une fiche');
+    }
+
+    public function testUneFicheUtileSurvitAuSpam(): void
+    {
+        $premier = $this->envoyer(['bateau' => 'Mouette']);
+        $second = $this->envoyer(['bateau' => 'Mouette']);
+        $this->connecter();
+        $this->client->request('GET', '/admin/tickets/'.$premier->getId());
+        $this->client->submitForm('Marquer comme spam');
+        $this->assertSame(1, $this->nombre(Navire::class), 'un autre ticket utilise la fiche');
+
+        $this->client->request('GET', '/admin/navires/'.$second->getNavire()->getId());
+        $this->client->submitForm("C'est vérifié");
+        $this->client->request('GET', '/admin/tickets/'.$second->getId());
+        $this->client->submitForm('Supprimer le ticket');
+        $this->assertSame(1, $this->nombre(Navire::class), 'une fiche vérifiée est gardée');
+    }
+
+    public function testUneDemandeSansBateauNeCreeAucuneFiche(): void
+    {
+        $this->client->request('GET', '/contact');
+        $this->client->submitForm('Envoyer la demande', $this->champs(['genre' => 'conseil', 'bateau' => '', 'place' => '']));
+        $this->assertResponseRedirects('/contact/merci');
+        $this->envoyer(['bateau' => '---']);
+        $this->assertSame(0, $this->nombre(Navire::class));
+    }
+
+    public function testUnAncienTicketSeRelieALaMain(): void
+    {
+        // Enregistré sans passer par la réception, comme les tickets d'avant cette rubrique
+        $ticket = $this->ticket($this->em(), 'Jecrhys');
+        $this->connecter();
+        $this->client->request('GET', '/admin/tickets/'.$ticket->getId().'/modifier');
+        $this->client->submitForm('Enregistrer');
+        $this->assertSame(0, $this->nombre(Navire::class), 'rien ne se crée sans demande');
+
+        $this->client->followRedirect();
+        $this->client->submitForm('Créer une nouvelle fiche');
+        $page = $this->client->followRedirect();
+        $this->assertSame(1, $this->nombre(Navire::class));
+
+        $this->client->click($page->filter('#navire a')->link());
+        $this->client->submitForm('Supprimer le navire');
+        $this->assertNull($this->relire($ticket)->getNavire(), 'le ticket reste, sans navire');
+    }
+
+    public function testSupprimerUnTicketEffaceSesNotes(): void
+    {
+        $ticket = $this->envoyer(['bateau' => 'Mouette']);
+        $this->connecter();
+        $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+        $this->client->submitForm('Ajouter', ['texte' => 'À rappeler']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Supprimer le ticket');
+        $this->assertSame([0, 0], [$this->nombre(Ticket::class), $this->nombre(NoteTicket::class)]);
+    }
+
+    /** @param array<string, string> $saisie */
+    private function envoyer(array $saisie): Ticket
+    {
+        static::getContainer()->get('cache.rate_limiter')->clear();
+        $this->client->request('GET', '/contact');
+        $this->client->submitForm('Envoyer la demande', $this->champs($saisie));
+        $this->assertResponseRedirects();
+
+        return $this->em()->getRepository(Ticket::class)->findOneBy([], ['id' => 'DESC']) ?? throw new \LogicException('Aucun ticket.');
+    }
+
+    /**
+     * @param array<string, string> $saisie
+     *
+     * @return array<string, string>
+     */
+    private function champs(array $saisie): array
+    {
+        $champs = [];
+
+        foreach ($saisie + ['place' => 'I49', 'prenom' => 'Alix', 'nom' => 'Fictif', 'telephone' => '06 39 98 00 01', 'email' => 'alix@example.com', 'message' => 'Le moteur cale.', 'accord' => '1'] as $nom => $valeur) {
+            $champs["contact[$nom]"] = $valeur;
+        }
+
+        return $champs;
+    }
+
+    private function connecter(): void
+    {
+        $this->client->loginUser($this->utilisateur($this->em(), 'ROLE_ADMIN'));
+    }
+
+    private function relire(Ticket $ticket): Ticket
+    {
+        $this->em()->clear();
+
+        return $this->em()->find(Ticket::class, $ticket->getId());
+    }
+
+    private function em(): EntityManagerInterface
+    {
+        return static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    private function nombre(string $classe): int
+    {
+        return $this->em()->getRepository($classe)->count([]);
+    }
+}

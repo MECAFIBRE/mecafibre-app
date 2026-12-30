@@ -44,6 +44,7 @@ class Navire
     ];
 
     public const ORIGINE_MANUELLE = 'manuelle';
+    public const ORIGINE_TICKET = 'ticket';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -128,6 +129,14 @@ class Navire
 
     #[ORM\Column(length: 20)]
     private string $origine = self::ORIGINE_MANUELLE;
+
+    /** Numéro du ticket qui a créé la fiche. Sans clé étrangère : le ticket peut être supprimé. */
+    #[ORM\Column(nullable: true)]
+    private ?int $ticketOrigine = null;
+
+    /** Fiche créée par un ticket et pas encore relue par l'admin. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $aVerifier = false;
 
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
@@ -417,6 +426,35 @@ class Navire
     public function getOrigine(): string
     {
         return $this->origine;
+    }
+
+    public function getTicketOrigine(): ?int
+    {
+        return $this->ticketOrigine;
+    }
+
+    public function venuDuTicket(int $numero): static
+    {
+        $this->origine = self::ORIGINE_TICKET;
+        $this->ticketOrigine = $numero;
+        $this->aVerifier = true;
+
+        return $this;
+    }
+
+    public function isAVerifier(): bool
+    {
+        return $this->aVerifier;
+    }
+
+    /** L'admin a relu la fiche : ses propriétaires sont relus avec elle. */
+    public function verifier(): void
+    {
+        $this->aVerifier = false;
+
+        foreach ($this->getProprietaires() as $proprietaire) {
+            $proprietaire->setAVerifier(false);
+        }
     }
 
     public function getCreeLe(): \DateTimeImmutable

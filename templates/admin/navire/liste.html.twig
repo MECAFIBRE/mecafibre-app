@@ -11,6 +11,23 @@
         </div>
     </div>
 
+    {% if a_choisir %}
+        <section>
+            <h2>Tickets dont le navire est à choisir</h2>
+            <div class="lignes">{% for ticket in a_choisir %}{{ include('admin/ticket/_ligne.html.twig') }}{% endfor %}</div>
+        </section>
+    {% endif %}
+    {% if a_verifier %}
+        <section>
+            <h2>Fiches à vérifier</h2>
+            <div class="lignes">
+                {% for navire in a_verifier %}
+                    <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: navire.id}) }}"><span><strong>{{ navire.nom }}</strong><br>{{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</span><span class="etat"><small>créée {{ navire.creeLe|depuis }}</small></span></a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
     <form class="recherche" method="get" action="{{ path('admin_navire_liste') }}" role="search">
         <input type="search" name="q" value="{{ q }}" aria-label="Rechercher" placeholder="Nom, propriétaire, immatriculation ou téléphone">
         <select name="situation" aria-label="Situation">

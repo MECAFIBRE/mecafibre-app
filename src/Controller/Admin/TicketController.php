@@ -10,11 +10,13 @@ use App\Form\PlanificationType;
 use App\Form\TicketType;
 use App\Repository\DemandeRepository;
 use App\Repository\IntervenantRepository;
+use App\Repository\NavireRepository;
 use App\Repository\TicketRepository;
 use App\Service\Format;
 use App\Service\GestionTickets;
 use App\Service\JoursOuvres;
 use App\Service\Planning;
+use App\Service\Rapprochements;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -42,7 +44,7 @@ class TicketController extends AbstractController
         #[MapQueryParameter] string $tri = 'urgents',
         #[MapQueryParameter] int $page = 1,
     ): Response {
-        if (!isset(Ticket::STATUTS[$statut])) {
+        if (!isset(Ticket::STATUTS[$statut]) && 'spam' !== $statut) {
             $statut = 'ouverts';
         }
 
@@ -245,6 +247,55 @@ class TicketController extends AbstractController
         }
 
         return $this->versTicket($ticket);
+    }
+
+    /** Relie le ticket à une fiche existante, ou en crée une avec ses informations. */
+    #[Route('/{id}/navire', name: 'navire', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function navire(Ticket $ticket, Request $request, NavireRepository $navires, Rapprochements $rapprochements, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $choix = $request->getPayload()->getString('navire');
+        $auteur = (string) $utilisateur->getPrenomNom();
+
+        if ($ticket->isSpam()) {
+            $this->addFlash('erreur', 'Un spam ne se relie pas à un navire.');
+        } elseif ('nouveau' === $choix) {
+            $rapprochements->creerNavire($ticket, $auteur);
+            $this->addFlash('succes', 'Fiche créée et reliée à ce ticket. Elle reste à vérifier.');
+        } elseif (ctype_digit($choix) && $navire = $navires->find((int) $choix)) {
+            $rapprochements->relier($ticket, $navire, $auteur);
+            $this->addFlash('succes', \sprintf('Ticket relié à %s.', $navire->getNom()));
+        } else {
+            $this->addFlash('erreur', 'Choisissez un navire.');
+        }
+
+        return $this->versTicket($ticket);
+    }
+
+    #[Route('/{id}/spam', name: 'spam', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function spam(Ticket $ticket, Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $spam = $request->getPayload()->getBoolean('spam');
+
+        if (Ticket::STATUT_TERMINE === $ticket->getStatut()) {
+            $this->addFlash('erreur', 'Un ticket terminé ne peut pas être un spam.');
+        } elseif ($spam !== $ticket->isSpam()) {
+            $this->gestion->marquerSpam($ticket, $spam, (string) $utilisateur->getPrenomNom());
+            $this->addFlash('succes', $spam ? 'Ticket rangé dans les spams.' : 'Ticket remis dans la liste.');
+        }
+
+        return $this->versTicket($ticket);
+    }
+
+    #[Route('/{id}/supprimer', name: 'supprimer', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function supprimer(Ticket $ticket): Response
+    {
+        $this->gestion->supprimer($ticket);
+        $this->addFlash('succes', 'Ticket supprimé, avec ses photos et ses notes.');
+
+        return $this->redirectToRoute('admin_ticket_liste', [], Response::HTTP_SEE_OTHER);
     }
 
     private function siPossible(Ticket $ticket, string $transition, callable $action): Response

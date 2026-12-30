@@ -30,7 +30,7 @@ class ReceptionDemandes
     {
         if (Contact::INTERVENTION === $contact->genre) {
             $recue = (new Ticket())
-                ->setBateauNom((string) $contact->bateau)->setPlace((string) $contact->place)->setBateauModele($contact->modele)
+                ->setBateauNom((string) $contact->bateau)->setPlace((string) $contact->place)->setBateauModele($contact->modele)->setImmatriculation($contact->immatriculation)
                 ->setType((string) $contact->type)->setUrgent($contact->urgent)->setClientPresent($contact->present)
                 ->setDescription((string) $contact->message)
                 ->setPrenom((string) $contact->prenom)->setNom((string) $contact->nom)

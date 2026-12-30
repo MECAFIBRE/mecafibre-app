@@ -66,7 +66,7 @@ class GestionExtension
     #[AsTwigFunction('nombre_nouveaux_tickets')]
     public function nombreNouveauxTickets(): int
     {
-        return $this->tickets->count(['statut' => Ticket::STATUT_NOUVEAU]);
+        return $this->tickets->count(['statut' => Ticket::STATUT_NOUVEAU, 'spam' => false]);
     }
 
     #[AsTwigFunction('nombre_nouvelles_demandes')]

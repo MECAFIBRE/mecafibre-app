@@ -22,7 +22,7 @@
                 </fieldset>
                 {# Masqué par site.css pour un devis ou un conseil #}
                 <div class="paire intervention">
-                    {{ form_row(form.bateau) }}{{ form_row(form.place) }}{{ form_row(form.type) }}
+                    {{ form_row(form.bateau) }}{{ form_row(form.place) }}{{ form_row(form.immatriculation) }}{{ form_row(form.type) }}
                     <div>{{ _self.case(form.urgent) }}{{ _self.case(form.present) }}</div>
                 </div>
                 {{ form_row(form.message) }}

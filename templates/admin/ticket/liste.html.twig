@@ -9,7 +9,7 @@
     </div>
 
     <nav class="filtres" aria-label="Filtrer par statut">
-        {% for code, libelle in {ouverts: 'Tous les ouverts', nouveau: 'Nouveaux', estime: 'Estimés', planifie: 'Planifiés', en_cours: 'En cours', standby: 'En stand-by', termine: 'Terminés'} %}
+        {% for code, libelle in {ouverts: 'Tous les ouverts', nouveau: 'Nouveaux', estime: 'Estimés', planifie: 'Planifiés', en_cours: 'En cours', standby: 'En stand-by', termine: 'Terminés', spam: 'Spam'} %}
             <a href="{{ path('admin_ticket_liste', {statut: code, q: q ?: null, tri: tri}) }}" {% if code == statut %}aria-current="true"{% endif %}>{{ libelle }} {{ nombres[code] }}</a>
         {% endfor %}
     </nav>

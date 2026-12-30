@@ -26,6 +26,7 @@ class ContactType extends AbstractType
         $builder
             ->add('genre', ChoiceType::class, ['label' => 'Votre demande', 'choices' => array_flip(Contact::GENRES), 'expanded' => true])
             ->add('bateau', TextType::class, ['label' => 'Nom du bateau', 'required' => false, 'attr' => ['placeholder' => 'Jecrhys']])
+            ->add('immatriculation', TextType::class, ['label' => 'Immatriculation (facultatif)', 'required' => false, 'attr' => ['placeholder' => 'ST C30893']])
             ->add('place', TextType::class, ['label' => 'Ponton et place', 'required' => false, 'attr' => ['placeholder' => 'I49']])
             ->add('type', ChoiceType::class, ['label' => 'Domaine', 'choices' => array_flip(['autre' => 'Je ne sais pas'] + Ticket::TYPES), 'required' => true])
             ->add('urgent', CheckboxType::class, ['label' => "C'est urgent", 'required' => false])

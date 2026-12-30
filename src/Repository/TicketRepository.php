@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Intervenant;
+use App\Entity\Navire;
 use App\Entity\Ticket;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -23,16 +24,18 @@ class TicketRepository extends ServiceEntityRepository
     /** @return array{tickets: list<Ticket>, total: int} */
     public function rechercher(string $statut, string $recherche, string $tri, int $page): array
     {
-        $qb = $this->createQueryBuilder('t');
+        $qb = 'spam' === $statut ? $this->createQueryBuilder('t')->andWhere('t.spam = true') : $this->visibles();
 
-        if ('ouverts' === $statut) {
+        if ('spam' === $statut) {
+            // Tous les statuts
+        } elseif ('ouverts' === $statut) {
             $qb->andWhere('t.statut != :termine')->setParameter('termine', Ticket::STATUT_TERMINE);
         } else {
             $qb->andWhere('t.statut = :statut')->setParameter('statut', $statut);
         }
 
         foreach (preg_split('/\s+/', mb_strtolower($recherche), -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $i => $mot) {
-            $champs = ['bateauNom', 'place', 'nom', 'prenom', 'telephone', 'description'];
+            $champs = ['bateauNom', 'immatriculation', 'place', 'nom', 'prenom', 'telephone', 'description'];
             $conditions = array_map(static fn (string $champ) => "LOWER(t.$champ) LIKE :mot$i", $champs);
 
             if (ctype_digit($mot) && \strlen($mot) < 10) {
@@ -67,7 +70,7 @@ class TicketRepository extends ServiceEntityRepository
      */
     public function heuresParBateau(?int $annee = null): array
     {
-        $qb = $this->createQueryBuilder('t')
+        $qb = $this->visibles()
             ->select('t.bateauNom AS bateau, SUM(t.dureeReelle) AS minutes, COUNT(t.id) AS interventions, MAX(t.termineLe) AS derniere')
             ->andWhere('t.dureeReelle IS NOT NULL')
             ->groupBy('t.bateauNom')
@@ -90,7 +93,7 @@ class TicketRepository extends ServiceEntityRepository
     /** @return list<int> Années où des interventions ont été terminées, de la plus récente à la plus ancienne */
     public function anneesTerminees(): array
     {
-        $lignes = $this->createQueryBuilder('t')
+        $lignes = $this->visibles()
             ->select('t.termineLe')
             ->andWhere('t.termineLe IS NOT NULL')
             ->getQuery()
@@ -104,14 +107,14 @@ class TicketRepository extends ServiceEntityRepository
 
     public function compterParStatut(): array
     {
-        $lignes = $this->createQueryBuilder('t')->select('t.statut, COUNT(t.id) AS nombre')->groupBy('t.statut')->getQuery()->getArrayResult();
+        $lignes = $this->visibles()->select('t.statut, COUNT(t.id) AS nombre')->groupBy('t.statut')->getQuery()->getArrayResult();
         $nombres = array_fill_keys(array_keys(Ticket::STATUTS), 0);
 
         foreach ($lignes as $ligne) {
             $nombres[$ligne['statut']] = (int) $ligne['nombre'];
         }
 
-        return ['ouverts' => array_sum($nombres) - $nombres[Ticket::STATUT_TERMINE]] + $nombres;
+        return ['ouverts' => array_sum($nombres) - $nombres[Ticket::STATUT_TERMINE], 'spam' => $this->count(['spam' => true])] + $nombres;
     }
 
     /**
@@ -121,7 +124,7 @@ class TicketRepository extends ServiceEntityRepository
      */
     public function parStatuts(array $statuts, int $limite = 100): array
     {
-        return $this->createQueryBuilder('t')
+        return $this->visibles()
             ->andWhere('t.statut IN (:statuts)')->setParameter('statuts', $statuts)
             ->orderBy('t.urgent', 'DESC')->addOrderBy('t.recuLe', 'ASC')
             ->setMaxResults($limite)
@@ -156,7 +159,7 @@ class TicketRepository extends ServiceEntityRepository
      */
     public function pourAtelier(Intervenant $intervenant, \DateTimeImmutable $finisDepuis): array
     {
-        return $this->createQueryBuilder('t')
+        return $this->visibles()
             ->andWhere('t.intervenant = :intervenant')->setParameter('intervenant', $intervenant)
             ->andWhere('t.statut IN (:ouverts) OR (t.statut = :termine AND t.termineLe >= :depuis)')
             ->setParameter('ouverts', [Ticket::STATUT_PLANIFIE, Ticket::STATUT_EN_COURS, Ticket::STATUT_STANDBY])
@@ -166,9 +169,22 @@ class TicketRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /** @return list<Ticket> Du plus récent au plus ancien */
+    public function pourNavire(Navire $navire): array
+    {
+        return $this->visibles()->andWhere('t.navire = :navire')->setParameter('navire', $navire)
+            ->orderBy('t.recuLe', 'DESC')->addOrderBy('t.id', 'DESC')->getQuery()->getResult();
+    }
+
+    /** Un spam ne doit apparaître ni au planning, ni à l'atelier, ni dans les heures. */
+    private function visibles(): QueryBuilder
+    {
+        return $this->createQueryBuilder('t')->andWhere('t.spam = false');
+    }
+
     private function entre(\DateTimeImmutable $du, \DateTimeImmutable $au): QueryBuilder
     {
-        return $this->createQueryBuilder('t')
+        return $this->visibles()
             ->andWhere('t.debutPrevu >= :du AND t.debutPrevu < :au')
             ->setParameter('du', $du)->setParameter('au', $au)
             ->orderBy('t.debutPrevu', 'ASC');

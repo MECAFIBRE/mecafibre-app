@@ -272,6 +272,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .ressemblance { padding: 16px 18px; background: #f6e3b4; border-radius: 2px; }
 .ressemblance[hidden] { display: none; }
 .ressemblance ul { margin: 6px 0 10px; padding-left: 20px; list-style: disc; color: inherit; font-weight: 400; }
+.candidat { display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; align-items: center; }
+.ressemblance > .candidat { padding: 10px 0; border-top: 1px solid #0002; }
 .proprietaire { margin-bottom: 20px; }
 .proprietaire form { margin-top: 8px; }
 .fiche details > summary { cursor: pointer; font-weight: 500; }

@@ -6,7 +6,7 @@
     <h1>{{ ticket.id ? 'Modifier le ticket ' ~ ticket.id : 'Nouveau ticket' }}</h1>
     {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
         {{ form_errors(form) }}
-        <fieldset><legend>Bateau</legend>{{ form_row(form.bateauNom) }}{{ form_row(form.place) }}{{ form_row(form.bateauModele) }}</fieldset>
+        <fieldset><legend>Bateau</legend>{{ form_row(form.bateauNom) }}{{ form_row(form.place) }}{{ form_row(form.immatriculation) }}{{ form_row(form.bateauModele) }}</fieldset>
         <fieldset><legend>Client</legend>{{ form_row(form.prenom) }}{{ form_row(form.nom) }}{{ form_row(form.telephone) }}{{ form_row(form.email) }}</fieldset>
         <fieldset><legend>Intervention</legend>{{ form_row(form.type) }}<div class="large">{{ form_row(form.description) }}</div><div class="cases large">{{ form_row(form.urgent) }}{{ form_row(form.clientPresent) }}</div></fieldset>
         <div class="actions">

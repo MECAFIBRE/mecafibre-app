@@ -4,7 +4,7 @@
 
 {% block body %}
     {% set onglet = app.current_route|default('') %}
-    {% set nombres_menu = {admin_ticket: nombre_nouveaux_tickets(), admin_demande: nombre_nouvelles_demandes()} %}
+    {% set nombres_menu = {admin_ticket: nombre_nouveaux_tickets(), admin_demande: nombre_nouvelles_demandes(), admin_navire: nombre_navires_a_traiter()} %}
     <div class="cadre">
         <header class="volet" data-controller="entete">
             <a class="marque" href="{{ path('admin_tableau_de_bord') }}"><img src="{{ asset('images/logo-blanc.webp') }}" alt="Mecafibre, tableau de bord" width="576" height="175"></a>

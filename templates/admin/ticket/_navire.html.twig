@@ -1,0 +1,44 @@
+{# Lien entre un ticket et la fiche de son navire. #}
+{% macro choisir(ticket, valeur, libelle, classe) %}
+    <form method="post" action="{{ path('admin_ticket_navire', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton {{ classe }}" name="navire" value="{{ valeur }}">{{ libelle }}</button></form>
+{% endmacro %}
+
+<section id="navire">
+    <h2>Navire</h2>
+    {% if ticket.navire %}
+        <p><a href="{{ path('admin_navire_voir', {id: ticket.navire.id}) }}">{{ ticket.navire.nom }}</a>{% if ticket.navire.immatriculation %}, {{ ticket.navire.immatriculation }}{% endif %}{% if ticket.navire.aVerifier %} <span class="statut statut-standby">À vérifier</span>{% endif %}</p>
+        {% set differences = differences_navire(ticket) %}
+        {% if differences %}
+            <div class="ressemblance">
+                <p><strong>Ce ticket ne dit pas la même chose que la fiche :</strong></p>
+                <ul>{% for d in differences %}<li>{{ d.libelle }} : « {{ d.ticket }} » dans le ticket, {{ d.fiche ? '« ' ~ d.fiche ~ ' » dans la fiche' : 'rien dans la fiche' }}</li>{% endfor %}</ul>
+                <p>La fiche n'a pas été changée.</p>
+            </div>
+        {% endif %}
+    {% elseif ticket.navireAChoisir %}
+        <div class="ressemblance">
+            <p><strong>Est-ce l'un de ces navires ?</strong></p>
+            {% for navire in navires_possibles(ticket) %}
+                <div class="candidat">
+                    <span><a href="{{ path('admin_navire_voir', {id: navire.id}) }}" target="_blank" rel="noopener">{{ navire.nom }}</a>{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}, {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</span>
+                    {{ _self.choisir(ticket, navire.id, 'Oui, relier', 'petit') }}
+                </div>
+            {% endfor %}
+            <div class="candidat"><span>Aucun des navires ci-dessus</span>{{ _self.choisir(ticket, 'nouveau', 'Créer une nouvelle fiche', 'petit') }}</div>
+        </div>
+    {% else %}
+        <p class="discret">Ce ticket n'est relié à aucun navire.</p>
+    {% endif %}
+    <details>
+        <summary>{{ ticket.navire ? 'Relier à un autre navire' : 'Créer ou relier un navire' }}</summary>
+        <form method="post" action="{{ path('admin_ticket_navire', {id: ticket.id}) }}" class="en-ligne">
+            <select name="navire" aria-label="Navire" required>
+                <option value="">Choisir un navire</option>
+                {% for navire in tous_les_navires() %}{% if navire != ticket.navire %}<option value="{{ navire.id }}">{{ navire.nom }}{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}, {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</option>{% endif %}{% endfor %}
+            </select>
+            {{ include('gestion/_jeton.html.twig') }}
+            <button class="bouton">Relier</button>
+        </form>
+        {% if not ticket.navireAChoisir %}<div style="margin-top: 10px">{{ _self.choisir(ticket, 'nouveau', 'Créer une nouvelle fiche', 'petit') }}</div>{% endif %}
+    </details>
+</section>

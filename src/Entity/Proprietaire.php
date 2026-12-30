@@ -46,6 +46,10 @@ class Proprietaire
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
+    /** Créé par un ticket et pas encore relu par l'admin. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $aVerifier = false;
+
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
 
@@ -127,6 +131,18 @@ class Proprietaire
     public function setNotes(?string $notes): static
     {
         $this->notes = $notes;
+
+        return $this;
+    }
+
+    public function isAVerifier(): bool
+    {
+        return $this->aVerifier;
+    }
+
+    public function setAVerifier(bool $aVerifier): static
+    {
+        $this->aVerifier = $aVerifier;
 
         return $this;
     }

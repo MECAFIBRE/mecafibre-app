@@ -6,6 +6,7 @@ use App\Entity\Navire;
 use App\Entity\PhotoNavire;
 use App\Entity\Proprietaire;
 use App\Entity\ProprieteNavire;
+use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -53,6 +54,11 @@ class Navires
     public function supprimer(Navire $navire): void
     {
         $noms = $navire->getPhotos()->map(static fn (PhotoNavire $photo) => $photo->getFichier())->toArray();
+        // SQLite n'applique pas les clés étrangères ici : les tickets sont détachés à la main
+        foreach ($this->em->getRepository(Ticket::class)->findBy(['navire' => $navire]) as $ticket) {
+            $ticket->setNavire(null);
+        }
+
         $this->em->remove($navire);
         $this->em->flush();
         $this->galerie->supprimer($this->dossier, $noms);

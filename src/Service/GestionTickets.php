@@ -7,7 +7,9 @@ use App\Entity\Intervenant;
 use App\Entity\NoteTicket;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Workflow\WorkflowInterface;
 
@@ -20,18 +22,52 @@ class GestionTickets
         private readonly WorkflowInterface $workflow,
         private readonly Format $format,
         private readonly ClockInterface $clock,
+        private readonly Rapprochements $rapprochements,
+        private readonly LoggerInterface $logger,
+        private readonly Galerie $galerie,
+        #[Autowire('%dossier_photos_clients%')]
+        private readonly string $dossierPhotos,
     ) {
     }
 
     public function peut(Ticket $ticket, string $transition): bool
     {
-        return $this->workflow->can($ticket, $transition);
+        return !$ticket->isSpam() && $this->workflow->can($ticket, $transition);
     }
 
     public function creer(Ticket $ticket, string $auteur, string $libelle = 'Ticket créé'): void
     {
         $this->em->persist($ticket);
         $this->tracer($ticket, $libelle, $auteur);
+
+        try {
+            $this->rapprochements->rapprocher($ticket);
+        } catch (\Throwable $erreur) {
+            // Le ticket est déjà enregistré : le navire se relie alors à la main
+            $this->logger->error("Le navire du ticket n'a pas pu être cherché.", ['exception' => $erreur, 'ticket' => $ticket->getId()]);
+        }
+    }
+
+    public function marquerSpam(Ticket $ticket, bool $spam, string $auteur): void
+    {
+        $ticket->setSpam($spam);
+        $this->tracer($ticket, $spam ? 'Marqué comme spam' : "N'est plus un spam", $auteur);
+
+        if ($spam) {
+            $this->rapprochements->delier($ticket);
+        } else {
+            $this->rapprochements->rapprocher($ticket);
+        }
+    }
+
+    public function supprimer(Ticket $ticket): void
+    {
+        $photos = $ticket->getPhotos()->map(static fn ($photo) => $photo->getFichier())->toArray();
+        $navire = $ticket->getNavire();
+        $this->em->remove($ticket);
+        $this->em->flush();
+        $this->galerie->supprimer($this->dossierPhotos, $photos);
+        $this->rapprochements->nettoyer($navire);
     }
 
     public function estimer(Ticket $ticket, int $minutes, string $auteur): void

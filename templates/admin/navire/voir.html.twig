@@ -16,6 +16,13 @@
         <a class="bouton" href="{{ path('admin_navire_modifier', {id: navire.id}) }}">Modifier</a>
     </div>
 
+    {% if navire.aVerifier %}
+        <div class="ressemblance candidat" style="margin-bottom: 34px">
+            <span><strong>Fiche à vérifier.</strong> Elle a été créée par un ticket. Corrigez-la avec « Modifier », ou confirmez-la telle quelle.</span>
+            <form method="post" action="{{ path('admin_navire_verifier', {id: navire.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit">C'est vérifié</button></form>
+        </div>
+    {% endif %}
+
     <div class="fiche">
         <div>
             <section>
@@ -25,8 +32,12 @@
                     'Longueur': navire.longueur, 'Largeur': navire.largeur, "Tirant d'eau": navire.tirantEau, 'Poids': navire.poids,
                     'Port': navire.port, 'Ponton': navire.ponton, 'Place': navire.place,
                     'Clés': navire.clesAtelier ? "À l'atelier" ~ (navire.crochet ? ', crochet ' ~ navire.crochet) : "Pas à l'atelier",
-                    'Origine': 'Ajout manuel par ' ~ navire.creePar ~ ', le ' ~ navire.creeLe|date('d/m/Y'),
+                    'Origine': (navire.ticketOrigine ? 'Ticket ' ~ navire.ticketOrigine : 'Ajout manuel par ' ~ navire.creePar) ~ ', le ' ~ navire.creeLe|date('d/m/Y'),
                 }) }}
+            </section>
+            <section>
+                <h2>Tickets</h2>
+                <div class="lignes">{% for ticket in tickets %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Aucun ticket relié.</p>{% endfor %}</div>
             </section>
             {% if navire.moteurs|length %}
                 <section>
@@ -79,5 +90,5 @@
     </div>
 
     {{ include('admin/_photos.html.twig', {objet: navire, prefixe: 'admin_navire'}) }}
-    <form method="post" action="{{ path('admin_navire_supprimer', {id: navire.id}) }}" data-turbo-confirm="Supprimer définitivement ce navire et ses photos ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le navire</button></form>
+    <form method="post" action="{{ path('admin_navire_supprimer', {id: navire.id}) }}" data-turbo-confirm="Supprimer définitivement ce navire et ses photos ? Ses tickets sont conservés." style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le navire</button></form>
 {% endblock %}

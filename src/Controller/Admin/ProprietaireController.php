@@ -37,6 +37,7 @@ class ProprietaireController extends AbstractController
         $form = $this->createForm(ProprietaireType::class, $proprietaire)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $proprietaire->setAVerifier(false);
             $em->flush();
             $this->addFlash('succes', 'Propriétaire enregistré.');
 

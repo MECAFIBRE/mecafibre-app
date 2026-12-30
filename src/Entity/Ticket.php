@@ -61,6 +61,21 @@ class Ticket
     #[Assert\Length(max: 80)]
     private ?string $bateauNom = null;
 
+    #[ORM\Column(length: 40, nullable: true)]
+    #[Assert\Length(max: 40)]
+    private ?string $immatriculation = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Navire $navire = null;
+
+    /** Des fiches ressemblent à ce bateau : l'admin doit choisir. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $navireAChoisir = false;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $spam = false;
+
     /** Ponton et numéro de place, par exemple I49. */
     #[ORM\Column(length: 20)]
     #[Assert\NotBlank(message: 'Indiquez le ponton et la place.')]
@@ -173,6 +188,55 @@ class Ticket
     public function setBateauNom(string $bateauNom): static
     {
         $this->bateauNom = $bateauNom;
+
+        return $this;
+    }
+
+    public function getImmatriculation(): ?string
+    {
+        return $this->immatriculation;
+    }
+
+    public function setImmatriculation(?string $immatriculation): static
+    {
+        $this->immatriculation = $immatriculation;
+
+        return $this;
+    }
+
+    public function getNavire(): ?Navire
+    {
+        return $this->navire;
+    }
+
+    public function setNavire(?Navire $navire): static
+    {
+        $this->navire = $navire;
+        $this->navireAChoisir = false;
+
+        return $this;
+    }
+
+    public function isNavireAChoisir(): bool
+    {
+        return $this->navireAChoisir;
+    }
+
+    public function setNavireAChoisir(bool $navireAChoisir): static
+    {
+        $this->navireAChoisir = $navireAChoisir;
+
+        return $this;
+    }
+
+    public function isSpam(): bool
+    {
+        return $this->spam;
+    }
+
+    public function setSpam(bool $spam): static
+    {
+        $this->spam = $spam;
 
         return $this;
     }

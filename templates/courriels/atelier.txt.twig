@@ -1,7 +1,8 @@
 {% autoescape false %}
 {% if est_ticket -%}
 {{ recue.bateauNom }}, place {{ recue.place }}{{ recue.urgent ? ' (URGENT)' }}
-Domaine : {{ recue.typeLibelle }}
+{% if recue.immatriculation %}Immatriculation : {{ recue.immatriculation }}
+{% endif %}Domaine : {{ recue.typeLibelle }}
 {{ recue.clientPresent ? 'Le client veut être à bord.' : 'Intervention possible sans le client.' }}
 {%- else -%}
 {{ recue.typeLibelle }}

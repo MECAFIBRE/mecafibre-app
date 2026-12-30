@@ -7,7 +7,7 @@
         <span class="plaque grande">{{ ticket.place }}</span>
         <div>
             <h1>{{ ticket.bateauNom }}{% if ticket.urgent %} <span class="urgent">Urgent</span>{% endif %}</h1>
-            <p>Ticket {{ ticket.id }}, reçu {{ ticket.recuLe|depuis }}. {{ include('admin/ticket/_statut.html.twig') }}</p>
+            <p>Ticket {{ ticket.id }}, reçu {{ ticket.recuLe|depuis }}. {% if ticket.spam %}<span class="statut statut-standby">Spam</span>{% else %}{{ include('admin/ticket/_statut.html.twig') }}{% endif %}</p>
         </div>
         <a class="bouton" href="{{ path('admin_ticket_modifier', {id: ticket.id}) }}">Modifier</a>
     </div>
@@ -21,6 +21,7 @@
                     <dt>Client</dt><dd>{{ ticket.client }}</dd>
                     <dt>Téléphone</dt><dd><a href="tel:{{ ticket.telephone|replace({' ': '', '.': ''}) }}">{{ ticket.telephone }}</a></dd>
                     {% if ticket.email %}<dt>Email</dt><dd><a href="mailto:{{ ticket.email }}">{{ ticket.email }}</a></dd>{% endif %}
+                    {% if ticket.immatriculation %}<dt>Immatriculation</dt><dd>{{ ticket.immatriculation }}</dd>{% endif %}
                     {% if ticket.bateauModele %}<dt>Bateau</dt><dd>{{ ticket.bateauModele }}</dd>{% endif %}
                     <dt>Accès</dt><dd>{{ ticket.clientPresent ? 'Le client veut être présent' : 'Intervention possible sans le client' }}</dd>
                     {% if ticket.intervenant and ticket.debutPrevu %}<dt>Prévu</dt><dd>{{ ticket.intervenant.prenom }}, {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}</dd>{% endif %}
@@ -30,11 +31,12 @@
                 </dl>
                 {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos}) }}
             </section>
+            {% if not ticket.spam %}{{ include('admin/ticket/_navire.html.twig') }}{% endif %}
             <section>
                 <h2>Notes de l'équipe</h2>
                 {% for note in ticket.notes %}<p class="note">{{ note.texte|nl2br }}<br><small>{{ note.auteur }}, {{ note.creeLe|jour }} à {{ note.creeLe|heure }}</small></p>{% endfor %}
                 <form method="post" action="{{ path('admin_ticket_noter', {id: ticket.id}) }}" class="en-ligne">
-                    <input name="texte" aria-label="Nouvelle note" placeholder="Pièce à commander, code du ponton" required>
+                    <input name="texte" aria-label="Nouvelle note" placeholder="Pièce à commander, client à rappeler" required>
                     {{ include('gestion/_jeton.html.twig') }}
                     <button class="bouton">Ajouter</button>
                 </form>
@@ -88,6 +90,10 @@
             {% if peut(ticket, 'rouvrir') %}
                 <form method="post" action="{{ path('admin_ticket_rouvrir', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton">Rouvrir le ticket</button></form>
             {% endif %}
+            {% if ticket.statut != 'termine' %}
+                <form method="post" action="{{ path('admin_ticket_spam', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton" name="spam" value="{{ ticket.spam ? 0 : 1 }}">{{ ticket.spam ? "Ce n'est pas un spam" : 'Marquer comme spam' }}</button></form>
+            {% endif %}
+            <form method="post" action="{{ path('admin_ticket_supprimer', {id: ticket.id}) }}" data-turbo-confirm="Supprimer définitivement ce ticket, ses photos, ses notes{{ ticket.dureeReelle ? ' et ses ' ~ ticket.dureeReelle|duree ~ ' de travail' }} ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le ticket</button></form>
         </aside>
     </div>
 {% endblock %}

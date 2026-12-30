@@ -26,6 +26,9 @@ class Contact
     #[Assert\Length(max: 80)]
     public ?string $bateau = null;
 
+    #[Assert\Length(max: 40)]
+    public ?string $immatriculation = null;
+
     #[Assert\NotBlank(message: "Indiquez le ponton et la place, ou « terre » s'il est au sec.", groups: [self::INTERVENTION])]
     #[Assert\Length(max: 20)]
     public ?string $place = null;
