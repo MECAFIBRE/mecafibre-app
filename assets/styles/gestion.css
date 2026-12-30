@@ -230,3 +230,18 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .actions-pointage button { width: 100%; min-height: 150px; font: 700 30px Archivo, system-ui, sans-serif; color: #fff; background: var(--bleu); border: 0; border-radius: 16px; cursor: pointer; }
 .actions-pointage .action-depart { background: #7c1f08; }
 .actions-pointage .action-pause_debut, .actions-pointage .action-pause_fin { background: #4a5865; }
+
+/* Suivi des heures dans l'admin */
+.semaines { display: flex; gap: 10px; }
+.salarie-semaine { margin-bottom: 24px; }
+.salarie-semaine .total { margin: 0; font: 700 26px Archivo, system-ui, sans-serif; text-align: right; }
+.salarie-semaine .total small { display: block; font: 400 15px 'IBM Plex Sans', system-ui, sans-serif; color: var(--gris); }
+.salarie-semaine .total.au-dela { color: #7c1f08; }
+.tableau-heures { width: 100%; border-collapse: collapse; }
+.tableau-heures th { padding: 8px 10px; font-size: 14px; text-align: left; color: var(--gris); border-bottom: 1px solid var(--trait); }
+.tableau-heures td { padding: 10px; vertical-align: top; border-bottom: 1px solid var(--trait); }
+.pointages { margin: 0; padding: 0; list-style: none; }
+.pointages summary { cursor: pointer; }
+.pointages em { color: #7c1f08; font-style: normal; }
+.pointages form { display: grid; gap: 8px; max-width: 320px; margin: 10px 0; padding: 12px; background: var(--clair); border-radius: 8px; }
+.pointages input { width: 100%; padding: 7px 9px; font: inherit; border: 1px solid var(--trait); border-radius: 6px; }

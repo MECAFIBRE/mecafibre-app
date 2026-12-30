@@ -1,0 +1,75 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Heures de l'équipe{% endblock %}
+
+{% macro duree(minutes) %}{{ (minutes // 60) }} h {{ '%02d'|format(minutes % 60) }}{% endmacro %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Heures de la semaine du {{ lundi|date('d/m/Y') }}</h1>
+        <div class="semaines">
+            <a class="bouton" href="{{ path('admin_heures_semaine', {lundi: precedente|date('Y-m-d')}) }}">Semaine précédente</a>
+            <a class="bouton" href="{{ path('admin_heures_semaine', {lundi: suivante|date('Y-m-d')}) }}">Semaine suivante</a>
+        </div>
+    </div>
+
+    {% for ligne in lignes %}
+        <section class="carte salarie-semaine">
+            <div class="titre">
+                <h2>{{ ligne.intervenant.prenom }}</h2>
+                <p class="total {{ ligne.semaine.ecart > 0 ? 'au-dela' }}">
+                    {{ _self.duree(ligne.semaine.travaillees) }}
+                    <small>contrat {{ _self.duree(ligne.semaine.contrat) }}{% if ligne.semaine.ecart != 0 %},
+                        {{ ligne.semaine.ecart > 0 ? '+' }}{{ _self.duree(ligne.semaine.ecart|abs) }}{% endif %}</small>
+                </p>
+            </div>
+
+            {% for alerte in ligne.alertes %}
+                <p class="message message-{{ alerte.niveau == 'alerte' ? 'erreur' : 'info' }}">{{ alerte.texte }}</p>
+            {% endfor %}
+
+            <table class="tableau-heures">
+                <thead>
+                <tr><th>Jour</th><th>Arrivée</th><th>Départ</th><th>Pause</th><th>Travaillé</th><th>Pointages</th></tr>
+                </thead>
+                <tbody>
+                {% for journee in ligne.journees %}
+                    {% if journee.pointages is not empty %}
+                        <tr>
+                            <td>{{ journee.jour|jour|capitalize }}</td>
+                            <td>{{ journee.arrivee ? journee.arrivee|date('H:i') : '—' }}</td>
+                            <td>{{ journee.depart ? journee.depart|date('H:i') : 'en cours' }}</td>
+                            <td>{{ journee.pause ? _self.duree(journee.pause) : '—' }}</td>
+                            <td><strong>{{ _self.duree(journee.minutes) }}</strong></td>
+                            <td>
+                                <ul class="pointages">
+                                    {% for pointage in journee.pointages %}
+                                        <li>
+                                            <details>
+                                                <summary>{{ pointage.moment|date('H:i') }} {{ pointage.typeLibelle|lower }}{% if pointage.estUneCorrection %} <em>corrigé</em>{% endif %}</summary>
+                                                <form method="post" action="{{ path('admin_heures_corriger', {intervenant: ligne.intervenant.id, pointage: pointage.id}) }}" data-turbo="false">
+                                                    <label>Heure réelle <input type="time" name="heure" value="{{ pointage.moment|date('H:i') }}" required></label>
+                                                    <label>Motif <input type="text" name="motif" required placeholder="Badge oublié, erreur de bouton…"></label>
+                                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                                    <button class="bouton">Corriger</button>
+                                                </form>
+                                                {% if pointage.estUneCorrection %}
+                                                    <p class="discret">Remplace {{ pointage.corrige.moment|date('H:i') }}, par {{ pointage.saisiPar }} : {{ pointage.motif }}</p>
+                                                {% endif %}
+                                            </details>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </td>
+                        </tr>
+                    {% endif %}
+                {% else %}
+                    <tr><td colspan="6" class="vide">Aucun pointage cette semaine.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% else %}
+        <p>Aucun salarié dans l'équipe. Ajoutez-les dans <a href="{{ path('admin_intervenant_liste') }}">la page Équipe</a>.</p>
+    {% endfor %}
+{% endblock %}

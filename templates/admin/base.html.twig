@@ -12,12 +12,12 @@
             <nav aria-label="Administration">
                 {% for groupe, liens in {
                     'Atelier': {admin_tableau_de_bord: "Aujourd'hui", admin_ticket: 'Tickets', admin_planning: 'Planning', admin_demande: 'Demandes'},
+                    'Équipe': {admin_heures: 'Heures', admin_intervenant: 'Salariés'},
                     'Site': {admin_bateau: 'Bateaux à vendre', admin_piece: 'Pièces', admin_article: 'Actualités'},
-                    'Réglages': {admin_intervenant: 'Équipe'},
                 } %}
                     <p>{{ groupe }}</p>
                     {% for route, libelle in liens %}
-                        <a href="{{ path(route in ['admin_planning', 'admin_tableau_de_bord'] ? route : route ~ '_liste') }}" {% if onglet starts with route %}aria-current="page"{% endif %}>{{ libelle }}{% if nombres_menu[route]|default(0) %} <span class="pastille">{{ nombres_menu[route] }}<span class="cache"> à traiter</span></span>{% endif %}</a>
+                        <a href="{{ path(route in ['admin_planning', 'admin_tableau_de_bord'] ? route : (route == 'admin_heures' ? 'admin_heures_semaine' : route ~ '_liste')) }}" {% if onglet starts with route %}aria-current="page"{% endif %}>{{ libelle }}{% if nombres_menu[route]|default(0) %} <span class="pastille">{{ nombres_menu[route] }}<span class="cache"> à traiter</span></span>{% endif %}</a>
                     {% endfor %}
                 {% endfor %}
                 <p>Ouvrir</p>

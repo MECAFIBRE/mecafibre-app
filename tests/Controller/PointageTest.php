@@ -190,6 +190,46 @@ class PointageTest extends WebTestCase
         $this->assertTrue(static::getContainer()->get(CodesPointage::class)->verifier($apres, '8520'));
     }
 
+    public function testLaPageDesHeuresMontreLaSemaineEtSesAlertes(): void
+    {
+        $salarie = $this->salarie('Mikel');
+        $pointages = static::getContainer()->get(Pointages::class);
+        $lundi = new \DateTimeImmutable('monday this week');
+
+        // Onze heures d'affilée sans pause : deux règles franchies le même jour
+        $pointages->enregistrer($salarie, Pointage::ARRIVEE, 'Mikel', 'a', $lundi->setTime(7, 0));
+        $pointages->enregistrer($salarie, Pointage::DEPART, 'Mikel', 'd', $lundi->setTime(18, 0));
+
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+        $page = $this->client->request('GET', '/admin/heures?lundi='.$lundi->format('Y-m-d'));
+
+        $this->assertResponseIsSuccessful();
+        $texte = $page->text();
+        $this->assertStringContainsString('11 h 00', $texte);
+        $this->assertStringContainsString('limite de 10 h par jour', $texte);
+        $this->assertStringContainsString('minimum est de 20 minutes', $texte);
+    }
+
+    public function testLaCorrectionDepuisLAdminExigeUnMotif(): void
+    {
+        $salarie = $this->salarie('Mikel');
+        $pointages = static::getContainer()->get(Pointages::class);
+        $original = $pointages->enregistrer($salarie, Pointage::ARRIVEE, 'Mikel', 'a', new \DateTimeImmutable('monday this week 09:15'));
+
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+        $lundi = $original->getMoment()->format('Y-m-d');
+
+        $this->client->request('GET', '/admin/heures?lundi='.$lundi);
+        $this->client->submitForm('Corriger', ['heure' => '08:00', 'motif' => '']);
+        $this->assertStringContainsString('Indiquez le motif', $this->client->followRedirect()->text());
+        $this->assertCount(1, $this->em->getRepository(Pointage::class)->findAll(), 'rien ne doit être créé sans motif');
+
+        $this->client->request('GET', '/admin/heures?lundi='.$lundi);
+        $this->client->submitForm('Corriger', ['heure' => '08:00', 'motif' => 'Badge oublié']);
+        $this->assertStringContainsString('reste visible', $this->client->followRedirect()->text());
+        $this->assertCount(2, $this->em->getRepository(Pointage::class)->findAll(), "l'original est conservé");
+    }
+
     private function salarie(string $prenom): Intervenant
     {
         $intervenant = (new Intervenant())->setPrenom($prenom)

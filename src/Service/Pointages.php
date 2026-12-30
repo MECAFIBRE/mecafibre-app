@@ -110,14 +110,71 @@ class Pointages
                 continue;
             }
 
-            if ($depuis && $moment > $depuis) {
-                $minutes += (int) round(($moment->getTimestamp() - $depuis->getTimestamp()) / 60);
-            }
-
+            $minutes += $this->minutesEntre($depuis, $moment);
             $depuis = null;
         }
 
         return $minutes;
+    }
+
+    private function minutesEntre(?\DateTimeImmutable $depuis, ?\DateTimeImmutable $jusqua): int
+    {
+        if (!$depuis || !$jusqua || $jusqua <= $depuis) {
+            return 0;
+        }
+
+        return (int) round(($jusqua->getTimestamp() - $depuis->getTimestamp()) / 60);
+    }
+
+    /**
+     * Détail d'une journée : heures d'entrée et de sortie, temps travaillé, temps de pause,
+     * et si la journée est complète. Rien n'est deviné : une journée sans départ reste ouverte.
+     *
+     * @return array{arrivee: ?\DateTimeImmutable, depart: ?\DateTimeImmutable, minutes: int, pause: int, complete: bool, pointages: list<Pointage>}
+     */
+    public function journee(Intervenant $intervenant, \DateTimeImmutable $jour): array
+    {
+        $debut = $jour->setTime(0, 0);
+        $lignes = $this->pointages->retenus($intervenant, $debut, $debut->modify('+1 day'));
+
+        $arrivee = $depart = null;
+        $minutes = $pause = 0;
+        $ouvertDepuis = $pauseDepuis = null;
+
+        foreach ($lignes as $ligne) {
+            $moment = $ligne->getMoment();
+
+            switch ($ligne->getType()) {
+                case Pointage::ARRIVEE:
+                    $arrivee ??= $moment;
+                    $ouvertDepuis = $moment;
+                    break;
+                case Pointage::PAUSE_DEBUT:
+                    $minutes += $this->minutesEntre($ouvertDepuis, $moment);
+                    $ouvertDepuis = null;
+                    $pauseDepuis = $moment;
+                    break;
+                case Pointage::PAUSE_FIN:
+                    $pause += $this->minutesEntre($pauseDepuis, $moment);
+                    $pauseDepuis = null;
+                    $ouvertDepuis = $moment;
+                    break;
+                case Pointage::DEPART:
+                    $minutes += $this->minutesEntre($ouvertDepuis, $moment);
+                    $ouvertDepuis = null;
+                    $depart = $moment;
+                    break;
+            }
+        }
+
+        return [
+            'arrivee' => $arrivee,
+            'depart' => $depart,
+            'minutes' => $minutes,
+            'pause' => $pause,
+            'complete' => null !== $arrivee && null !== $depart,
+            'pointages' => $lignes,
+        ];
     }
 
     /** @return array{travaillees: int, contrat: int, ecart: int} Minutes de la semaine commençant au lundi donné */
