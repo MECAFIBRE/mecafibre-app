@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../schema.json
+scheb_two_factor:
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+
+    totp:
+        enabled: true
+        issuer: MECAFIBRE
+        server_name: mecafibre.com
+        # Tolérance au décalage d'horloge du téléphone. Doit rester sous la période de 30 s, sinon otphp refuse tout.
+        leeway: 10
+        template: admin/double_authentification/code.html.twig
+
+    # Codes de secours à imprimer, pour entrer si le téléphone est perdu
+    backup_codes:
+        enabled: true

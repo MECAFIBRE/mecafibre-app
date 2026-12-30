@@ -1,0 +1,7 @@
+admin_double_authentification:
+    path: /admin/double-authentification
+    defaults:
+        _controller: "scheb_two_factor.form_controller::form"
+
+admin_double_authentification_verifier:
+    path: /admin/double-authentification/verifier

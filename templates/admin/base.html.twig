@@ -24,7 +24,7 @@
                 <a href="{{ path('atelier_accueil') }}">Écran atelier</a>
                 <a href="{{ path('accueil') }}">Voir le site</a>
             </nav>
-            <div class="compte">{{ app.user.prenomNom }} <a href="{{ logout_path('main') }}" data-turbo="false">Se déconnecter</a></div>
+            <div class="compte"><a href="{{ path('admin_compte_voir') }}">{{ app.user.prenomNom }}</a> <a href="{{ logout_path('main') }}" data-turbo="false">Se déconnecter</a></div>
         </header>
         <main class="page">
             {{ include('gestion/_messages.html.twig') }}

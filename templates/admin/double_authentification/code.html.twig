@@ -1,0 +1,37 @@
+{% extends 'gestion/base.html.twig' %}
+
+{% block title %}Code de sécurité{% endblock %}
+{% block body_class %}admin connexion{% endblock %}
+
+{% block body %}
+    <div class="vue"><img src="{{ asset('images/site/port.webp') }}" alt=""><img class="logo" src="{{ asset('images/logo-blanc.webp') }}" alt="Mecafibre"></div>
+    <main>
+        <form method="post" action="{{ checkPathUrl ?: path(checkPathRoute) }}" class="carte" data-turbo="false">
+            <h1>Code de sécurité</h1>
+
+            {% if authenticationError %}
+                <p class="message message-erreur" role="alert">{{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}</p>
+            {% endif %}
+
+            <p class="discret">Ouvrez votre application d'authentification et recopiez le code à six chiffres affiché pour MECAFIBRE.</p>
+
+            <label>Code
+                <input type="text" name="{{ authCodeParameterName }}" inputmode="numeric" autocomplete="one-time-code"
+                       pattern="[0-9A-Za-z]{6,12}" required autofocus>
+            </label>
+
+            {% if displayTrustedOption %}
+                <label class="case"><input type="checkbox" name="{{ trustedParameterName }}"> Ne plus demander de code sur cet appareil</label>
+            {% endif %}
+
+            {% if isCsrfProtectionEnabled %}
+                <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+            {% endif %}
+
+            <button class="bouton principal">Valider</button>
+
+            <p class="discret">Téléphone perdu ? Saisissez un de vos codes de secours imprimés à la place du code à six chiffres.</p>
+            <p><a href="{{ logoutPath }}">Revenir à la connexion</a></p>
+        </form>
+    </main>
+{% endblock %}

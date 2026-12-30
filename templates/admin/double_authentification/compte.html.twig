@@ -1,0 +1,58 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Mon compte{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><h1>Mon compte</h1></div>
+
+    <section>
+        <h2>Double authentification</h2>
+
+        {% if codes_secours %}
+            <div class="carte">
+                <h3>Vos codes de secours</h3>
+                <p>Imprimez cette liste et rangez-la hors de votre bureau. Chaque code n'est utilisable qu'une seule fois,
+                    à la place du code à six chiffres, si vous perdez votre téléphone. Ils ne seront plus jamais affichés.</p>
+                <ul class="codes-secours">
+                    {% for code in codes_secours %}<li>{{ code }}</li>{% endfor %}
+                </ul>
+                <p><button type="button" class="bouton" onclick="window.print()">Imprimer</button></p>
+            </div>
+        {% endif %}
+
+        {% if app.user.totpAuthenticationEnabled %}
+            <p>La double authentification est <strong>active</strong> sur votre compte. À chaque connexion, un code à six
+                chiffres vous est demandé après le mot de passe.</p>
+            <form method="post" action="{{ path('admin_compte_desactiver') }}" data-turbo="false"
+                  onsubmit="return confirm('Désactiver la double authentification ? Votre compte ne sera plus protégé que par son mot de passe.')">
+                <input type="hidden" name="_token" value="{{ csrf_token('double-authentification') }}">
+                <button class="bouton">Désactiver</button>
+            </form>
+        {% else %}
+            <p>Votre compte n'est protégé que par son mot de passe. La double authentification ajoute un code à six
+                chiffres, lu sur votre téléphone, que personne ne peut deviner à distance.</p>
+
+            <ol class="etapes">
+                <li>Installez une application d'authentification sur votre téléphone : Google Authenticator, Microsoft
+                    Authenticator ou FreeOTP. Elles sont gratuites.</li>
+                <li>Dans l'application, ajoutez un compte et scannez ce QR code.</li>
+                <li>Recopiez ci-dessous le code à six chiffres affiché, pour confirmer que tout fonctionne.</li>
+            </ol>
+
+            <div class="activation">
+                <div class="qr">{{ qr|raw }}</div>
+                <div>
+                    <p class="discret">Si le scan ne marche pas, ajoutez le compte à la main avec cette clé :</p>
+                    <p class="cle">{{ secret }}</p>
+                    <form method="post" action="{{ path('admin_compte_activer') }}" data-turbo="false">
+                        <label>Code affiché par l'application
+                            <input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code">
+                        </label>
+                        <input type="hidden" name="_token" value="{{ csrf_token('double-authentification') }}">
+                        <button class="bouton principal">Activer</button>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

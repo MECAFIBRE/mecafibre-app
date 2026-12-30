@@ -208,3 +208,12 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .photos-client { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 20px 0; }
 .photos-client img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .ligne-demande { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+
+/* Mon compte : activation de la double authentification */
+.etapes { max-width: 70ch; margin: 0 0 20px; padding-left: 22px; }
+.etapes li { margin-bottom: 8px; }
+.activation { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.qr { padding: 12px; background: #fff; border: 1px solid var(--trait); border-radius: 4px; }
+.cle { margin-bottom: 18px; font: 600 18px 'IBM Plex Mono', monospace; letter-spacing: .08em; overflow-wrap: anywhere; }
+.codes-secours { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 18px; max-width: 520px; margin: 14px 0 18px; padding: 0; list-style: none; }
+.codes-secours li { font: 600 18px 'IBM Plex Mono', monospace; letter-spacing: .06em; }
