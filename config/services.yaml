@@ -28,6 +28,11 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+    App\Service\Tablette:
+        arguments:
+            $secretTablette: '%env(default::string:TABLETTE_SECRET)%'
+            $secretApplication: '%kernel.secret%'
+
 when@test:
     parameters:
         dossier_photos_bateaux: '%kernel.project_dir%/var/test/photos'

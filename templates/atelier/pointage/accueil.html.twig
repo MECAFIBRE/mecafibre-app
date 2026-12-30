@@ -1,0 +1,16 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}Pointage{% endblock %}
+
+{% block contenu %}
+    <h1>Qui pointe ?</h1>
+    <div class="visages">
+        {% for intervenant in equipe %}
+            <a href="{{ path('pointage_code', {intervenant: intervenant.id}) }}" style="--couleur: {{ intervenant.couleur }}">
+                <span class="rond">{{ intervenant.initiales }}</span>{{ intervenant.prenom }}
+            </a>
+        {% else %}
+            <p>Aucun salarié n'a encore de code de pointage. Ils se créent dans l'admin, page Équipe.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

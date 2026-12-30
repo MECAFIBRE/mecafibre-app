@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Intervenant;
+use App\Entity\Pointage;
+use App\Repository\IntervenantRepository;
+use App\Service\CodesPointage;
+use App\Service\Pointages;
+use App\Service\Tablette;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
+
+/**
+ * Pointage sur la tablette de l'atelier. La page n'existe que pour l'appareil activé une fois
+ * avec l'adresse secrète : partout ailleurs elle répond « page introuvable ».
+ */
+#[Route('/atelier/pointage', name: 'pointage_', requirements: ['intervenant' => Requirement::DIGITS])]
+class PointageController extends AbstractController
+{
+    /** Le code saisi reste valable le temps d'appuyer sur un bouton, pas davantage. */
+    private const SECONDES_IDENTIFIE = 120;
+
+    public function __construct(
+        private readonly Tablette $tablette,
+        private readonly Pointages $pointages,
+        private readonly CodesPointage $codes,
+    ) {
+    }
+
+    #[Route('/activer/{secret}', name: 'activer', requirements: ['secret' => '[a-zA-Z0-9_-]+'], methods: ['GET'])]
+    public function activer(string $secret, Request $request): Response
+    {
+        if (!$this->tablette->secretAttendu($secret)) {
+            throw new NotFoundHttpException();
+        }
+
+        return $this->tablette->memoriser(
+            $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER),
+            $request,
+        );
+    }
+
+    #[Route('', name: 'accueil', methods: ['GET'])]
+    public function accueil(Request $request, IntervenantRepository $intervenants): Response
+    {
+        $this->verifierTablette($request);
+
+        return $this->render('atelier/pointage/accueil.html.twig', [
+            'equipe' => array_filter($intervenants->findBy(['actif' => true], ['prenom' => 'ASC']), fn (Intervenant $i) => $i->peutPointer()),
+        ]);
+    }
+
+    #[Route('/{intervenant}', name: 'code', methods: ['GET'])]
+    public function code(Intervenant $intervenant, Request $request): Response
+    {
+        $this->verifierTablette($request);
+        $this->verifierPointeur($intervenant);
+
+        return $this->render('atelier/pointage/code.html.twig', ['intervenant' => $intervenant]);
+    }
+
+    #[Route('/{intervenant}/verifier', name: 'verifier', methods: ['POST'])]
+    public function verifier(
+        Intervenant $intervenant,
+        Request $request,
+        RateLimiterFactoryInterface $codePointageLimiter,
+    ): Response {
+        $this->verifierTablette($request);
+        $this->verifierPointeur($intervenant);
+
+        // Un code à quatre chiffres se devine vite : on limite les essais par salarié
+        $limite = $codePointageLimiter->create('pointage-'.$intervenant->getId());
+
+        if (!$limite->consume()->isAccepted()) {
+            $this->addFlash('erreur', 'Trop de codes faux. Patientez quelques minutes ou prévenez un responsable.');
+
+            return $this->redirectToRoute('pointage_code', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        if (!$this->codes->verifier($intervenant, (string) $request->getPayload()->get('code'))) {
+            $this->addFlash('erreur', 'Code incorrect.');
+
+            return $this->redirectToRoute('pointage_code', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $limite->reset();
+        $request->getSession()->set('pointage_identifie', [
+            'intervenant' => $intervenant->getId(),
+            'jusqua' => time() + self::SECONDES_IDENTIFIE,
+        ]);
+
+        return $this->redirectToRoute('pointage_actions', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{intervenant}/actions', name: 'actions', methods: ['GET'])]
+    public function actions(Intervenant $intervenant, Request $request): Response
+    {
+        $this->verifierTablette($request);
+        $this->verifierIdentifie($intervenant, $request);
+
+        return $this->render('atelier/pointage/actions.html.twig', [
+            'intervenant' => $intervenant,
+            'actions' => $this->pointages->actionsPossibles($intervenant),
+            'minutes_jour' => $this->pointages->minutesTravaillees($intervenant, new \DateTimeImmutable('today'), new \DateTimeImmutable('tomorrow')),
+        ]);
+    }
+
+    #[Route('/{intervenant}/enregistrer', name: 'enregistrer', methods: ['POST'])]
+    public function enregistrer(Intervenant $intervenant, Request $request): Response
+    {
+        $this->verifierTablette($request);
+        $this->verifierIdentifie($intervenant, $request);
+
+        $type = (string) $request->getPayload()->get('type');
+        $cle = trim((string) $request->getPayload()->get('cle'));
+
+        // Vérifié avant l'enchaînement des étapes : un pointage renvoyé après une coupure arrive
+        // alors que la journée a déjà avancé, et il doit être reconnu, pas refusé.
+        if ($this->pointages->dejaRecu($cle)) {
+            $request->getSession()->remove('pointage_identifie');
+            $this->addFlash('succes', 'Ce pointage était déjà enregistré.');
+
+            return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+        }
+
+        if (!\in_array($type, $this->pointages->actionsPossibles($intervenant), true)) {
+            $this->addFlash('erreur', "Cette action n'est plus possible. Reprenez depuis votre prénom.");
+
+            return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+        }
+
+        $pointage = $this->pointages->enregistrer(
+            $intervenant,
+            $type,
+            $intervenant->getPrenom() ?? '',
+            '' !== $cle ? $cle : bin2hex(random_bytes(16)),
+        );
+
+        $request->getSession()->remove('pointage_identifie');
+
+        $this->addFlash('succes', $pointage
+            ? sprintf('%s enregistré à %s.', Pointage::TYPES[$type], $pointage->getMoment()->format('H\hi'))
+            : 'Ce pointage était déjà enregistré.');
+
+        return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function verifierTablette(Request $request): void
+    {
+        if (!$this->tablette->estReconnue($request)) {
+            // Page introuvable plutôt qu'accès refusé : la liste des prénoms ne doit pas se deviner
+            throw new NotFoundHttpException();
+        }
+    }
+
+    private function verifierPointeur(Intervenant $intervenant): void
+    {
+        if (!$intervenant->peutPointer()) {
+            throw new NotFoundHttpException();
+        }
+    }
+
+    private function verifierIdentifie(Intervenant $intervenant, Request $request): void
+    {
+        $identifie = $request->getSession()->get('pointage_identifie');
+
+        if (!\is_array($identifie)
+            || $identifie['intervenant'] !== $intervenant->getId()
+            || $identifie['jusqua'] < time()) {
+            throw new NotFoundHttpException();
+        }
+    }
+}

@@ -1,0 +1,25 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}Code de {{ intervenant.prenom }}{% endblock %}
+
+{% block contenu %}
+    <div class="barre">
+        <h1>Bonjour {{ intervenant.prenom }}</h1>
+        <a class="retour" href="{{ path('pointage_accueil') }}">Ce n'est pas moi</a>
+    </div>
+
+    <form method="post" action="{{ path('pointage_verifier', {intervenant: intervenant.id}) }}"
+          class="clavier" data-turbo="false" data-controller="clavier">
+        <p class="consigne">Tapez votre code à quatre chiffres</p>
+        <input type="password" name="code" inputmode="numeric" pattern="\d{4}" maxlength="4" required autofocus
+               autocomplete="off" data-clavier-target="champ" aria-label="Code à quatre chiffres">
+        <div class="touches">
+            {% for chiffre in [1, 2, 3, 4, 5, 6, 7, 8, 9] %}
+                <button type="button" data-action="clavier#taper" data-clavier-chiffre-param="{{ chiffre }}">{{ chiffre }}</button>
+            {% endfor %}
+            <button type="button" data-action="clavier#effacer">Effacer</button>
+            <button type="button" data-action="clavier#taper" data-clavier-chiffre-param="0">0</button>
+            <button class="valider">Valider</button>
+        </div>
+    </form>
+{% endblock %}

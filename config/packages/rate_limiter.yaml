@@ -5,3 +5,8 @@ rate_limiter:
             policy: sliding_window
             limit: 8
             interval: '15 minutes'
+        # Un code de pointage ne fait que quatre chiffres : sans limite, il se devine en quelques minutes
+        code_pointage:
+            policy: sliding_window
+            limit: 6
+            interval: '10 minutes'

@@ -45,9 +45,58 @@ class Intervenant
     #[ORM\Column]
     private bool $actif = true;
 
+    /** Code personnel du pointage, haché : il n'est jamais lisible, même dans la base. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $codePointage = null;
+
+    /** Horaire hebdomadaire du contrat, en minutes. 35 h par défaut. */
+    #[ORM\Column(options: ['default' => 2100])]
+    private int $minutesContrat = 2100;
+
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function estSalarie(): bool
+    {
+        return self::TYPE_SALARIE === $this->type;
+    }
+
+    /** Seuls les salariés pointent : les prestataires gardent leur fonctionnement actuel. */
+    public function peutPointer(): bool
+    {
+        return $this->actif && $this->estSalarie() && null !== $this->codePointage;
+    }
+
+    public function getCodePointage(): ?string
+    {
+        return $this->codePointage;
+    }
+
+    /** @param string|null $hache Code déjà haché par le service qui gère les codes */
+    public function setCodePointage(?string $hache): static
+    {
+        $this->codePointage = $hache;
+
+        return $this;
+    }
+
+    public function getMinutesContrat(): int
+    {
+        return $this->minutesContrat;
+    }
+
+    public function setMinutesContrat(int $minutesContrat): static
+    {
+        $this->minutesContrat = $minutesContrat;
+
+        return $this;
+    }
+
+    public function getHeuresContrat(): float
+    {
+        return round($this->minutesContrat / 60, 2);
     }
 
     public function getPrenom(): ?string

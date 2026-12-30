@@ -51,5 +51,8 @@ security:
         # Page du code : accessible entre le mot de passe accepté et le code saisi
         - { path: ^/admin/double-authentification, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         - { path: ^/admin, roles: ROLE_ADMIN }
+        # Le pointage se protège autrement : seule la tablette activée par le lien secret le voit,
+        # le reste du monde reçoit « page introuvable ». Pas de compte à partager entre salariés.
+        - { path: ^/atelier/pointage, roles: PUBLIC_ACCESS }
         - { path: ^/atelier, roles: ROLE_ATELIER }
         - { path: ^/compte, roles: ROLE_USER }

@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Entity\Intervenant;
 use App\Form\IntervenantType;
 use App\Repository\IntervenantRepository;
+use App\Service\CodesPointage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,6 +16,10 @@ use Symfony\Component\Routing\Requirement\Requirement;
 #[Route('/admin/equipe', name: 'admin_intervenant_')]
 class IntervenantController extends AbstractController
 {
+    public function __construct(private readonly CodesPointage $codes)
+    {
+    }
+
     #[Route('', name: 'liste', methods: ['GET'])]
     public function liste(IntervenantRepository $intervenants): Response
     {
@@ -37,9 +42,19 @@ class IntervenantController extends AbstractController
 
     private function formulaire(Intervenant $intervenant, Request $request, EntityManagerInterface $em): Response
     {
-        $form = $this->createForm(IntervenantType::class, $intervenant)->handleRequest($request);
+        $form = $this->createForm(IntervenantType::class, $intervenant, [
+            'heures_actuelles' => $intervenant->getHeuresContrat(),
+        ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if (null !== $heures = $form->get('heuresContrat')->getData()) {
+                $intervenant->setMinutesContrat((int) round($heures * 60));
+            }
+
+            if ($code = trim((string) $form->get('nouveauCode')->getData())) {
+                $intervenant->setCodePointage($this->codes->hacher($code));
+            }
+
             $em->persist($intervenant);
             $em->flush();
             $this->addFlash('succes', \sprintf('%s est enregistré.', $intervenant->getPrenom()));
