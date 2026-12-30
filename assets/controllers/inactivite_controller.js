@@ -26,6 +26,13 @@ export default class extends Controller {
             return;
         }
 
+        // Sans réseau, changer de page n'afficherait qu'une erreur du navigateur
+        if (!navigator.onLine) {
+            this.relancer();
+
+            return;
+        }
+
         window.location.href = this.urlValue;
     }
 }

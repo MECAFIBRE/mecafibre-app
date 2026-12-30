@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Intervenant;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,9 @@ class Tablette
         private readonly string $secretApplication,
     ) {
     }
+
+    /** Le code saisi reste valable le temps d'appuyer sur un bouton, pas davantage. */
+    public const SECONDES_IDENTIFIE = 120;
 
     public function activationPossible(): bool
     {
@@ -56,6 +60,32 @@ class Tablette
         $reponse->headers->clearCookie(self::TEMOIN, '/atelier');
 
         return $reponse;
+    }
+
+    /**
+     * Preuve qu'un salarié vient de taper son code, jointe à son pointage. Elle permet de recevoir
+     * le pointage longtemps après une coupure, alors que la session a expiré.
+     */
+    public function preuve(Intervenant $intervenant, int $identifieA): string
+    {
+        return $identifieA.'.'.$this->signature($intervenant, $identifieA);
+    }
+
+    /** @return int|null Instant où le code a été accepté, ou null si la preuve est fausse */
+    public function lirePreuve(Intervenant $intervenant, string $preuve): ?int
+    {
+        if (!preg_match('/^(\d{1,12})\.([0-9a-f]{64})$/D', $preuve, $parties)) {
+            return null;
+        }
+
+        $identifieA = (int) $parties[1];
+
+        return hash_equals($this->signature($intervenant, $identifieA), $parties[2]) ? $identifieA : null;
+    }
+
+    private function signature(Intervenant $intervenant, int $identifieA): string
+    {
+        return hash_hmac('sha256', \sprintf('pointage-%d-%d', $intervenant->getId(), $identifieA), $this->jeton());
     }
 
     /** Le témoin ne contient pas le secret : le lire ne donne pas l'adresse d'activation. */

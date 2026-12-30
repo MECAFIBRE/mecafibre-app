@@ -12,6 +12,7 @@ use App\Service\Pointages;
 use App\Service\Tablette;
 use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -27,9 +28,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[Route('/atelier/pointage', name: 'pointage_', requirements: ['intervenant' => Requirement::DIGITS])]
 class PointageController extends AbstractController
 {
-    /** Le code saisi reste valable le temps d'appuyer sur un bouton, pas davantage. */
-    private const SECONDES_IDENTIFIE = 120;
-
     public function __construct(
         private readonly Tablette $tablette,
         private readonly Pointages $pointages,
@@ -97,7 +95,7 @@ class PointageController extends AbstractController
         $limite->reset();
         $request->getSession()->set('pointage_identifie', [
             'intervenant' => $intervenant->getId(),
-            'jusqua' => time() + self::SECONDES_IDENTIFIE,
+            'jusqua' => time() + Tablette::SECONDES_IDENTIFIE,
         ]);
 
         return $this->redirectToRoute('pointage_actions', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
@@ -112,8 +110,14 @@ class PointageController extends AbstractController
         $lundiPasse = $this->lundiDeLaSemainePassee();
         $validation = $this->validations->pour($intervenant, $lundiPasse);
 
+        // La preuve date de la saisie du code : recharger la page ne la prolonge pas
+        $identifieA = $request->getSession()->get('pointage_identifie')['jusqua'] - Tablette::SECONDES_IDENTIFIE;
+
         return $this->render('atelier/pointage/actions.html.twig', [
             'intervenant' => $intervenant,
+            'preuve' => $this->tablette->preuve($intervenant, $identifieA),
+            'secondes_ecoulees' => time() - $identifieA,
+            'secondes_max' => Tablette::SECONDES_IDENTIFIE,
             'actions' => $this->pointages->actionsPossibles($intervenant),
             'minutes_jour' => $this->pointages->minutesTravaillees($intervenant, new \DateTimeImmutable('today'), new \DateTimeImmutable('tomorrow')),
             'semaine_a_valider' => $validation?->valideeParLeSalarie() ? null : $lundiPasse,
@@ -228,6 +232,45 @@ class PointageController extends AbstractController
             : 'Ce pointage était déjà enregistré.');
 
         return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Reçoit les pointages envoyés par la page, tout de suite ou après une coupure. L'heure retenue est
+     * celle de l'appui : l'heure du code, connue du serveur, plus les secondes comptées par la tablette.
+     * L'ordre des étapes n'est pas contrôlé ici : un vrai pointage arrivé en retard ne doit pas être perdu.
+     */
+    #[Route('/{intervenant}/recevoir', name: 'recevoir', methods: ['POST'])]
+    public function recevoir(Intervenant $intervenant, Request $request): JsonResponse
+    {
+        $this->verifierTablette($request);
+
+        $saisie = $request->getPayload();
+        $type = $saisie->getString('type');
+        $cle = $saisie->getString('cle');
+        $secondes = $saisie->getString('secondes');
+        $identifieA = $this->tablette->lirePreuve($intervenant, $saisie->getString('preuve'));
+
+        if (null === $identifieA
+            || !isset(Pointage::TYPES[$type])
+            || !preg_match('/^[0-9a-zA-Z-]{16,64}$/D', $cle)
+            || !preg_match('/^\d{1,3}$/D', $secondes)
+            || (int) $secondes > Tablette::SECONDES_IDENTIFIE
+            || $identifieA + (int) $secondes > time() + 5) {
+            return new JsonResponse(['recu' => false], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $moment = (new \DateTimeImmutable('@'.($identifieA + (int) $secondes)))->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        $this->pointages->enregistrer($intervenant, $type, $intervenant->getPrenom() ?? '', $cle, $moment);
+
+        // Envoi direct : le salarié est encore devant l'écran, on lui confirme et on ferme son accès
+        $identifie = $request->getSession()->get('pointage_identifie');
+
+        if (\is_array($identifie) && $identifie['intervenant'] === $intervenant->getId()) {
+            $request->getSession()->remove('pointage_identifie');
+            $this->addFlash('succes', \sprintf('%s enregistré à %s.', Pointage::TYPES[$type], $moment->format('H\hi')));
+        }
+
+        return new JsonResponse(['recu' => true]);
     }
 
     private function verifierTablette(Request $request): void

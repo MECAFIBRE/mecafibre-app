@@ -6,6 +6,7 @@ use App\Entity\Intervenant;
 use App\Entity\Pointage;
 use App\Service\CodesPointage;
 use App\Service\Pointages;
+use App\Service\Tablette;
 use App\Tests\BaseDeDonneesTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -101,6 +102,64 @@ class PointageTest extends WebTestCase
         $this->pointer($salarie, Pointage::ARRIVEE, 'cle-identique', attendreRefus: true);
 
         $this->assertCount(1, $this->em->getRepository(Pointage::class)->findAll());
+    }
+
+    public function testUnPointageRenvoyeApresUneCoupureGardeSonHeure(): void
+    {
+        $salarie = $this->salarie('Mikel');
+        $this->activerLaTablette();
+        $ilYATroisHeures = time() - 10800;
+        $envoi = [
+            'type' => Pointage::ARRIVEE,
+            'cle' => 'cle-gardee-hors-connexion',
+            'preuve' => static::getContainer()->get(Tablette::class)->preuve($salarie, $ilYATroisHeures),
+            'secondes' => '15',
+        ];
+
+        // Aucune session ouverte : le code a expiré depuis longtemps. Le second envoi est un doublon.
+        foreach ([1, 2] as $essai) {
+            $this->client->request('POST', "/atelier/pointage/{$salarie->getId()}/recevoir", $envoi);
+            $this->assertResponseIsSuccessful("envoi $essai");
+        }
+
+        $lignes = $this->em->getRepository(Pointage::class)->findAll();
+        $this->assertCount(1, $lignes);
+        $this->assertSame(date('Y-m-d H:i:s', $ilYATroisHeures + 15), $lignes[0]->getMoment()->format('Y-m-d H:i:s'));
+    }
+
+    public function testUnPointageSansPreuveValableEstRefuse(): void
+    {
+        $mikel = $this->salarie('Mikel');
+        $nora = $this->salarie('Nora');
+        $preuve = static::getContainer()->get(Tablette::class)->preuve($mikel, time() - 60);
+        $adresse = "/atelier/pointage/{$mikel->getId()}/recevoir";
+        $envoi = ['type' => Pointage::ARRIVEE, 'cle' => 'cle-gardee-hors-connexion', 'preuve' => $preuve, 'secondes' => '5'];
+
+        $this->client->request('POST', $adresse, $envoi);
+        $this->assertResponseStatusCodeSame(404, 'un autre appareil que la tablette');
+
+        $this->activerLaTablette();
+        $this->client->request('POST', "/atelier/pointage/{$nora->getId()}/recevoir", $envoi);
+        $this->assertResponseStatusCodeSame(422, 'la preuve d\'un collègue');
+
+        foreach ([['preuve' => ''], ['preuve' => (time() - 9000).strstr($preuve, '.')], ['secondes' => '500'], ['secondes' => '-5'], ['type' => 'autre']] as $faux) {
+            $this->client->request('POST', $adresse, $faux + $envoi);
+            $this->assertResponseStatusCodeSame(422, json_encode($faux));
+        }
+
+        $this->assertCount(0, $this->em->getRepository(Pointage::class)->findAll());
+    }
+
+    public function testLaTabletteResteSurLePointage(): void
+    {
+        $this->salarie('Mikel');
+        $this->activerLaTablette();
+
+        $page = $this->client->request('GET', '/atelier/pointage');
+        $this->assertCount(0, $page->filter('[data-controller="inactivite"]'));
+
+        $page = $this->client->click($page->filter('.visages a')->link());
+        $this->assertSame('/atelier/pointage', $page->filter('main')->attr('data-inactivite-url-value'));
     }
 
     public function testUneCorrectionLaisseLOriginalVisible(): void

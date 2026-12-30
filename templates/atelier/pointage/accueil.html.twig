@@ -2,6 +2,9 @@
 
 {% block title %}Pointage{% endblock %}
 
+{# Cette page reste affichée toute la journée : rien à quitter #}
+{% block inactivite %}{% endblock %}
+
 {% block contenu %}
     <h1>Qui pointe ?</h1>
     <div class="visages">
@@ -13,4 +16,5 @@
             <p>Aucun salarié n'a encore de code de pointage. Ils se créent dans l'admin, page Équipe.</p>
         {% endfor %}
     </div>
+    <p class="discret" data-controller="pointage" role="status"></p>
 {% endblock %}

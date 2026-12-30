@@ -2,6 +2,8 @@
 
 {% block title %}Pointage de {{ intervenant.prenom }}{% endblock %}
 
+{% block inactivite %}data-controller="inactivite" data-inactivite-url-value="{{ path('pointage_accueil') }}"{% endblock %}
+
 {% block contenu %}
     <div class="barre">
         <h1>{{ intervenant.prenom }}</h1>
@@ -11,18 +13,21 @@
     <p class="consigne">Travaillé aujourd'hui : <strong>{{ minutes_jour|heures }}</strong></p>
 
     <div class="actions-pointage" data-controller="pointage"
-         data-pointage-url-value="{{ path('pointage_enregistrer', {intervenant: intervenant.id}) }}">
+         data-pointage-url-value="{{ path('pointage_recevoir', {intervenant: intervenant.id}) }}"
+         data-pointage-accueil-value="{{ path('pointage_accueil') }}"
+         data-pointage-preuve-value="{{ preuve }}"
+         data-pointage-ecoulees-value="{{ secondes_ecoulees }}"
+         data-pointage-max-value="{{ secondes_max }}">
         {% for type in actions %}
             <form method="post" action="{{ path('pointage_enregistrer', {intervenant: intervenant.id}) }}"
-                  data-turbo="false" data-action="pointage#envoyer">
+                  data-turbo="false" data-action="submit->pointage#envoyer">
                 <input type="hidden" name="type" value="{{ type }}">
                 <input type="hidden" name="cle" data-pointage-target="cle">
                 <button class="action-{{ type }}">{{ constant('App\\Entity\\Pointage::TYPES')[type] }}</button>
             </form>
         {% endfor %}
+        <p class="discret" data-pointage-target="etat" role="status"></p>
     </div>
-
-    <p class="discret" data-pointage-target="etat" role="status"></p>
 
     <p class="lien-chantier">
         <a class="retour" href="{{ path('pointage_chantier', {intervenant: intervenant.id}) }}">

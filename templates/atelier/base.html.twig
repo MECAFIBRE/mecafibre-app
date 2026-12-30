@@ -4,7 +4,7 @@
 {% block body_class %}atelier{% endblock %}
 
 {% block body %}
-    <main data-controller="inactivite" data-inactivite-url-value="{{ path('atelier_accueil') }}">
+    <main {% block inactivite %}data-controller="inactivite" data-inactivite-url-value="{{ path('atelier_accueil') }}"{% endblock %}>
         {{ include('gestion/_messages.html.twig') }}
         {% block contenu %}{% endblock %}
     </main>
