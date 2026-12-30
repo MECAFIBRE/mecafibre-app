@@ -1,0 +1,22 @@
+{# Chronologie d'un navire : interventions et tickets. #}
+<ul class="chronologie">
+    {% for ligne in lignes %}
+        <li>
+            <small>{{ ligne.date|date_longue }}</small>
+            {% if ligne.intervention %}
+                {% set i = ligne.intervention %}
+                <div>
+                    <h3><a href="{{ path('admin_navire_intervention_voir', {id: i.id}) }}">{{ i.typeLibelle }}</a></h3>
+                    <p>{{ i.description|nl2br }}</p>
+                    <p><small>{{ [i.intervenants|map(p => p.prenom)|join(', '), i.minutes|duree, i.heuresMoteur is not null ? i.heuresMoteur ~ ' h moteur', i.pieces ? 'pièces : ' ~ i.pieces, i.reference, i.photos|length ? i.photos|length ~ (i.photos|length > 1 ? ' photos' : ' photo'), i.ticket ? 'ticket ' ~ i.ticket.id]|filter(v => v)|join(' · ') }}</small></p>
+                </div>
+            {% else %}
+                <div>
+                    <h3><a href="{{ path('admin_ticket_voir', {id: ligne.ticket.id}) }}">Ticket {{ ligne.ticket.id }} : {{ ligne.ticket.typeLibelle }}</a> {{ include('admin/ticket/_statut.html.twig', {ticket: ligne.ticket}) }}</h3>
+                    <p>{{ (ligne.ticket.description|length > 240 ? ligne.ticket.description|slice(0, 240) ~ '…' : ligne.ticket.description)|nl2br }}</p>
+                    {% if ligne.ticket.dureeReelle %}<p><small>{{ ligne.ticket.dureeReelle|duree }}</small></p>{% endif %}
+                </div>
+            {% endif %}
+        </li>
+    {% else %}<li class="vide">{{ filtre ? 'Rien ne correspond à ce filtre.' : "Aucun ticket ni intervention pour l'instant." }}</li>{% endfor %}
+</ul>

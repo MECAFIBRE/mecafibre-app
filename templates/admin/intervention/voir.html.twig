@@ -1,0 +1,54 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Intervention du {{ intervention.jour|date('d/m/Y') }}, {{ intervention.navire.nom }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre fiche-titre">
+        <div>
+            <h1>{{ intervention.typeLibelle }}, {{ intervention.jour|date_longue }}</h1>
+            <p><a href="{{ path('admin_navire_voir', {id: intervention.navire.id}) }}">{{ intervention.navire.nom }}</a>{% if intervention.ticket %}, <a href="{{ path('admin_ticket_voir', {id: intervention.ticket.id}) }}">ticket {{ intervention.ticket.id }}</a>{% endif %}</p>
+        </div>
+        <a class="bouton" href="{{ path('admin_navire_intervention_modifier', {id: intervention.id}) }}">Corriger</a>
+    </div>
+
+    <section>
+        <dl>{% for libelle, valeur in contenu %}{% if libelle != 'Photos' %}<dt>{{ libelle }}</dt><dd>{{ valeur|nl2br }}</dd>{% endif %}{% endfor %}</dl>
+        <p class="discret" style="margin-top: 12px">{{ intervention.versions|length ? 'Corrigée' : 'Enregistrée' }} par {{ intervention.auteur }}, le {{ intervention.enregistreeLe|date('d/m/Y à H:i') }}.</p>
+    </section>
+
+    {% for moment, libelle in constant('App\\Entity\\PhotoIntervention::MOMENTS') %}
+        <section>
+            <h2>Photos {{ libelle|lower }}</h2>
+            <div class="photos">
+                {% for photo in intervention.photos|filter(p => p.moment == moment) %}
+                    {% set parametres = {id: intervention.id, photo: photo.id} %}
+                    <figure>
+                        <a href="{{ path('admin_navire_intervention_photo', parametres) }}" target="_blank" rel="noopener"><img src="{{ path('admin_navire_intervention_photo', parametres) }}" alt="Photo {{ libelle|lower }} {{ loop.index }}" loading="lazy"></a>
+                        <div class="actions"><form method="post" action="{{ path('admin_navire_intervention_photo_supprimer', parametres) }}" data-turbo-confirm="Supprimer cette photo ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit danger">Supprimer</button></form></div>
+                    </figure>
+                {% else %}<p class="vide">Aucune photo.</p>{% endfor %}
+            </div>
+            <form method="post" enctype="multipart/form-data" action="{{ path('admin_navire_intervention_photos', {id: intervention.id}) }}" class="en-ligne" data-controller="photos" data-action="submit->photos#envoyer" style="max-width: 620px">
+                <input type="hidden" name="moment" value="{{ moment }}">
+                <input type="file" name="photos[]" aria-label="Photos {{ libelle|lower }}" accept="image/jpeg,image/png,image/webp" multiple required data-photos-target="fichiers">
+                {{ include('gestion/_jeton.html.twig') }}
+                <button class="bouton">Envoyer</button>
+                <p data-photos-target="etat" role="status"></p>
+            </form>
+        </section>
+    {% endfor %}
+
+    {% if intervention.versions|length %}
+        <section>
+            <h2>Versions précédentes</h2>
+            {% for version in intervention.versions %}
+                <details class="version">
+                    <summary>Version de {{ version.auteur }}, le {{ version.enregistreeLe|date('d/m/Y à H:i') }}</summary>
+                    <dl>{% for libelle, valeur in version.contenu %}<dt>{{ libelle }}</dt><dd>{{ valeur|nl2br }}{% if (contenu[libelle] ?? '') != valeur %} <small>(modifié ensuite)</small>{% endif %}</dd>{% endfor %}</dl>
+                </details>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <form method="post" action="{{ path('admin_navire_intervention_supprimer', {id: intervention.id}) }}" data-turbo-confirm="Supprimer définitivement cette intervention, ses photos et ses anciennes versions ?{{ intervention.ticket ? ' Le ticket et son temps passé sont conservés.' }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer l'intervention</button></form>
+{% endblock %}

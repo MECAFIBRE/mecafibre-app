@@ -2,7 +2,9 @@
 
 namespace App\Service;
 
+use App\Entity\Intervention;
 use App\Entity\Navire;
+use App\Entity\PhotoIntervention;
 use App\Entity\PhotoNavire;
 use App\Entity\Proprietaire;
 use App\Entity\ProprieteNavire;
@@ -54,7 +56,13 @@ class Navires
     public function supprimer(Navire $navire): void
     {
         $noms = $navire->getPhotos()->map(static fn (PhotoNavire $photo) => $photo->getFichier())->toArray();
-        // SQLite n'applique pas les clés étrangères ici : les tickets sont détachés à la main
+
+        // SQLite n'applique pas les clés étrangères ici : ce qui dépend du navire est traité à la main
+        foreach ($this->em->getRepository(Intervention::class)->findBy(['navire' => $navire]) as $intervention) {
+            array_push($noms, ...$intervention->getPhotos()->map(static fn (PhotoIntervention $photo) => $photo->getFichier())->toArray());
+            $this->em->remove($intervention);
+        }
+
         foreach ($this->em->getRepository(Ticket::class)->findBy(['navire' => $navire]) as $ticket) {
             $ticket->setNavire(null);
         }

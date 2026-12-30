@@ -1,0 +1,30 @@
+{% extends 'admin/base.html.twig' %}
+
+{% set titre = intervention.id ? "Corriger l'intervention" : (intervention.ticket ? "Valider l'intervention" : 'Ajouter une intervention') %}
+{% block title %}{{ titre }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><div><h1>{{ titre }}</h1><p>{{ intervention.navire.nom }}{% if intervention.ticket %}, <a href="{{ path('admin_ticket_voir', {id: intervention.ticket.id}) }}">ticket {{ intervention.ticket.id }}</a>{% endif %}</p></div></div>
+
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            {{ form_row(form.jour) }}{{ form_row(form.type) }}{{ form_row(form.heures) }}{{ form_row(form.heuresMoteur) }}
+            <div class="large">{{ form_row(form.description) }}</div>
+        </fieldset>
+        <fieldset class="choix-intervenant">
+            <legend>Fait par</legend>
+            {{ form_errors(form.intervenants) }}
+            {% for choix in form.intervenants %}<label>{{ form_widget(choix) }} {{ choix.vars.label }}</label>{% else %}{% do form.intervenants.setRendered %}<p class="vide">Aucun salarié enregistré.</p>{% endfor %}
+        </fieldset>
+        <fieldset>
+            <div class="large">{{ form_row(form.pieces) }}</div>
+            <div class="large">{{ form_row(form.aPrevoir) }}</div>
+            {{ form_row(form.reference) }}
+        </fieldset>
+        <div class="actions">
+            <button class="bouton principal">{{ intervention.ticket and not intervention.id ? 'Valider' : 'Enregistrer' }}</button>
+            <a class="bouton" href="{{ intervention.id ? path('admin_navire_intervention_voir', {id: intervention.id}) : path('admin_navire_voir', {id: intervention.navire.id}) }}">Annuler</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

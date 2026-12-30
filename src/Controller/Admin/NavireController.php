@@ -5,13 +5,16 @@ namespace App\Controller\Admin;
 use App\Entity\Navire;
 use App\Entity\PhotoNavire;
 use App\Entity\ProprieteNavire;
+use App\Entity\Ticket;
 use App\Entity\Utilisateur;
 use App\Form\ChoixProprietaireType;
 use App\Form\NavireType;
+use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
 use App\Repository\TicketRepository;
 use App\Service\Galerie;
+use App\Service\Historique;
 use App\Service\Navires;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -45,6 +48,7 @@ class NavireController extends AbstractController
         return $this->render('admin/navire/liste.html.twig', $resultat + [
             'q' => $q,
             'a_verifier' => $this->navires->findBy(['aVerifier' => true], ['creeLe' => 'DESC']),
+            'a_valider' => $tickets->interventionsAValider(),
             'a_choisir' => $tickets->findBy(['navireAChoisir' => true, 'spam' => false], ['recuLe' => 'DESC']),
             'situation' => $situation,
             'page' => max(1, $page),
@@ -93,7 +97,14 @@ class NavireController extends AbstractController
     }
 
     #[Route('/{id}', name: 'voir', methods: ['GET', 'POST'])]
-    public function voir(Navire $navire, Request $request, TicketRepository $tickets): Response
+    public function voir(
+        Navire $navire,
+        Request $request,
+        Historique $historique,
+        InterventionRepository $interventions,
+        #[MapQueryParameter] string $type = '',
+        #[MapQueryParameter] string $annee = '',
+    ): Response
     {
         $form = $this->createFormBuilder()
             ->add('proprietaire', ChoixProprietaireType::class, ['label' => false])
@@ -115,7 +126,19 @@ class NavireController extends AbstractController
             $form->addError(new FormError('Ce téléphone ou cet email est déjà enregistré. Choisissez la personne dans la liste.'));
         }
 
-        return $this->render('admin/navire/voir.html.twig', ['navire' => $navire, 'form' => $form, 'memes' => $memes, 'tickets' => $tickets->pourNavire($navire)]);
+        $lignes = $historique->pourNavire($navire);
+
+        return $this->render('admin/navire/voir.html.twig', [
+            'navire' => $navire,
+            'form' => $form,
+            'memes' => $memes,
+            'lignes' => Historique::filtrer($lignes, $type, $annee),
+            'types' => array_intersect_key(Ticket::TYPES, array_flip(array_column($lignes, 'type'))),
+            'annees' => array_values(array_unique(array_map(static fn (array $ligne) => $ligne['date']->format('Y'), $lignes))),
+            'type' => $type,
+            'annee' => $annee,
+            'a_prevoir' => $interventions->aPrevoir($navire),
+        ]);
     }
 
     #[Route('/{id}/modifier', name: 'modifier', methods: ['GET', 'POST'])]

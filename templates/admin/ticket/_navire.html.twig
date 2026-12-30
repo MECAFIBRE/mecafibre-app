@@ -15,6 +15,22 @@
                 <p>La fiche n'a pas été changée.</p>
             </div>
         {% endif %}
+        {% if ticket.statut == 'termine' %}
+            {% set intervention = intervention_du_ticket(ticket) %}
+            {% if intervention %}
+                <p><a href="{{ path('admin_navire_intervention_voir', {id: intervention.id}) }}">Voir l'intervention validée</a></p>
+            {% elseif ticket.sansIntervention %}
+                <p><a href="{{ path('admin_navire_intervention_valider', {id: ticket.id}) }}">Ajouter une intervention à l'historique du navire</a></p>
+            {% else %}
+                <div class="ressemblance candidat">
+                    <span><strong>Ticket terminé.</strong> Complétez l'intervention pour l'ajouter à l'historique du navire.</span>
+                    <div class="actions">
+                        <a class="bouton petit principal" href="{{ path('admin_navire_intervention_valider', {id: ticket.id}) }}">Compléter et valider</a>
+                        <form method="post" action="{{ path('admin_navire_intervention_ecarter', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit">Ne plus proposer</button></form>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
     {% elseif ticket.navireAChoisir %}
         <div class="ressemblance">
             <p><strong>Est-ce l'un de ces navires ?</strong></p>

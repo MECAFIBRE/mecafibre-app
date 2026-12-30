@@ -11,6 +11,16 @@
         </div>
     </div>
 
+    {% if a_valider %}
+        <section>
+            <h2>Interventions à valider</h2>
+            <div class="lignes">
+                {% for ticket in a_valider %}
+                    <a class="ligne ligne-demande" href="{{ path('admin_navire_intervention_valider', {id: ticket.id}) }}"><span><strong>{{ ticket.navire.nom }}</strong><br>{{ ticket.typeLibelle }}, ticket {{ ticket.id }}</span><span class="etat"><small>terminé {{ ticket.termineLe|depuis }}</small></span></a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
     {% if a_choisir %}
         <section>
             <h2>Tickets dont le navire est à choisir</h2>

@@ -10,6 +10,7 @@ use App\Form\PlanificationType;
 use App\Form\TicketType;
 use App\Repository\DemandeRepository;
 use App\Repository\IntervenantRepository;
+use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
 use App\Repository\TicketRepository;
 use App\Service\Format;
@@ -274,12 +275,14 @@ class TicketController extends AbstractController
 
     #[Route('/{id}/spam', name: 'spam', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
-    public function spam(Ticket $ticket, Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    public function spam(Ticket $ticket, Request $request, InterventionRepository $interventions, #[CurrentUser] Utilisateur $utilisateur): Response
     {
         $spam = $request->getPayload()->getBoolean('spam');
 
         if (Ticket::STATUT_TERMINE === $ticket->getStatut()) {
             $this->addFlash('erreur', 'Un ticket terminé ne peut pas être un spam.');
+        } elseif ($spam && $interventions->count(['ticket' => $ticket])) {
+            $this->addFlash('erreur', "Ce ticket a déjà donné une intervention dans l'historique du navire.");
         } elseif ($spam !== $ticket->isSpam()) {
             $this->gestion->marquerSpam($ticket, $spam, (string) $utilisateur->getPrenomNom());
             $this->addFlash('succes', $spam ? 'Ticket rangé dans les spams.' : 'Ticket remis dans la liste.');

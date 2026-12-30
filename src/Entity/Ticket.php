@@ -76,6 +76,10 @@ class Ticket
     #[ORM\Column(options: ['default' => false])]
     private bool $spam = false;
 
+    /** L'admin ne veut pas en faire une intervention dans l'historique du navire. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $sansIntervention = false;
+
     /** Ponton et numéro de place, par exemple I49. */
     #[ORM\Column(length: 20)]
     #[Assert\NotBlank(message: 'Indiquez le ponton et la place.')]
@@ -237,6 +241,18 @@ class Ticket
     public function setSpam(bool $spam): static
     {
         $this->spam = $spam;
+
+        return $this;
+    }
+
+    public function isSansIntervention(): bool
+    {
+        return $this->sansIntervention;
+    }
+
+    public function setSansIntervention(bool $sansIntervention): static
+    {
+        $this->sansIntervention = $sansIntervention;
 
         return $this;
     }

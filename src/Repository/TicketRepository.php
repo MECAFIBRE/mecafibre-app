@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Intervenant;
+use App\Entity\Intervention;
 use App\Entity\Navire;
 use App\Entity\Ticket;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -174,6 +175,25 @@ class TicketRepository extends ServiceEntityRepository
     {
         return $this->visibles()->andWhere('t.navire = :navire')->setParameter('navire', $navire)
             ->orderBy('t.recuLe', 'DESC')->addOrderBy('t.id', 'DESC')->getQuery()->getResult();
+    }
+
+    /** @return list<Ticket> Tickets terminés dont l'intervention n'est ni validée ni écartée */
+    public function interventionsAValider(): array
+    {
+        return $this->aValider()->orderBy('t.termineLe', 'DESC')->getQuery()->getResult();
+    }
+
+    public function nombreInterventionsAValider(): int
+    {
+        return (int) $this->aValider()->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
+    }
+
+    private function aValider(): QueryBuilder
+    {
+        return $this->visibles()
+            ->andWhere('t.statut = :termine')->setParameter('termine', Ticket::STATUT_TERMINE)
+            ->andWhere('t.navire IS NOT NULL AND t.sansIntervention = false')
+            ->andWhere(\sprintf('NOT EXISTS (SELECT i.id FROM %s i WHERE i.ticket = t)', Intervention::class));
     }
 
     /** Un spam ne doit apparaître ni au planning, ni à l'atelier, ni dans les heures. */

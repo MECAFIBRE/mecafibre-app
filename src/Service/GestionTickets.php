@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\EvenementTicket;
 use App\Entity\Intervenant;
+use App\Entity\Intervention;
 use App\Entity\NoteTicket;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
@@ -64,6 +65,8 @@ class GestionTickets
     {
         $photos = $ticket->getPhotos()->map(static fn ($photo) => $photo->getFichier())->toArray();
         $navire = $ticket->getNavire();
+        // L'intervention validée appartient à l'historique du navire : elle reste
+        $this->em->getRepository(Intervention::class)->findOneBy(['ticket' => $ticket])?->detacherDuTicket();
         $this->em->remove($ticket);
         $this->em->flush();
         $this->galerie->supprimer($this->dossierPhotos, $photos);
@@ -109,7 +112,7 @@ class GestionTickets
     public function rouvrir(Ticket $ticket, string $auteur): void
     {
         $this->workflow->apply($ticket, 'rouvrir');
-        $ticket->setDureeReelle(null)->setTermineLe(null);
+        $ticket->setDureeReelle(null)->setTermineLe(null)->setSansIntervention(false);
         $this->tracer($ticket, 'Ticket rouvert', $auteur);
     }
 

@@ -35,9 +35,27 @@
                     'Origine': (navire.ticketOrigine ? 'Ticket ' ~ navire.ticketOrigine : 'Ajout manuel par ' ~ navire.creePar) ~ ', le ' ~ navire.creeLe|date('d/m/Y'),
                 }) }}
             </section>
-            <section>
-                <h2>Tickets</h2>
-                <div class="lignes">{% for ticket in tickets %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Aucun ticket relié.</p>{% endfor %}</div>
+            {% if a_prevoir %}
+                <section>
+                    <h2>Travaux à prévoir</h2>
+                    {% for intervention in a_prevoir %}
+                        <div class="note candidat">
+                            <span>{{ intervention.aPrevoir|nl2br }}<br><small><a href="{{ path('admin_navire_intervention_voir', {id: intervention.id}) }}">Noté le {{ intervention.jour|date_longue }}</a></small></span>
+                            <form method="post" action="{{ path('admin_navire_intervention_prevu', {id: intervention.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit" name="fait" value="1">C'est fait</button></form>
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+            <section id="historique">
+                <div class="titre"><h2>Historique</h2><a class="bouton petit" href="{{ path('admin_navire_intervention_nouvelle', {id: navire.id}) }}">Ajouter une intervention</a></div>
+                {% if types|length > 1 or annees|length > 1 or type or annee %}
+                    <form class="recherche" method="get" action="{{ path('admin_navire_voir', {id: navire.id, _fragment: 'historique'}) }}">
+                        <select name="type" aria-label="Type de travaux"><option value="">Tous les travaux</option>{% for code, libelle in types %}<option value="{{ code }}" {% if code == type %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
+                        <select name="annee" aria-label="Année"><option value="">Toutes les années</option>{% for an in annees %}<option value="{{ an }}" {% if an == annee %}selected{% endif %}>{{ an }}</option>{% endfor %}</select>
+                        <button class="bouton">Filtrer</button>
+                    </form>
+                {% endif %}
+                {{ include('admin/navire/_historique.html.twig', {filtre: type or annee}) }}
             </section>
             {% if navire.moteurs|length %}
                 <section>
@@ -90,5 +108,5 @@
     </div>
 
     {{ include('admin/_photos.html.twig', {objet: navire, prefixe: 'admin_navire'}) }}
-    <form method="post" action="{{ path('admin_navire_supprimer', {id: navire.id}) }}" data-turbo-confirm="Supprimer définitivement ce navire et ses photos ? Ses tickets sont conservés." style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le navire</button></form>
+    <form method="post" action="{{ path('admin_navire_supprimer', {id: navire.id}) }}" data-turbo-confirm="Supprimer définitivement ce navire, ses interventions et ses photos ? Ses tickets sont conservés." style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le navire</button></form>
 {% endblock %}
