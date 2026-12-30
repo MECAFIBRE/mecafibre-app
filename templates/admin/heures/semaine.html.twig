@@ -39,6 +39,32 @@
         </section>
     {% endif %}
 
+    {% if secours %}
+        <section class="carte chantiers-attente">
+            <h2>Pointages de secours à valider</h2>
+            <p class="discret">Faits sur la tablette pendant une coupure de réseau, sans vérification du code personnel.
+                Ils ne comptent qu'une fois acceptés. Vous pourrez ensuite corriger l'heure si besoin.</p>
+
+            {% for pointage in secours %}
+                <div class="declaration">
+                    <div>
+                        <strong>{{ pointage.intervenant.prenom }}</strong>, {{ pointage.moment|jour }}<br>
+                        <strong>{{ pointage.typeLibelle }} à {{ pointage.moment|date('H:i') }}</strong><br>
+                        <span class="discret">Reçu {{ pointage.recuLe|jour }} à {{ pointage.recuLe|date('H:i') }}</span>
+                    </div>
+                    <form method="post" action="{{ path('admin_heures_secours_decider', {secours: pointage.id}) }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                        <label class="refus">Motif, si vous refusez <input type="text" name="raison"></label>
+                        <div class="decisions">
+                            <button class="bouton principal" name="decision" value="accepter">Accepter</button>
+                            <button class="bouton" name="decision" value="refuser">Refuser</button>
+                        </div>
+                    </form>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
     {% for ligne in lignes %}
         <section class="carte salarie-semaine">
             <div class="titre">

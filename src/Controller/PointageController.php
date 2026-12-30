@@ -9,6 +9,7 @@ use App\Repository\IntervenantRepository;
 use App\Service\CodesPointage;
 use App\Service\DeclarationsChantier;
 use App\Service\Pointages;
+use App\Service\PointagesSecours;
 use App\Service\Tablette;
 use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,6 +29,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[Route('/atelier/pointage', name: 'pointage_', requirements: ['intervenant' => Requirement::DIGITS])]
 class PointageController extends AbstractController
 {
+    /** Au-delà d'un mois, l'heure annoncée par la tablette n'est plus crédible. */
+    private const SECONDES_SECOURS_MAX = 2678400;
+
     public function __construct(
         private readonly Tablette $tablette,
         private readonly Pointages $pointages,
@@ -271,6 +275,53 @@ class PointageController extends AbstractController
         }
 
         return new JsonResponse(['recu' => true]);
+    }
+
+    /**
+     * Pointage fait alors que le réseau était déjà coupé : le code n'a pas pu être vérifié, un
+     * responsable doit donc l'accepter. La tablette donne l'heure de l'appui et celle de l'envoi ;
+     * seul l'écart entre les deux est retenu, pour qu'une horloge mal réglée ne fausse rien.
+     */
+    #[Route('/{intervenant}/secours', name: 'secours', methods: ['POST'])]
+    public function secours(Intervenant $intervenant, Request $request, PointagesSecours $secours): JsonResponse
+    {
+        $this->verifierTablette($request);
+        $this->verifierPointeur($intervenant);
+
+        $saisie = $request->getPayload();
+        $type = $saisie->getString('type');
+        $cle = $saisie->getString('cle');
+        $dates = [$saisie->getString('appuye_a'), $saisie->getString('envoye_a')];
+
+        if (!isset(Pointage::TYPES[$type])
+            || !preg_match('/^[0-9a-zA-Z-]{16,64}$/D', $cle)
+            || 2 !== \count(preg_grep('/^\d{12,14}$/D', $dates))) {
+            return new JsonResponse(['recu' => false], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $secondes = max(0, intdiv((int) $dates[1] - (int) $dates[0], 1000));
+
+        if ($secondes > self::SECONDES_SECOURS_MAX) {
+            return new JsonResponse(['recu' => false], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $secours->recevoir($intervenant, $type, new \DateTimeImmutable("-$secondes seconds"), $cle);
+
+        return new JsonResponse(['recu' => true]);
+    }
+
+    /** Script du navigateur, limité aux pages de pointage. */
+    #[Route('/hors-connexion.js', name: 'hors_connexion', methods: ['GET'])]
+    public function horsConnexion(Request $request): Response
+    {
+        $this->verifierTablette($request);
+
+        $reponse = $this->render('atelier/pointage/hors_connexion.js.twig');
+        $reponse->headers->set('Content-Type', 'text/javascript; charset=UTF-8');
+        // Le script est dans /atelier/pointage/, mais il doit aussi servir /atelier/pointage
+        $reponse->headers->set('Service-Worker-Allowed', $this->generateUrl('pointage_accueil'));
+
+        return $reponse;
     }
 
     private function verifierTablette(Request $request): void

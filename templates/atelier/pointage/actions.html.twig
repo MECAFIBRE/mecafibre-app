@@ -2,7 +2,7 @@
 
 {% block title %}Pointage de {{ intervenant.prenom }}{% endblock %}
 
-{% block inactivite %}data-controller="inactivite" data-inactivite-url-value="{{ path('pointage_accueil') }}"{% endblock %}
+{% block inactivite %}data-turbo="false" data-controller="inactivite" data-inactivite-url-value="{{ path('pointage_accueil') }}"{% endblock %}
 
 {% block contenu %}
     <div class="barre">
