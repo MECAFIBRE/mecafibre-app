@@ -27,6 +27,10 @@ security:
                 password_parameter: motdepasse
                 default_target_path: compte_accueil
                 enable_csrf: true
+            # Un robot qui essaie des mots de passe au hasard est bloqué au bout de cinq tentatives
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             logout:
                 path: admin_deconnexion
                 target: admin_connexion
