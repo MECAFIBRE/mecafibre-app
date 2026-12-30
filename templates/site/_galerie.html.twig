@@ -1,8 +1,23 @@
+{# Sans JavaScript, chaque photo s'ouvre dans la page. Avec, visionneuse_controller.js l'affiche par-dessus. #}
 {% if photos is empty %}
     <div class="photo vide"><span>Photos à venir</span></div>
 {% else %}
-    <div class="galerie" tabindex="0" aria-label="Photos, faites défiler">
-        {% for photo in photos %}<img id="photo-{{ loop.index }}" src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="{{ photo.texteAlternatif ?: nom ~ ', photo ' ~ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}>{% endfor %}
+    <div data-controller="visionneuse">
+        <div class="galerie">
+            <div class="bande-photos" data-visionneuse-target="bande">
+                {% for photo in photos %}<a href="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" data-turbo="false" data-visionneuse-target="photo" data-action="visionneuse#ouvrir" data-visionneuse-rang-param="{{ loop.index0 }}"><img src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="{{ photo.texteAlternatif ?: nom ~ ', photo ' ~ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}></a>{% endfor %}
+            </div>
+            <span class="agrandir">Voir en grand</span>
+        </div>
+        {% if photos|length > 1 %}<nav class="miniatures" aria-label="Choisir une photo">{% for photo in photos %}<a href="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" data-turbo="false" data-action="visionneuse#choisir" data-visionneuse-rang-param="{{ loop.index0 }}"><img src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy"></a>{% endfor %}</nav>{% endif %}
+        <dialog class="visionneuse" aria-label="Photos en grand" data-visionneuse-target="fenetre" data-action="keydown->visionneuse#clavier cancel->visionneuse#fermer click->visionneuse#fermerAuFond">
+            <div class="planche" data-visionneuse-target="planche" data-action="scroll->visionneuse#compter"></div>
+            <p aria-live="polite" data-visionneuse-target="compteur"></p>
+            <button type="button" class="fermer" data-action="visionneuse#fermer">Fermer</button>
+            {% if photos|length > 1 %}
+                <button type="button" class="avant" aria-label="Photo précédente" data-action="visionneuse#precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <button type="button" class="apres" aria-label="Photo suivante" data-action="visionneuse#suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            {% endif %}
+        </dialog>
     </div>
-    {% if photos|length > 1 %}<nav class="miniatures" aria-label="Choisir une photo">{% for photo in photos %}<a href="#photo-{{ loop.index }}" data-turbo="false"><img src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy"></a>{% endfor %}</nav>{% endif %}
 {% endif %}

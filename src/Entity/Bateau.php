@@ -246,7 +246,8 @@ class Bateau
     /** @return string[] Une ligne saisie = un travail réalisé. */
     public function getListeTravaux(): array
     {
-        return $this->decouperEnBlocs($this->travaux, "/\n/");
+        // Beaucoup tapent la liste avec des tirets : la page en dessine déjà une
+        return array_values(array_filter(preg_replace('/^[-–•*]\s*/u', '', $this->decouperEnBlocs($this->travaux, "/\n/"))));
     }
 
     /** @return array<int, array{cle: string, valeur: string}> */

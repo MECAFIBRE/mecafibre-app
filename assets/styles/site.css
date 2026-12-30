@@ -54,7 +54,8 @@ body:has(.bandeau) .haut:not(.defile, .ouvert) .bouton:not(:hover) { background:
 .carte h2 { font-size: 23px; line-height: 1.2; letter-spacing: -.018em; }
 .carte h2 a { text-decoration: none; }
 .carte h2 a:hover { text-decoration: underline; }
-.photo { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; margin-bottom: 12px; overflow: hidden; color: var(--gris); text-decoration: none; background: var(--pale); }
+/* La ligne à hauteur fixe garde une photo verticale centrée : sinon elle déborde et seul son haut se voit */
+.photo { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 4 / 3; margin-bottom: 12px; overflow: hidden; color: var(--gris); text-decoration: none; background: var(--pale); }
 .photo.carree { aspect-ratio: 1; }
 .photo .logo-photo { width: 45%; height: auto; opacity: .35; }
 .photo img:not(.logo-photo) { width: 100%; height: 100%; object-fit: cover; }
@@ -72,9 +73,16 @@ body:has(.bandeau) .haut:not(.defile, .ouvert) .bouton:not(:hover) { background:
 .fiche { box-sizing: content-box; padding: 34px var(--bord) clamp(70px, 9vw, 130px); }
 .apercu { padding: 14px 18px; margin-bottom: 20px; font-weight: 500; background: #ffe9a8; }
 .colonnes { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); margin-top: 18px; }
-.galerie { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: var(--pale); }
-.galerie img { flex: 0 0 100%; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; scroll-snap-align: start; }
-.miniatures { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-top: 8px; }
+.galerie { position: relative; }
+.bande-photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: var(--pale); }
+.bande-photos::-webkit-scrollbar { display: none; }
+.bande-photos a { flex: 0 0 100%; scroll-snap-align: start; cursor: zoom-in; }
+.bande-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.bande-photos a:focus-visible { outline-offset: -6px; }
+.agrandir { position: absolute; right: 14px; bottom: 14px; padding: 7px 14px; font-size: 15px; font-weight: 500; line-height: 1.4; color: #fff; pointer-events: none; background: #0c171ecc; border-radius: 2px; }
+.miniatures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.miniatures a { display: block; }
+.miniatures a:hover img { opacity: .8; }
 .miniatures img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .resume { display: grid; gap: 16px; align-content: start; }
 .resume h1 { font-size: clamp(32px, 3.4vw, 46px); }
@@ -96,7 +104,7 @@ dt { padding-right: 26px; color: var(--gris); }
 /* Fiche pièce */
 .colonnes-piece { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .colonnes-piece .photo { aspect-ratio: 1; margin: 0; }
-.galerie-piece .galerie img { aspect-ratio: 1; object-fit: cover; }
+.galerie-piece .bande-photos img { aspect-ratio: 1; }
 .galerie-piece .miniatures img { aspect-ratio: 1; }
 .stock::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: #2c8a5b; border-radius: 50%; }
 .stock.epuisee::before { background: #b8300f; }
@@ -114,6 +122,23 @@ dt { padding-right: 26px; color: var(--gris); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; margin-top: 24px; }
 .deux-tiers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 30px clamp(30px, 6vw, 100px); }
 .deux-tiers h2 + p { margin-top: 20px; }
+
+/* Photos en grand */
+.visionneuse { width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; overflow: hidden; color: #fff; background: #0c171ef7; border: 0; }
+.visionneuse[open] { display: block; }
+.visionneuse .planche { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.visionneuse .planche::-webkit-scrollbar { display: none; }
+.visionneuse .planche > div { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 0 0 100%; place-items: center; height: 100%; padding: 64px clamp(0px, 7vw, 110px) 24px; scroll-snap-align: start; scroll-snap-stop: always; }
+.visionneuse img { max-width: 100%; max-height: 100%; }
+.visionneuse p { position: absolute; top: 18px; left: 24px; }
+.visionneuse button { position: absolute; min-width: 48px; min-height: 48px; padding: 0 16px; font: 500 17px 'Hanken Grotesk', sans-serif; color: #fff; background: #0c171e99; border: 0; border-radius: 2px; cursor: pointer; }
+.visionneuse button:hover { color: var(--encre); background: #fff; }
+.visionneuse .fermer { top: 8px; right: 12px; }
+.visionneuse :is(.avant, .apres) { top: 50%; padding: 0; translate: 0 -50%; }
+.visionneuse .avant { left: 14px; }
+.visionneuse .apres { right: 14px; }
+.visionneuse svg { display: block; width: 24px; height: 24px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html:has(.visionneuse[open]) { overflow: hidden; }
 
 /* Accueil */
 .bandeau.ouverture { min-height: min(100svh, 900px); }
