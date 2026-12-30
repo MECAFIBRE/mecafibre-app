@@ -1,0 +1,8 @@
+{# Champs de ChoixProprietaireType : choix. #}
+{{ form_errors(choix) }}
+<div class="large">{{ form_row(choix.connu) }}</div>
+{{ form_row(choix.nouveau.nom, {label: 'Ou nouveau : nom ou société', required: false}) }}
+{{ form_row(choix.nouveau.telephone, {attr: {'data-ressemblance-target': 'telephone'}}) }}
+{{ form_row(choix.nouveau.email, {attr: {'data-ressemblance-target': 'email'}}) }}
+<div class="large">{{ form_row(choix.nouveau.adresse) }}</div>
+<div class="large">{{ form_row(choix.nouveau.notes) }}</div>

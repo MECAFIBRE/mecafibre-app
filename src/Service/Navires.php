@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Navire;
+use App\Entity\PhotoNavire;
+use App\Entity\Proprietaire;
+use App\Entity\ProprieteNavire;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/** Enregistre les navires et garde les fichiers photo en accord avec la base. */
+class Navires
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly Galerie $galerie,
+        #[Autowire('%dossier_photos_navires%')]
+        private readonly string $dossier,
+    ) {
+    }
+
+    public function creer(Navire $navire, Proprietaire $proprietaire, string $auteur): void
+    {
+        $navire->setCreePar($auteur);
+        $this->em->persist($navire);
+        $this->rattacher($navire, $proprietaire);
+    }
+
+    public function rattacher(Navire $navire, Proprietaire $proprietaire): void
+    {
+        $this->em->persist($proprietaire);
+        $navire->ajouterProprietaire($proprietaire);
+        $this->em->flush();
+    }
+
+    /** @return bool Faux si c'est le seul propriétaire : un navire en garde toujours un */
+    public function detacher(ProprieteNavire $propriete): bool
+    {
+        $navire = $propriete->getNavire();
+
+        if ($propriete->estActuelle() && \count($navire->getProprietaires()) < 2) {
+            return false;
+        }
+
+        $navire->getProprietes()->removeElement($propriete);
+        $this->em->flush();
+
+        return true;
+    }
+
+    public function supprimer(Navire $navire): void
+    {
+        $noms = $navire->getPhotos()->map(static fn (PhotoNavire $photo) => $photo->getFichier())->toArray();
+        $this->em->remove($navire);
+        $this->em->flush();
+        $this->galerie->supprimer($this->dossier, $noms);
+    }
+
+    /** @param iterable<UploadedFile> $envois Images déjà validées. */
+    public function ajouterPhotos(Navire $navire, iterable $envois): void
+    {
+        $position = \count($navire->getPhotos());
+
+        foreach ($envois as $envoi) {
+            $navire->getPhotos()->add(new PhotoNavire($navire, $this->galerie->ranger($envoi, $this->dossier), $position++));
+        }
+
+        $this->em->flush();
+    }
+
+    public function placerPhoto(PhotoNavire $photo, int $rang): void
+    {
+        $this->galerie->placer($photo->getNavire()->getPhotos(), $photo, $rang);
+        $this->em->flush();
+    }
+
+    public function supprimerPhoto(PhotoNavire $photo): void
+    {
+        $navire = $photo->getNavire();
+        $navire->getPhotos()->removeElement($photo);
+        $this->galerie->numeroter($navire->getPhotos());
+        $this->em->flush();
+        $this->galerie->supprimer($this->dossier, [$photo->getFichier()]);
+    }
+
+    public function cheminPhoto(PhotoNavire $photo): string
+    {
+        return $this->dossier.'/'.$photo->getFichier();
+    }
+}

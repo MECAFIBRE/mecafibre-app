@@ -12,6 +12,8 @@ parameters:
     dossier_photos_articles: '%kernel.project_dir%/public/photos/articles'
     # Photos envoyées par les clients : hors de public/, car elles ne sont montrées qu'à l'équipe
     dossier_photos_clients: '%kernel.project_dir%/photos-clients'
+    # Dans le même dossier privé, pour être pris par la sauvegarde de chaque nuit
+    dossier_photos_navires: '%kernel.project_dir%/photos-clients/navires'
     courriel_atelier: 'contact@mecafibre.com'
     # Repos compensateur : une heure au-delà du contrat donne droit à 1 h 15 de repos.
     # À ajuster si un accord d'entreprise ou la convention collective en décide autrement.
@@ -46,3 +48,4 @@ when@test:
         dossier_photos_pieces: '%kernel.project_dir%/var/test/photos-pieces'
         dossier_photos_articles: '%kernel.project_dir%/var/test/photos-articles'
         dossier_photos_clients: '%kernel.project_dir%/var/test/photos-clients'
+        dossier_photos_navires: '%kernel.project_dir%/var/test/photos-navires'

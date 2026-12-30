@@ -1,4 +1,4 @@
-{# Photos d'un bateau ou d'une pièce : objet, prefixe des routes, dossier public. #}
+{# Photos d'un bateau, d'une pièce ou d'un navire : objet, prefixe des routes, dossier public. Sans dossier, les photos sont privées. #}
 <section id="photos" style="margin-top: 34px">
     <h2>Photos</h2>
     <p>La première photo est celle de la liste. Enregistrez vos changements de texte avant d'ajouter des photos.</p>
@@ -6,7 +6,7 @@
         {% for photo in objet.photos %}
             {% set parametres = {id: objet.id, photo: photo.id} %}
             <figure>
-                <img src="{{ asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) }}" alt="Photo {{ loop.index }}" loading="lazy">
+                <img src="{{ dossier is defined ? asset('/photos/' ~ dossier ~ '/' ~ photo.fichier) : path(prefixe ~ '_photo', parametres) }}" alt="Photo {{ loop.index }}" loading="lazy">
                 <div class="actions">
                     {% if not loop.first %}
                         <form method="post" action="{{ path(prefixe ~ '_photo_placer', parametres) }}">{{ include('gestion/_jeton.html.twig') }}

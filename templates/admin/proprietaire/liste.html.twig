@@ -1,0 +1,32 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Propriétaires{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Propriétaires</h1>
+        <a class="bouton" href="{{ path('admin_navire_liste') }}">Retour aux navires</a>
+    </div>
+
+    <form class="recherche" method="get" action="{{ path('admin_navire_proprietaire_liste') }}" role="search" style="grid-template-columns: minmax(0, 1fr) auto">
+        <input type="search" name="q" value="{{ q }}" aria-label="Rechercher" placeholder="Nom, téléphone ou email">
+        <button class="bouton">Chercher</button>
+    </form>
+
+    <div class="lignes">
+        {% for proprietaire in proprietaires %}
+            <a class="ligne ligne-demande" href="{{ path('admin_navire_proprietaire_modifier', {id: proprietaire.id}) }}">
+                <span><strong>{{ proprietaire.nom }}</strong><br>{{ [proprietaire.telephone, proprietaire.email]|filter(v => v)|join(', ') }}</span>
+                <span class="etat">{{ proprietaire.proprietes|filter(p => p.estActuelle)|map(p => p.navire.nom)|join(', ') }}</span>
+            </a>
+        {% else %}<p class="vide">{{ q ? 'Aucun propriétaire ne correspond.' : "Aucun propriétaire. Ils se créent en ajoutant un navire." }}</p>{% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="filtres" aria-label="Pages" style="margin-top: 18px">
+            {% if page > 1 %}<a href="{{ path('admin_navire_proprietaire_liste', {q: q ?: null, page: page - 1}) }}">Précédents</a>{% endif %}
+            <span>Page {{ page }} sur {{ pages }}, {{ total }} propriétaires</span>
+            {% if page < pages %}<a href="{{ path('admin_navire_proprietaire_liste', {q: q ?: null, page: page + 1}) }}">Suivants</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

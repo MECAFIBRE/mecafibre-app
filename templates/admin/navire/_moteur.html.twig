@@ -1,0 +1,5 @@
+<div class="moteur" data-collection-target="ligne">
+    {{ form_errors(ligne) }}
+    {{ form_row(ligne.marque) }}{{ form_row(ligne.modele) }}{{ form_row(ligne.numeroSerie) }}{{ form_row(ligne.annee) }}{{ form_row(ligne.heures) }}
+    <button type="button" class="bouton petit" data-action="collection#retirer">Retirer</button>
+</div>

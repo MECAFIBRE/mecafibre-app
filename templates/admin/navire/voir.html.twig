@@ -1,0 +1,83 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ navire.nom }}{% endblock %}
+
+{% macro details(lignes) %}
+    <dl>{% for libelle, valeur in lignes %}{% if valeur is not null and valeur != '' %}<dt>{{ libelle }}</dt><dd>{{ valeur }}</dd>{% endif %}{% endfor %}</dl>
+{% endmacro %}
+
+{% block contenu %}
+    <div class="titre fiche-titre">
+        {% if navire.ponton or navire.place %}<span class="plaque grande">{{ navire.ponton }}{{ navire.place }}</span>{% endif %}
+        <div>
+            <h1>{{ navire.nom }}</h1>
+            <p>{{ [navire.immatriculation, navire.typeLibelle, navire.situationLibelle]|filter(v => v)|join(', ') }}</p>
+        </div>
+        <a class="bouton" href="{{ path('admin_navire_modifier', {id: navire.id}) }}">Modifier</a>
+    </div>
+
+    <div class="fiche">
+        <div>
+            <section>
+                <h2>Bateau</h2>
+                {{ _self.details({
+                    'Constructeur': navire.constructeur, 'Modèle': navire.modele, 'Année': navire.annee,
+                    'Longueur': navire.longueur, 'Largeur': navire.largeur, "Tirant d'eau": navire.tirantEau, 'Poids': navire.poids,
+                    'Port': navire.port, 'Ponton': navire.ponton, 'Place': navire.place,
+                    'Clés': navire.clesAtelier ? "À l'atelier" ~ (navire.crochet ? ', crochet ' ~ navire.crochet) : "Pas à l'atelier",
+                    'Origine': 'Ajout manuel par ' ~ navire.creePar ~ ', le ' ~ navire.creeLe|date('d/m/Y'),
+                }) }}
+            </section>
+            {% if navire.moteurs|length %}
+                <section>
+                    <h2>{{ navire.moteurs|length > 1 ? 'Moteurs' : 'Moteur' }}</h2>
+                    {% for moteur in navire.moteurs %}
+                        <h3>{{ [moteur.marque, moteur.modele]|filter(v => v)|join(' ') ?: 'Moteur ' ~ loop.index }}</h3>
+                        {{ _self.details({'N° de série': moteur.numeroSerie, 'Année': moteur.annee, 'Heures': moteur.heures}) }}
+                    {% endfor %}
+                </section>
+            {% endif %}
+            {% if navire.references %}
+                <section>
+                    <h2>Références utiles</h2>
+                    <dl>{% for code, libelle in constant('App\\Entity\\Navire::REFERENCES') %}{% if navire.references[code] ?? null %}<dt>{{ libelle }}</dt><dd>{{ navire.references[code] }}</dd>{% endif %}{% endfor %}</dl>
+                </section>
+            {% endif %}
+            {% if navire.notes %}<section><h2>Notes internes</h2><p class="texte">{{ navire.notes|nl2br }}</p></section>{% endif %}
+        </div>
+
+        <aside>
+            <section>
+                <h2>{{ navire.proprietaires|length > 1 ? 'Propriétaires' : 'Propriétaire' }}</h2>
+                {% for propriete in navire.proprietes|filter(p => p.estActuelle) %}
+                    {% set proprietaire = propriete.proprietaire %}
+                    <div class="proprietaire">
+                        <h3><a href="{{ path('admin_navire_proprietaire_modifier', {id: proprietaire.id}) }}">{{ proprietaire.nom }}</a></h3>
+                        {% if proprietaire.telephone %}<p><a href="tel:{{ proprietaire.telephone|replace({' ': '', '.': ''}) }}">{{ proprietaire.telephone }}</a></p>{% endif %}
+                        {% if proprietaire.email %}<p><a href="mailto:{{ proprietaire.email }}">{{ proprietaire.email }}</a></p>{% endif %}
+                        {% if navire.proprietaires|length > 1 %}
+                            <form method="post" action="{{ path('admin_navire_detacher', {id: navire.id, propriete: propriete.id}) }}" data-turbo-confirm="Retirer ce propriétaire du navire ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit danger">Retirer</button></form>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <details {{ form.vars.submitted ? 'open' : '' }}>
+                    <summary>Ajouter un propriétaire</summary>
+                    {{ form_start(form, {attr: {class: 'carte'}}) }}
+                        {{ form_errors(form) }}
+                        {{ include('admin/navire/_choix_proprietaire.html.twig', {choix: form.proprietaire}) }}
+                        {% if memes %}
+                            <div class="ressemblance">
+                                {{ include('admin/navire/_ressemblants.html.twig', {ressemblants: []}) }}
+                                <label class="case">{{ form_widget(form.forcer) }} J'ai vérifié, c'est bien une autre personne</label>
+                            </div>
+                        {% else %}{% do form.forcer.setRendered %}{% endif %}
+                        <button class="bouton principal">Ajouter</button>
+                    {{ form_end(form) }}
+                </details>
+            </section>
+        </aside>
+    </div>
+
+    {{ include('admin/_photos.html.twig', {objet: navire, prefixe: 'admin_navire'}) }}
+    <form method="post" action="{{ path('admin_navire_supprimer', {id: navire.id}) }}" data-turbo-confirm="Supprimer définitivement ce navire et ses photos ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le navire</button></form>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Navires{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Navires</h1>
+        <div class="actions">
+            <a class="bouton" href="{{ path('admin_navire_proprietaire_liste') }}">Propriétaires</a>
+            <a class="bouton principal" href="{{ path('admin_navire_nouveau') }}">Ajouter un navire</a>
+        </div>
+    </div>
+
+    <form class="recherche" method="get" action="{{ path('admin_navire_liste') }}" role="search">
+        <input type="search" name="q" value="{{ q }}" aria-label="Rechercher" placeholder="Nom, propriétaire, immatriculation ou téléphone">
+        <select name="situation" aria-label="Situation">
+            <option value="">Toutes situations</option>
+            {% for code, libelle in constant('App\\Entity\\Navire::SITUATIONS') %}<option value="{{ code }}" {% if code == situation %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+        </select>
+        <button class="bouton">Chercher</button>
+    </form>
+
+    <div class="lignes">
+        {% for navire in navires %}
+            <article class="ligne-bateau">
+                {% if navire.photoPrincipale %}<img class="vignette" src="{{ path('admin_navire_photo', {id: navire.id, photo: navire.photoPrincipale.id}) }}" alt="" loading="lazy">{% else %}<span class="vignette"></span>{% endif %}
+                <div>
+                    <h2><a href="{{ path('admin_navire_voir', {id: navire.id}) }}">{{ navire.nom }}</a></h2>
+                    {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}{% if navire.immatriculation %} <small>{{ navire.immatriculation }}</small>{% endif %}<br>
+                    <small>{{ [[navire.constructeur, navire.modele]|filter(v => v)|join(' '), navire.port, [navire.ponton, navire.place]|filter(v => v)|join(' '), navire.situationLibelle]|filter(v => v)|join(', ') }}</small>
+                </div>
+                <div class="actions"><a class="bouton petit" href="{{ path('admin_navire_modifier', {id: navire.id}) }}">Modifier</a></div>
+            </article>
+        {% else %}
+            <p class="vide">{{ q or situation ? 'Aucun navire ne correspond.' : 'Aucun navire pour le moment.' }}</p>
+        {% endfor %}
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="filtres" aria-label="Pages" style="margin-top: 18px">
+            {% if page > 1 %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, page: page - 1}) }}">Précédents</a>{% endif %}
+            <span>Page {{ page }} sur {{ pages }}, {{ total }} navires</span>
+            {% if page < pages %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, page: page + 1}) }}">Suivants</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

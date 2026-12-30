@@ -1,0 +1,53 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ titre|default('Ajouter un navire') }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><h1>{{ titre|default('Ajouter un navire') }}</h1></div>
+
+    {{ form_start(form, {attr: {class: 'carte formulaire', 'data-controller': 'ressemblance', 'data-ressemblance-url-value': path('admin_navire_ressemblants', navire.id ? {sauf: navire.id} : {}), 'data-action': 'change->ressemblance#charger'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            <legend>Identité</legend>
+            {{ form_row(form.nom, {attr: {'data-ressemblance-target': 'nom'}}) }}
+            {{ form_row(form.immatriculation, {attr: {'data-ressemblance-target': 'immatriculation'}}) }}
+            {{ form_row(form.type) }}{{ form_row(form.constructeur) }}{{ form_row(form.modele) }}{{ form_row(form.annee) }}
+            {{ form_row(form.longueur) }}{{ form_row(form.largeur) }}{{ form_row(form.tirantEau) }}{{ form_row(form.poids) }}
+        </fieldset>
+        {% if form.proprietaire is defined %}
+            <fieldset>
+                <legend>Propriétaire</legend>
+                {{ include('admin/navire/_choix_proprietaire.html.twig', {choix: form.proprietaire}) }}
+            </fieldset>
+        {% endif %}
+        <div class="ressemblance" data-ressemblance-target="bloc" {{ ressemblants or memes ? '' : 'hidden' }}>
+            <div data-ressemblance-target="resultat" role="status">{{ include('admin/navire/_ressemblants.html.twig') }}</div>
+            <label class="case">{{ form_widget(form.forcer) }} J'ai vérifié, c'est bien une autre fiche</label>
+        </div>
+        <fieldset>
+            <legend>Emplacement</legend>
+            {{ form_row(form.port) }}{{ form_row(form.ponton) }}{{ form_row(form.place) }}{{ form_row(form.situation) }}
+        </fieldset>
+        <div data-controller="collection" data-collection-index-value="{{ form.moteurs|length ? form.moteurs|keys|last + 1 : 0 }}">
+            <h2>Moteurs</h2>
+            <div data-collection-target="lignes">{% for ligne in form.moteurs %}{{ include('admin/navire/_moteur.html.twig') }}{% endfor %}</div>
+            <template data-collection-target="modele">{{ include('admin/navire/_moteur.html.twig', {ligne: form.moteurs.vars.prototype}) }}</template>
+            <p><button type="button" class="bouton petit" data-action="collection#ajouter">Ajouter un moteur</button></p>
+            {% do form.moteurs.setRendered %}
+        </div>
+        <fieldset>
+            <legend>Références utiles</legend>
+            {% for code in constant('App\\Entity\\Navire::REFERENCES')|keys %}{{ form_row(form[code]) }}{% endfor %}
+        </fieldset>
+        <fieldset>
+            <legend>Clés et notes</legend>
+            <label class="case">{{ form_widget(form.clesAtelier) }} Clés à l'atelier</label>
+            {{ form_row(form.crochet) }}
+            <div class="large">{{ form_row(form.notes) }}</div>
+        </fieldset>
+        <div class="actions">
+            <button class="bouton principal">Enregistrer</button>
+            <a class="bouton" href="{{ navire.id ? path('admin_navire_voir', {id: navire.id}) : path('admin_navire_liste') }}">Annuler</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

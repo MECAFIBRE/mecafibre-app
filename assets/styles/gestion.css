@@ -265,3 +265,13 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .totaux .secondaire { font-size: 20px; color: var(--gris); }
 .filtres-annee { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .tableau-heures tfoot td { padding: 12px 10px; font-weight: 700; border-top: 2px solid var(--trait); }
+
+/* Navires */
+.moteur { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 14px; align-items: end; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--trait); }
+.ressemblance { padding: 16px 18px; background: #f6e3b4; border-radius: 2px; }
+.ressemblance[hidden] { display: none; }
+.ressemblance ul { margin: 6px 0 10px; padding-left: 20px; list-style: disc; color: inherit; font-weight: 400; }
+.proprietaire { margin-bottom: 20px; }
+.proprietaire form { margin-top: 8px; }
+.fiche details > summary { cursor: pointer; font-weight: 500; }
+.fiche details > .carte { display: grid; gap: 16px; margin-top: 14px; }
