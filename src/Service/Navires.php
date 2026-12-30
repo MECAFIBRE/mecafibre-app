@@ -38,6 +38,18 @@ class Navires
         $this->em->flush();
     }
 
+    /** @param iterable<ProprieteNavire> $partants Ils restent visibles comme anciens propriétaires */
+    public function changerProprietaire(Navire $navire, iterable $partants, Proprietaire $nouveau, \DateTimeImmutable $le): void
+    {
+        foreach ($partants as $propriete) {
+            $propriete->terminer($le);
+        }
+
+        $this->em->persist($nouveau);
+        $navire->ajouterProprietaire($nouveau, $le);
+        $this->em->flush();
+    }
+
     /** @return bool Faux si c'est le seul propriétaire : un navire en garde toujours un */
     public function detacher(ProprieteNavire $propriete): bool
     {

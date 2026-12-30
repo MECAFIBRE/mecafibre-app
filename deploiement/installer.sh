@@ -209,6 +209,8 @@ umask 077
 sqlite3 $BASE/mecafibre.db ".backup '$SAUVEGARDES/base-\$(date +%F).db'"
 tar -czf $SAUVEGARDES/photos.tar.gz -C $APP public/photos photos-clients
 find $SAUVEGARDES -name 'base-*.db' -mtime +14 -delete
+# Coordonnées des anciens propriétaires, après le délai réglé dans l'admin
+cd $APP && sudo -u $COMPTE php$V bin/console app:proprietaires:effacer-anciens --quiet
 EOF
 chmod 755 /etc/cron.daily/mecafibre
 

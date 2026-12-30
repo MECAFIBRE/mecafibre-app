@@ -89,6 +89,7 @@
                         {% endif %}
                     </div>
                 {% endfor %}
+                <p style="margin-bottom: 14px"><a class="bouton petit" href="{{ path('admin_navire_changer_proprietaire', {id: navire.id}) }}">Changer de propriétaire</a></p>
                 <details {{ form.vars.submitted ? 'open' : '' }}>
                     <summary>Ajouter un propriétaire</summary>
                     {{ form_start(form, {attr: {class: 'carte'}}) }}
@@ -104,9 +105,19 @@
                     {{ form_end(form) }}
                 </details>
             </section>
+            {% set anciennes = navire.proprietes|filter(p => not p.estActuelle) %}
+            {% if anciennes %}
+                <section>
+                    <h2>Anciens propriétaires</h2>
+                    {% for propriete in anciennes %}
+                        <p><a href="{{ path('admin_navire_proprietaire_modifier', {id: propriete.proprietaire.id}) }}">{{ propriete.proprietaire.nom }}</a><br><small>{{ propriete.depuis ? 'Du ' ~ propriete.depuis|date('d/m/Y') ~ ' au ' : "Jusqu'au " }}{{ propriete.jusqua|date('d/m/Y') }}</small></p>
+                    {% endfor %}
+                </section>
+            {% endif %}
         </aside>
     </div>
 
     {{ include('admin/_photos.html.twig', {objet: navire, prefixe: 'admin_navire'}) }}
+    <p style="margin-top: 28px"><a class="bouton" href="{{ path('admin_navire_fusionner', {id: navire.id}) }}">Fusionner avec une autre fiche</a></p>
     <form method="post" action="{{ path('admin_navire_supprimer', {id: navire.id}) }}" data-turbo-confirm="Supprimer définitivement ce navire, ses interventions et ses photos ? Ses tickets sont conservés." style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer le navire</button></form>
 {% endblock %}

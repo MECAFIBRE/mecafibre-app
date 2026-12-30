@@ -19,7 +19,7 @@
                 <p class="texte">{{ ticket.description|nl2br }}</p>
                 <dl>
                     <dt>Client</dt><dd>{{ ticket.client }}</dd>
-                    <dt>Téléphone</dt><dd><a href="tel:{{ ticket.telephone|replace({' ': '', '.': ''}) }}">{{ ticket.telephone }}</a></dd>
+                    {% if ticket.telephone %}<dt>Téléphone</dt><dd><a href="tel:{{ ticket.telephone|replace({' ': '', '.': ''}) }}">{{ ticket.telephone }}</a></dd>{% endif %}
                     {% if ticket.email %}<dt>Email</dt><dd><a href="mailto:{{ ticket.email }}">{{ ticket.email }}</a></dd>{% endif %}
                     {% if ticket.immatriculation %}<dt>Immatriculation</dt><dd>{{ ticket.immatriculation }}</dd>{% endif %}
                     {% if ticket.bateauModele %}<dt>Bateau</dt><dd>{{ ticket.bateauModele }}</dd>{% endif %}

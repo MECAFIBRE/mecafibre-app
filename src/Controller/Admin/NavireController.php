@@ -7,18 +7,21 @@ use App\Entity\PhotoNavire;
 use App\Entity\ProprieteNavire;
 use App\Entity\Ticket;
 use App\Entity\Utilisateur;
+use App\Form\ChangementProprietaireType;
 use App\Form\ChoixProprietaireType;
 use App\Form\NavireType;
 use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
 use App\Repository\TicketRepository;
+use App\Service\Fusions;
 use App\Service\Galerie;
 use App\Service\Historique;
 use App\Service\Navires;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -201,6 +204,72 @@ class NavireController extends AbstractController
         }
 
         return $this->versNavire($navire);
+    }
+
+    /** Vente du navire : l'ancien propriétaire garde ses dates, l'historique technique reste au navire. */
+    #[Route('/{id}/changer-proprietaire', name: 'changer_proprietaire', methods: ['GET', 'POST'])]
+    public function changerProprietaire(Navire $navire, Request $request, ClockInterface $clock): Response
+    {
+        $form = $this->createForm(ChangementProprietaireType::class, ['le' => $clock->now()->setTime(0, 0)], ['navire' => $navire])->handleRequest($request);
+        $memes = [];
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            ['le' => $le, 'partants' => $partants, 'proprietaire' => $choix] = $form->getData();
+            $nouveau = ChoixProprietaireType::retenu($choix);
+            $memes = isset($choix['nouveau']) ? $this->proprietaires->memesCoordonnees($nouveau->getTelephone(), $nouveau->getEmail()) : [];
+
+            if (\in_array($nouveau, $navire->getProprietaires(), true)) {
+                $form->addError(new FormError(\sprintf('%s possède déjà ce navire.', $nouveau->getNom())));
+            } elseif (array_any($partants, static fn (ProprieteNavire $p) => null !== $p->getDepuis() && $p->getDepuis() > $le)) {
+                $form->addError(new FormError("Cette date est avant l'arrivée du propriétaire actuel."));
+            } elseif ([] !== $memes && !$form->get('forcer')->getData()) {
+                $form->addError(new FormError('Ce téléphone ou cet email est déjà enregistré. Choisissez la personne dans la liste.'));
+            } else {
+                $this->gestion->changerProprietaire($navire, $partants, $nouveau, $le);
+                $this->addFlash('succes', \sprintf('%s est le nouveau propriétaire. Tout l\'historique du navire est conservé.', $nouveau->getNom()));
+
+                return $this->versNavire($navire);
+            }
+        }
+
+        return $this->render('admin/navire/changer_proprietaire.html.twig', ['navire' => $navire, 'form' => $form, 'memes' => $memes]);
+    }
+
+    /** Aperçu, puis fusion : {id} est la fiche gardée, « avec » celle qui disparaît. */
+    #[Route('/{id}/fusionner', name: 'fusionner', methods: ['GET', 'POST'])]
+    public function fusionner(Navire $navire, Request $request, Fusions $fusions, #[MapQueryParameter] ?int $avec = null): Response
+    {
+        $autre = null === $avec ? null : $this->navires->find($avec);
+
+        if ($autre === $navire) {
+            $autre = null;
+        }
+
+        if (null === $autre) {
+            return $this->render('admin/navire/fusionner.html.twig', [
+                'navire' => $navire, 'autre' => null,
+                'ressemblants' => $this->navires->ressemblants((string) $navire->getNom(), (string) $navire->getImmatriculation(), $navire->getId()),
+            ]);
+        }
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('submit', $request->getPayload()->getString('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $id = $navire->getId();
+            $choix = $request->getPayload()->all('choix');
+            $fusions->fusionner($navire, $autre, array_map(strval(...), array_keys($choix, 'autre', true)));
+            $this->addFlash('succes', 'Les deux fiches sont réunies.');
+
+            return $this->redirectToRoute('admin_navire_voir', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('admin/navire/fusionner.html.twig', [
+            'navire' => $navire, 'autre' => $autre, 'ressemblants' => [],
+            'differences' => $fusions->differences($navire, $autre),
+            'contenus' => [$fusions->contenu($navire), $fusions->contenu($autre)],
+        ]);
     }
 
     #[Route('/{id}/photos', name: 'photos', methods: ['POST'])]

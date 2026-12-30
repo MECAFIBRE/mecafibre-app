@@ -50,6 +50,10 @@ class Proprietaire
     #[ORM\Column(options: ['default' => false])]
     private bool $aVerifier = false;
 
+    /** Date d'effacement des coordonnées, voir App\Service\AnciensProprietaires. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $effaceLe = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
 
@@ -143,6 +147,24 @@ class Proprietaire
     public function setAVerifier(bool $aVerifier): static
     {
         $this->aVerifier = $aVerifier;
+
+        return $this;
+    }
+
+    public function getEffaceLe(): ?\DateTimeImmutable
+    {
+        return $this->effaceLe;
+    }
+
+    public function aDesCoordonnees(): bool
+    {
+        return null !== ($this->telephone ?? $this->email ?? $this->adresse ?? $this->notes);
+    }
+
+    public function effacerCoordonnees(\DateTimeImmutable $le): static
+    {
+        $this->setTelephone(null)->setEmail(null)->setAdresse(null)->setNotes(null);
+        $this->effaceLe = $le;
 
         return $this;
     }

@@ -5,6 +5,11 @@
 {% block contenu %}
     <div class="titre"><h1>{{ titre }}</h1></div>
 
+    {% if echeance %}
+        <p class="message">Ancien propriétaire. Ses coordonnées seront effacées après le {{ echeance|date('d/m/Y') }}.</p>
+    {% elseif proprietaire.effaceLe and not proprietaire.aDesCoordonnees %}
+        <p class="message">Ancien propriétaire. Ses coordonnées ont été effacées le {{ proprietaire.effaceLe|date('d/m/Y') }}.</p>
+    {% endif %}
     {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
         {{ form_errors(form) }}
         <fieldset>
@@ -23,7 +28,7 @@
         <h2>Ses navires</h2>
         <div class="lignes">
             {% for propriete in proprietaire.proprietes %}
-                <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: propriete.navire.id}) }}"><span><strong>{{ propriete.navire.nom }}</strong></span><span class="etat">{{ propriete.estActuelle ? propriete.navire.immatriculation : 'Ancien propriétaire' }}</span></a>
+                <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: propriete.navire.id}) }}"><span><strong>{{ propriete.navire.nom }}</strong></span><span class="etat">{{ propriete.estActuelle ? propriete.navire.immatriculation : "Jusqu'au " ~ propriete.jusqua|date('d/m/Y') }}</span></a>
             {% else %}<p class="vide">Aucun navire.</p>{% endfor %}
         </div>
     </section>

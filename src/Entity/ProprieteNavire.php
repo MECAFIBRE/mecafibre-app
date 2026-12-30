@@ -29,10 +29,11 @@ class ProprieteNavire
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $jusqua = null;
 
-    public function __construct(Navire $navire, Proprietaire $proprietaire)
+    public function __construct(Navire $navire, Proprietaire $proprietaire, ?\DateTimeImmutable $depuis = null)
     {
         $this->navire = $navire;
         $this->proprietaire = $proprietaire;
+        $this->depuis = $depuis;
     }
 
     public function getId(): ?int
@@ -58,6 +59,13 @@ class ProprieteNavire
     public function getJusqua(): ?\DateTimeImmutable
     {
         return $this->jusqua;
+    }
+
+    public function terminer(\DateTimeImmutable $jusqua): static
+    {
+        $this->jusqua = $jusqua;
+
+        return $this;
     }
 
     public function estActuelle(): bool

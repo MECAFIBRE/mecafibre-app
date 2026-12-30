@@ -1,0 +1,32 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Changer de propriétaire{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><div><h1>Changer de propriétaire</h1><p><a href="{{ path('admin_navire_voir', {id: navire.id}) }}">{{ navire.nom }}</a></p></div></div>
+
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>{{ form_row(form.le) }}</fieldset>
+        <fieldset class="choix-intervenant">
+            <legend>Qui ne possède plus ce navire ?</legend>
+            {{ form_errors(form.partants) }}
+            {% for choix in form.partants %}<label>{{ form_widget(choix) }} {{ choix.vars.label }}</label>{% endfor %}
+        </fieldset>
+        <fieldset>
+            <legend>Nouveau propriétaire</legend>
+            {{ include('admin/navire/_choix_proprietaire.html.twig', {choix: form.proprietaire}) }}
+        </fieldset>
+        {% if memes %}
+            <div class="ressemblance">
+                {{ include('admin/navire/_ressemblants.html.twig', {ressemblants: []}) }}
+                <label class="case">{{ form_widget(form.forcer) }} J'ai vérifié, c'est bien une autre personne</label>
+            </div>
+        {% else %}{% do form.forcer.setRendered %}{% endif %}
+        <p>L'historique, les photos et les tickets restent sur la fiche du navire. L'ancien propriétaire y figure avec ses dates.</p>
+        <div class="actions">
+            <button class="bouton principal">Enregistrer</button>
+            <a class="bouton" href="{{ path('admin_navire_voir', {id: navire.id}) }}">Annuler</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

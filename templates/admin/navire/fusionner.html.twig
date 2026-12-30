@@ -1,0 +1,58 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Fusionner deux fiches{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><div><h1>Fusionner deux fiches</h1><p>Fiche gardée : <a href="{{ path('admin_navire_voir', {id: navire.id}) }}">{{ navire.nom }}</a>{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}</p></div></div>
+
+    {% if not autre %}
+        {% if ressemblants %}
+            <section>
+                <h2>Fiches ressemblantes</h2>
+                {% for candidat in ressemblants %}
+                    <div class="candidat note"><span>{{ candidat.nom }}{% if candidat.immatriculation %}, {{ candidat.immatriculation }}{% endif %}, {{ candidat.proprietaires|map(p => p.nom)|join(' et ') }}</span><a class="bouton petit" href="{{ path('admin_navire_fusionner', {id: navire.id, avec: candidat.id}) }}">Comparer</a></div>
+                {% endfor %}
+            </section>
+        {% endif %}
+        <form method="get" action="{{ path('admin_navire_fusionner', {id: navire.id}) }}" class="carte en-ligne" style="max-width: 760px">
+            <select name="avec" aria-label="Autre fiche du même navire" required>
+                <option value="">Choisir l'autre fiche du même navire</option>
+                {% for choix in tous_les_navires() %}{% if choix != navire %}<option value="{{ choix.id }}">{{ choix.nom }}{% if choix.immatriculation %}, {{ choix.immatriculation }}{% endif %}, {{ choix.proprietaires|map(p => p.nom)|join(' et ') }}</option>{% endif %}{% endfor %}
+            </select>
+            <button class="bouton">Voir l'aperçu</button>
+        </form>
+    {% else %}
+        <p style="margin-bottom: 18px">Rien n'est encore changé. <a href="{{ path('admin_navire_fusionner', {id: autre.id, avec: navire.id}) }}">Garder plutôt l'autre fiche</a></p>
+        <form method="post" action="{{ path('admin_navire_fusionner', {id: navire.id, avec: autre.id}) }}" data-turbo-confirm="Réunir ces deux fiches ? La fiche « {{ autre.nom }} » disparaît, son contenu passe sur l'autre.">
+            <div class="defile">
+                <table class="tableau-heures comparaison">
+                    <thead><tr><th></th><th>Fiche gardée</th><th>Fiche qui disparaît</th></tr></thead>
+                    <tbody>
+                    {% for champ in differences %}
+                        <tr>
+                            <td>{{ champ.libelle }}</td>
+                            {% if champ.garde and champ.autre %}
+                                <td><label class="case"><input type="radio" name="choix[{{ champ.code }}]" value="garde" checked> {{ champ.garde }}</label></td>
+                                <td><label class="case"><input type="radio" name="choix[{{ champ.code }}]" value="autre"> {{ champ.autre }}</label></td>
+                            {% else %}
+                                <td>{{ champ.garde ?: 'Vide' }}</td><td>{{ champ.autre ? champ.autre ~ ', repris' : 'Vide' }}</td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    <tr><td>Propriétaires actuels</td>{% for n in [navire, autre] %}<td>{{ n.proprietaires|map(p => p.nom ~ (p.telephone ? ' (' ~ p.telephone ~ ')'))|join(', ') }}</td>{% endfor %}</tr>
+                    {% for code, libelle in {tickets: 'Tickets', interventions: 'Interventions', photos: 'Photos', moteurs: 'Moteurs'} %}
+                        <tr><td>{{ libelle }}</td><td>{{ contenus[0][code] }}</td><td>{{ contenus[1][code] }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <ul class="etapes">
+                <li>Les tickets, interventions, photos, moteurs et notes des deux fiches sont tous gardés.</li>
+                <li>Les propriétaires des deux fiches sont gardés. Vous pourrez ensuite retirer celui qui est en trop.</li>
+                <li>Les valeurs non choisies sont recopiées dans les notes internes.</li>
+            </ul>
+            {{ include('gestion/_jeton.html.twig') }}
+            <div class="actions"><button class="bouton principal">Fusionner les deux fiches</button><a class="bouton" href="{{ path('admin_navire_voir', {id: navire.id}) }}">Annuler</a></div>
+        </form>
+    {% endif %}
+{% endblock %}

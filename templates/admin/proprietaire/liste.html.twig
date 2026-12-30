@@ -29,4 +29,12 @@
             {% if page < pages %}<a href="{{ path('admin_navire_proprietaire_liste', {q: q ?: null, page: page + 1}) }}">Suivants</a>{% endif %}
         </nav>
     {% endif %}
+
+    <form method="post" action="{{ path('admin_navire_proprietaire_conservation') }}" class="carte" style="max-width: 620px; margin-top: 34px">
+        <h2>Anciens propriétaires</h2>
+        <p>Quand une personne ne possède plus aucun navire, son téléphone, son email, son adresse et ses notes sont effacés après ce délai. Son téléphone et son email le sont aussi dans ses anciens tickets. L'historique du navire est conservé.</p>
+        <label>Délai en années <input type="number" name="annees" min="1" max="{{ constant('App\\Service\\AnciensProprietaires::ANNEES_MAX') }}" value="{{ annees }}" required></label>
+        {{ include('gestion/_jeton.html.twig') }}
+        <p style="margin-top: 14px"><button class="bouton">Enregistrer</button></p>
+    </form>
 {% endblock %}

@@ -476,10 +476,10 @@ class Navire
         return array_values($actuelles->map(static fn (ProprieteNavire $propriete) => $propriete->getProprietaire())->toArray());
     }
 
-    public function ajouterProprietaire(Proprietaire $proprietaire): static
+    public function ajouterProprietaire(Proprietaire $proprietaire, ?\DateTimeImmutable $depuis = null): static
     {
         if (!\in_array($proprietaire, $this->getProprietaires(), true)) {
-            $this->proprietes->add(new ProprieteNavire($this, $proprietaire));
+            $this->proprietes->add(new ProprieteNavire($this, $proprietaire, $depuis));
         }
 
         return $this;
