@@ -261,3 +261,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .declaration .refus { display: grid; gap: 4px; font-size: 14px; color: var(--gris); }
 .declaration .refus input { padding: 7px 9px; font: inherit; border: 1px solid var(--trait); border-radius: 6px; }
 .decisions { display: flex; gap: 8px; }
+.totaux { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: baseline; }
+.totaux .secondaire { font-size: 20px; color: var(--gris); }
+.filtres-annee { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.tableau-heures tfoot td { padding: 12px 10px; font-weight: 700; border-top: 2px solid var(--trait); }

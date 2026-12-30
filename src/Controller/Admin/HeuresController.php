@@ -66,6 +66,8 @@ class HeuresController extends AbstractController
                 'alertes' => $this->alertes->pourLaSemaine($salarie, $lundi),
                 'validation' => $this->validations->pour($salarie, $lundi),
                 'repos_acquis' => $this->validations->minutesReposAcquises($salarie),
+                'mois' => $this->pointages->minutesTravaillees($salarie, $debutMois = $lundi->modify('first day of this month')->setTime(0, 0), $debutMois->modify('+1 month')),
+                'annee' => $this->pointages->minutesTravaillees($salarie, $debutAnnee = $lundi->setDate((int) $lundi->format('Y'), 1, 1)->setTime(0, 0), $debutAnnee->modify('+1 year')),
             ];
         }
 
@@ -76,6 +78,7 @@ class HeuresController extends AbstractController
             'suivante' => $lundi->modify('+7 days'),
             'validable' => $this->validations->validable($lundi),
             'chantiers' => $chantiers->enAttente(),
+            'mois_affiche' => $lundi->modify('first day of this month'),
         ]);
     }
 

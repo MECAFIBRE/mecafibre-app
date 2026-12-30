@@ -2,8 +2,6 @@
 
 {% block title %}Heures de l'équipe{% endblock %}
 
-{% macro duree(minutes) %}{{ (minutes // 60) }} h {{ '%02d'|format(minutes % 60) }}{% endmacro %}
-
 {% block contenu %}
     <div class="titre">
         <h1>Heures de la semaine du {{ lundi|date('d/m/Y') }}</h1>
@@ -25,7 +23,7 @@
                         <strong>{{ declaration.intervenant.prenom }}</strong> — {{ declaration.jour|jour }}<br>
                         {{ declaration.debut|date('H:i') }} à {{ declaration.fin|date('H:i') }}{% if declaration.minutesPause %},
                         {{ declaration.minutesPause }} min de pause{% endif %}, soit
-                        <strong>{{ _self.duree(declaration.minutesTravaillees) }}</strong><br>
+                        <strong>{{ declaration.minutesTravaillees|heures }}</strong><br>
                         <span class="discret">{{ declaration.chantier }}</span>
                     </div>
                     <form method="post" action="{{ path('admin_heures_chantier_decider', {declaration: declaration.id}) }}" data-turbo="false">
@@ -45,11 +43,15 @@
         <section class="carte salarie-semaine">
             <div class="titre">
                 <h2>{{ ligne.intervenant.prenom }}</h2>
-                <p class="total {{ ligne.semaine.ecart > 0 ? 'au-dela' }}">
-                    {{ _self.duree(ligne.semaine.travaillees) }}
-                    <small>contrat {{ _self.duree(ligne.semaine.contrat) }}{% if ligne.semaine.ecart != 0 %},
-                        {{ ligne.semaine.ecart > 0 ? '+' }}{{ _self.duree(ligne.semaine.ecart|abs) }}{% endif %}</small>
-                </p>
+                <div class="totaux">
+                    <p class="total {{ ligne.semaine.ecart > 0 ? 'au-dela' }}">
+                        {{ ligne.semaine.travaillees|heures }}
+                        <small>cette semaine, contrat {{ ligne.semaine.contrat|heures }}{% if ligne.semaine.ecart != 0 %},
+                            {{ ligne.semaine.ecart > 0 ? '+' }}{{ ligne.semaine.ecart|abs|heures }}{% endif %}</small>
+                    </p>
+                    <p class="total secondaire">{{ ligne.mois|heures }}<small>en {{ mois_affiche|mois }}</small></p>
+                    <p class="total secondaire">{{ ligne.annee|heures }}<small>depuis janvier {{ lundi|date('Y') }}</small></p>
+                </div>
             </div>
 
             {% for alerte in ligne.alertes %}
@@ -59,8 +61,8 @@
             <div class="validation">
                 {% if ligne.validation and ligne.validation.valideeParLAdmin %}
                     <p class="etat-valide">Semaine validée le {{ ligne.validation.adminLe|date('d/m/Y') }} par {{ ligne.validation.adminPar }},
-                        {{ _self.duree(ligne.validation.minutesTravaillees) }} retenues{% if ligne.validation.minutesRepos %},
-                        {{ _self.duree(ligne.validation.minutesRepos) }} de repos compensateur créditées{% endif %}.</p>
+                        {{ ligne.validation.minutesTravaillees|heures }} retenues{% if ligne.validation.minutesRepos %},
+                        {{ ligne.validation.minutesRepos|heures }} de repos compensateur créditées{% endif %}.</p>
                 {% elseif not validable %}
                     <p class="discret">Semaine en cours : elle se validera une fois terminée.</p>
                 {% else %}
@@ -76,7 +78,7 @@
                         <button class="bouton principal">Valider la semaine</button>
                     </form>
                 {% endif %}
-                <p class="discret">Repos compensateur acquis : <strong>{{ _self.duree(ligne.repos_acquis) }}</strong></p>
+                <p class="discret">Repos compensateur acquis : <strong>{{ ligne.repos_acquis|heures }}</strong></p>
             </div>
 
             <table class="tableau-heures">
@@ -90,8 +92,8 @@
                             <td>{{ journee.jour|jour|capitalize }}</td>
                             <td>{{ journee.arrivee ? journee.arrivee|date('H:i') : '—' }}</td>
                             <td>{{ journee.depart ? journee.depart|date('H:i') : 'en cours' }}</td>
-                            <td>{{ journee.pause ? _self.duree(journee.pause) : '—' }}</td>
-                            <td><strong>{{ _self.duree(journee.minutes) }}</strong></td>
+                            <td>{{ journee.pause ? journee.pause|heures : '—' }}</td>
+                            <td><strong>{{ journee.minutes|heures }}</strong></td>
                             <td>
                                 <ul class="pointages">
                                     {% for pointage in journee.pointages %}

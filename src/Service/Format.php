@@ -36,6 +36,17 @@ class Format
         };
     }
 
+    /** Compteur d'heures travaillées : toujours en heures, jamais converti en journées. */
+    public function heures(?int $minutes): string
+    {
+        return \sprintf('%d h %02d', intdiv((int) $minutes, 60), (int) $minutes % 60);
+    }
+
+    public function mois(\DateTimeInterface $date): string
+    {
+        return \sprintf('%s %d', self::MOIS[$date->format('n')], $date->format('Y'));
+    }
+
     public function jour(\DateTimeInterface $date): string
     {
         return \sprintf('%s %d %s', self::JOURS[$date->format('N')], $date->format('j'), self::MOIS[$date->format('n')]);

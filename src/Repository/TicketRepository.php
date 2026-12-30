@@ -60,6 +60,48 @@ class TicketRepository extends ServiceEntityRepository
     }
 
     /** @return array<string, int> Nombre de tickets par statut, plus « ouverts ». */
+    /**
+     * Temps passé par bateau, d'après la durée réelle saisie à la fin de chaque intervention.
+     *
+     * @return list<array{bateau: string, minutes: int, interventions: int, derniere: ?string}>
+     */
+    public function heuresParBateau(?int $annee = null): array
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->select('t.bateauNom AS bateau, SUM(t.dureeReelle) AS minutes, COUNT(t.id) AS interventions, MAX(t.termineLe) AS derniere')
+            ->andWhere('t.dureeReelle IS NOT NULL')
+            ->groupBy('t.bateauNom')
+            ->orderBy('minutes', 'DESC');
+
+        if (null !== $annee) {
+            $qb->andWhere('t.termineLe >= :debut AND t.termineLe < :fin')
+                ->setParameter('debut', new \DateTimeImmutable("$annee-01-01"))
+                ->setParameter('fin', new \DateTimeImmutable(($annee + 1).'-01-01'));
+        }
+
+        return array_map(static fn (array $l) => [
+            'bateau' => (string) $l['bateau'],
+            'minutes' => (int) $l['minutes'],
+            'interventions' => (int) $l['interventions'],
+            'derniere' => $l['derniere'],
+        ], $qb->getQuery()->getArrayResult());
+    }
+
+    /** @return list<int> Années où des interventions ont été terminées, de la plus récente à la plus ancienne */
+    public function anneesTerminees(): array
+    {
+        $lignes = $this->createQueryBuilder('t')
+            ->select('t.termineLe')
+            ->andWhere('t.termineLe IS NOT NULL')
+            ->getQuery()
+            ->getArrayResult();
+
+        $annees = array_unique(array_map(static fn (array $l) => (int) $l['termineLe']->format('Y'), $lignes));
+        rsort($annees);
+
+        return array_values($annees);
+    }
+
     public function compterParStatut(): array
     {
         $lignes = $this->createQueryBuilder('t')->select('t.statut, COUNT(t.id) AS nombre')->groupBy('t.statut')->getQuery()->getArrayResult();

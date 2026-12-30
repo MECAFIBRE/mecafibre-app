@@ -1,0 +1,68 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Heures par bateau{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Heures par bateau</h1>
+        <div class="semaines">
+            <a class="bouton" href="{{ path('admin_heures_semaine') }}">Heures de l'équipe</a>
+        </div>
+    </div>
+
+    <nav class="filtres-annee">
+        <a class="bouton {{ annee is null ? 'principal' }}" href="{{ path('admin_heures_bateaux') }}">Depuis le début</a>
+        {% for an in annees %}
+            <a class="bouton {{ annee == an ? 'principal' }}" href="{{ path('admin_heures_bateaux', {annee: an}) }}">{{ an }}</a>
+        {% endfor %}
+    </nav>
+
+    <p class="discret">Temps compté d'après la durée saisie à la fin de chaque intervention, sur l'écran atelier.
+        Un bateau n'apparaît que lorsqu'une intervention le concernant est terminée.</p>
+
+    {% if lignes %}
+        <table class="tableau-heures carte">
+            <thead>
+            <tr><th>Bateau</th><th>Interventions</th><th>Dernière</th><th>Temps passé</th></tr>
+            </thead>
+            <tbody>
+            {% for ligne in lignes %}
+                <tr>
+                    <td><strong>{{ ligne.bateau }}</strong></td>
+                    <td>{{ ligne.interventions }}</td>
+                    <td>{{ ligne.derniere ? ligne.derniere|date('d/m/Y') : '—' }}</td>
+                    <td><strong>{{ ligne.minutes|heures }}</strong></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot>
+            <tr><td colspan="3">Total</td><td><strong>{{ total|heures }}</strong></td></tr>
+            </tfoot>
+        </table>
+    {% else %}
+        <p class="vide">Aucune intervention terminée pour l'instant.</p>
+    {% endif %}
+
+    {% if chantiers %}
+        <section class="carte">
+            <h2>Heures de chantier déclarées</h2>
+            <p class="discret">Déclarées sur la tablette, hors tickets : le lieu est saisi librement, donc elles ne
+                sont pas regroupées par bateau.</p>
+            <table class="tableau-heures">
+                <thead>
+                <tr><th>Jour</th><th>Salarié</th><th>Chantier</th><th>Temps</th></tr>
+                </thead>
+                <tbody>
+                {% for declaration in chantiers %}
+                    <tr>
+                        <td>{{ declaration.jour|date('d/m/Y') }}</td>
+                        <td>{{ declaration.intervenant.prenom }}</td>
+                        <td>{{ declaration.chantier }}</td>
+                        <td><strong>{{ declaration.minutesTravaillees|heures }}</strong></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+{% endblock %}

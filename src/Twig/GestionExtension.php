@@ -27,6 +27,18 @@ class GestionExtension
         return $this->format->duree($minutes);
     }
 
+    #[AsTwigFilter('heures')]
+    public function heures(?int $minutes): string
+    {
+        return $this->format->heures($minutes);
+    }
+
+    #[AsTwigFilter('mois')]
+    public function mois(\DateTimeInterface $date): string
+    {
+        return $this->format->mois($date);
+    }
+
     #[AsTwigFilter('jour')]
     public function jour(\DateTimeInterface $date): string
     {
