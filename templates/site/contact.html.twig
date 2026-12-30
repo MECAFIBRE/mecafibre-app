@@ -39,7 +39,19 @@
             <p>Téléphone<a href="tel:+33672858360">06 72 85 83 60</a></p>
             <p>Email<a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a></p>
             <p>Horaires<strong>Lundi au vendredi, 8 h à 18 h</strong></p>
-            <p>Atelier<strong>Zone technique portuaire, 64700 Hendaye</strong></p>
+            <p>Atelier<strong>8 rue des Orangers, 64700 Hendaye</strong></p>
+            <div class="plan" data-controller="carte"
+                 data-carte-url-value="https://maps.google.com/maps?q=MECAFIBRE%2C%208%20rue%20des%20Orangers%2C%2064700%20Hendaye&amp;z=15&amp;output=embed"
+                 data-carte-titre-value="Carte de localisation de l'atelier MECAFIBRE, 8 rue des Orangers à Hendaye">
+                <div class="cadre-carte" data-carte-target="cadre">
+                    <div class="invite-carte" data-carte-target="invite">
+                        <p>La carte est fournie par Google, qui dépose des traceurs sur votre appareil.</p>
+                        <button type="button" class="bouton contour" data-action="carte#accepter">Afficher la carte</button>
+                    </div>
+                </div>
+                <a class="bouton contour" href="https://www.google.com/maps/dir/?api=1&amp;destination=8+rue+des+Orangers+64700+Hendaye"
+                   target="_blank" rel="noopener">Calculer mon itinéraire</a>
+            </div>
         </aside>
     </div>
 {% endblock %}

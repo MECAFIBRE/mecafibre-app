@@ -35,11 +35,17 @@ class DonneesStructureesExtension
             'image' => $this->fichier('images/partage.jpg'),
             'address' => [
                 '@type' => 'PostalAddress',
-                'streetAddress' => 'Zone technique portuaire',
+                'streetAddress' => '8 rue des Orangers',
                 'postalCode' => '64700',
                 'addressLocality' => 'Hendaye',
                 'addressCountry' => 'FR',
             ],
+            'geo' => [
+                '@type' => 'GeoCoordinates',
+                'latitude' => 43.3679,
+                'longitude' => -1.7812,
+            ],
+            'hasMap' => 'https://www.google.com/maps/dir/?api=1&destination=8+rue+des+Orangers+64700+Hendaye',
             'openingHoursSpecification' => [
                 '@type' => 'OpeningHoursSpecification',
                 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],

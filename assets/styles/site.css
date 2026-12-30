@@ -180,6 +180,11 @@ dt { padding-right: 26px; color: var(--gris); }
 .contact { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 50px clamp(40px, 8vw, 130px); }
 .contact aside { display: grid; gap: 26px; align-content: start; color: var(--gris); }
 .contact aside a, .contact aside strong { display: block; font-size: 22px; font-weight: 500; line-height: 1.3; letter-spacing: -.018em; color: var(--encre); overflow-wrap: anywhere; }
+.plan { display: grid; gap: 14px; }
+.cadre-carte { aspect-ratio: 4 / 3; border: 1px solid var(--trait); border-radius: 2px; }
+.cadre-carte iframe { width: 100%; height: 100%; display: block; border: 0; }
+.invite-carte { display: grid; gap: 16px; place-content: center; height: 100%; padding: 24px; text-align: center; background: var(--pale); }
+.invite-carte p { font-size: 15px; color: var(--gris); }
 .concerne { padding-bottom: 26px; font-size: 19px; }
 .concerne strong { font-weight: 500; }
 .saisie { display: grid; gap: 30px; }
