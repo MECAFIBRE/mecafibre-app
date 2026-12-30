@@ -13,6 +13,9 @@ parameters:
     # Photos envoyées par les clients : hors de public/, car elles ne sont montrées qu'à l'équipe
     dossier_photos_clients: '%kernel.project_dir%/photos-clients'
     courriel_atelier: 'contact@mecafibre.com'
+    # Repos compensateur : une heure au-delà du contrat donne droit à 1 h 15 de repos.
+    # À ajuster si un accord d'entreprise ou la convention collective en décide autrement.
+    repos_compensateur_taux: 1.25
 
 services:
     # default configuration for services in *this* file
@@ -32,6 +35,10 @@ services:
         arguments:
             $secretTablette: '%env(default::string:TABLETTE_SECRET)%'
             $secretApplication: '%kernel.secret%'
+
+    App\Service\ValidationsSemaine:
+        arguments:
+            $tauxRepos: '%repos_compensateur_taux%'
 
 when@test:
     parameters:

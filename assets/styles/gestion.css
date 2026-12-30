@@ -245,3 +245,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .pointages em { color: #7c1f08; font-style: normal; }
 .pointages form { display: grid; gap: 8px; max-width: 320px; margin: 10px 0; padding: 12px; background: var(--clair); border-radius: 8px; }
 .pointages input { width: 100%; padding: 7px 9px; font: inherit; border: 1px solid var(--trait); border-radius: 6px; }
+.validation { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 14px 0; padding: 12px 14px; background: var(--clair); border-radius: 8px; }
+.validation p { margin: 0; }
+.validation .etat-valide { font-weight: 600; color: #1c6b4a; }
+.valider-semaine { margin-top: 34px; padding: 22px; background: var(--clair); border-radius: 16px; }
+.valider-semaine h2 { margin-top: 0; }

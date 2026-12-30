@@ -7,6 +7,7 @@ use App\Entity\Pointage;
 use App\Repository\IntervenantRepository;
 use App\Service\AlertesPointage;
 use App\Service\Pointages;
+use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,26 @@ class HeuresController extends AbstractController
     public function __construct(
         private readonly Pointages $pointages,
         private readonly AlertesPointage $alertes,
+        private readonly ValidationsSemaine $validations,
     ) {
+    }
+
+    #[Route('/{intervenant}/valider', name: 'valider', methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function valider(Intervenant $intervenant, Request $request): Response
+    {
+        $lundi = $this->lundiDemande($request);
+
+        if (!$this->validations->validable($lundi)) {
+            $this->addFlash('erreur', "Cette semaine n'est pas terminée : attendez lundi prochain pour la valider.");
+        } else {
+            $validation = $this->validations->validerParLAdmin($intervenant, $lundi, (string) $this->getUser()?->getUserIdentifier());
+            $this->addFlash('succes', $validation->getMinutesRepos() > 0
+                ? \sprintf('Semaine validée. %s de repos compensateur créditées à %s.', $this->alertes->duree($validation->getMinutesRepos()), $intervenant->getPrenom())
+                : \sprintf('Semaine de %s validée.', $intervenant->getPrenom()));
+        }
+
+        return $this->redirectToRoute('admin_heures_semaine', ['lundi' => $lundi->format('Y-m-d')], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('', name: 'semaine', methods: ['GET'])]
@@ -41,6 +61,8 @@ class HeuresController extends AbstractController
                 'semaine' => $this->pointages->semaine($salarie, $lundi),
                 'journees' => $this->joursDeLaSemaine($salarie, $lundi),
                 'alertes' => $this->alertes->pourLaSemaine($salarie, $lundi),
+                'validation' => $this->validations->pour($salarie, $lundi),
+                'repos_acquis' => $this->validations->minutesReposAcquises($salarie),
             ];
         }
 
@@ -49,6 +71,7 @@ class HeuresController extends AbstractController
             'lignes' => $lignes,
             'precedente' => $lundi->modify('-7 days'),
             'suivante' => $lundi->modify('+7 days'),
+            'validable' => $this->validations->validable($lundi),
         ]);
     }
 

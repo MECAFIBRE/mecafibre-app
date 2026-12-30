@@ -8,6 +8,7 @@ use App\Repository\IntervenantRepository;
 use App\Service\CodesPointage;
 use App\Service\Pointages;
 use App\Service\Tablette;
+use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +31,7 @@ class PointageController extends AbstractController
         private readonly Tablette $tablette,
         private readonly Pointages $pointages,
         private readonly CodesPointage $codes,
+        private readonly ValidationsSemaine $validations,
     ) {
     }
 
@@ -104,11 +106,34 @@ class PointageController extends AbstractController
         $this->verifierTablette($request);
         $this->verifierIdentifie($intervenant, $request);
 
+        $lundiPasse = $this->lundiDeLaSemainePassee();
+        $validation = $this->validations->pour($intervenant, $lundiPasse);
+
         return $this->render('atelier/pointage/actions.html.twig', [
             'intervenant' => $intervenant,
             'actions' => $this->pointages->actionsPossibles($intervenant),
             'minutes_jour' => $this->pointages->minutesTravaillees($intervenant, new \DateTimeImmutable('today'), new \DateTimeImmutable('tomorrow')),
+            'semaine_a_valider' => $validation?->valideeParLeSalarie() ? null : $lundiPasse,
+            'minutes_semaine_passee' => $this->pointages->semaine($intervenant, $lundiPasse)['travaillees'],
         ]);
+    }
+
+    #[Route('/{intervenant}/valider-ma-semaine', name: 'valider_semaine', methods: ['POST'])]
+    public function validerSaSemaine(Intervenant $intervenant, Request $request): Response
+    {
+        $this->verifierTablette($request);
+        $this->verifierIdentifie($intervenant, $request);
+
+        $this->validations->validerParLeSalarie($intervenant, $this->lundiDeLaSemainePassee());
+        $request->getSession()->remove('pointage_identifie');
+        $this->addFlash('succes', 'Semaine validée. Un responsable la contrôlera à son tour.');
+
+        return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function lundiDeLaSemainePassee(): \DateTimeImmutable
+    {
+        return (new \DateTimeImmutable('monday last week'))->setTime(0, 0);
     }
 
     #[Route('/{intervenant}/enregistrer', name: 'enregistrer', methods: ['POST'])]

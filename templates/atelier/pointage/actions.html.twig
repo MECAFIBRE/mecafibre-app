@@ -25,4 +25,15 @@
     </div>
 
     <p class="discret" data-pointage-target="etat" role="status"></p>
+
+    {% if semaine_a_valider %}
+        <section class="valider-semaine">
+            <h2>Votre semaine du {{ semaine_a_valider|date('d/m') }}</h2>
+            <p>Vous avez travaillé <strong>{{ _self.duree(minutes_semaine_passee) }}</strong>.
+                Si ce total vous paraît juste, validez-le. Sinon, prévenez un responsable avant de valider.</p>
+            <form method="post" action="{{ path('pointage_valider_semaine', {intervenant: intervenant.id}) }}" data-turbo="false">
+                <button class="bouton principal">C'est juste, je valide</button>
+            </form>
+        </section>
+    {% endif %}
 {% endblock %}

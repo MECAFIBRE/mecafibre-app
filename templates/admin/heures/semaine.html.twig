@@ -28,6 +28,29 @@
                 <p class="message message-{{ alerte.niveau == 'alerte' ? 'erreur' : 'info' }}">{{ alerte.texte }}</p>
             {% endfor %}
 
+            <div class="validation">
+                {% if ligne.validation and ligne.validation.valideeParLAdmin %}
+                    <p class="etat-valide">Semaine validée le {{ ligne.validation.adminLe|date('d/m/Y') }} par {{ ligne.validation.adminPar }},
+                        {{ _self.duree(ligne.validation.minutesTravaillees) }} retenues{% if ligne.validation.minutesRepos %},
+                        {{ _self.duree(ligne.validation.minutesRepos) }} de repos compensateur créditées{% endif %}.</p>
+                {% elseif not validable %}
+                    <p class="discret">Semaine en cours : elle se validera une fois terminée.</p>
+                {% else %}
+                    <p class="discret">
+                        {% if ligne.validation and ligne.validation.valideeParLeSalarie %}
+                            {{ ligne.intervenant.prenom }} a validé sa semaine le {{ ligne.validation.salarieLe|date('d/m') }}.
+                        {% else %}
+                            {{ ligne.intervenant.prenom }} n'a pas encore validé sa semaine sur la tablette.
+                        {% endif %}
+                    </p>
+                    <form method="post" action="{{ path('admin_heures_valider', {intervenant: ligne.intervenant.id, lundi: lundi|date('Y-m-d')}) }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                        <button class="bouton principal">Valider la semaine</button>
+                    </form>
+                {% endif %}
+                <p class="discret">Repos compensateur acquis : <strong>{{ _self.duree(ligne.repos_acquis) }}</strong></p>
+            </div>
+
             <table class="tableau-heures">
                 <thead>
                 <tr><th>Jour</th><th>Arrivée</th><th>Départ</th><th>Pause</th><th>Travaillé</th><th>Pointages</th></tr>
