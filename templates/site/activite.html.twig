@@ -22,7 +22,7 @@
             <section class="prose">{% for paragraphe in activite.intro %}<p>{{ paragraphe }}</p>{% endfor %}</section>
             <section><h2>Ce que l'atelier fait</h2><ul class="liste">{% for detail in activite.details %}<li>{{ detail }}</li>{% endfor %}</ul><p class="discret">{{ activite.note }}</p></section>
             <section><h2>Quand nous appeler</h2><ul class="liste">{% for signe in activite.signes %}<li>{{ signe }}</li>{% endfor %}</ul></section>
-            <section class="prose"><h2>Comment ça se passe</h2><p>Décrivez votre besoin dans le formulaire, avec des photos si vous en avez. L'atelier répond sous 48 heures ouvrées. Le bateau vient à Hendaye, ou l'équipe se déplace au ponton, de La Rochelle à la Bidassoa.</p><p>Vous suivez ensuite l'avancement en ligne, de la demande à la fin des travaux.</p></section>
+            <section class="prose"><h2>Comment ça se passe</h2><p>Décrivez votre besoin dans le formulaire, avec des photos si vous en avez. L'atelier répond sous 48 heures ouvrées. Le bateau vient à Hendaye, ou l'équipe se déplace au ponton sur {{ constant('App\\Site\\Entreprise::ZONE') }}.</p><p>Vous suivez ensuite l'avancement en ligne, de la demande à la fin des travaux.</p></section>
         </div>
         {% if articles %}<section class="autres"><h2>Dans le journal de l'atelier</h2><div class="cartes">{% for article in articles %}{{ include('site/actualites/_carte.html.twig') }}{% endfor %}</div></section>{% endif %}
         <section class="autres"><h2>Les autres activités</h2><ul class="liens">{% for autre in autres %}<li><a href="{{ path('activites_detail', {slug: autre.slug}) }}">{{ autre.titre }}</a></li>{% endfor %}</ul></section>

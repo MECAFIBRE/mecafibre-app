@@ -7,9 +7,8 @@
 {% block contenu %}
     <div class="largeur fiche prose">
         <h1>Mentions légales</h1>
-        {{ include('site/legal/_a_completer.html.twig', {texte: "forme juridique, capital social, numéro de TVA intracommunautaire, responsable de la publication, numéro d'inscription au registre des métiers le cas échéant."}) }}
         <h2>Éditeur du site</h2>
-        <p>MECAFIBRE, atelier de maintenance et de réparation navale.<br>8 rue des Orangers, 64700 Hendaye, France.<br>Téléphone : 06 72 85 83 60<br>Email : contact@mecafibre.com<br>SIRET : 943 907 114 00014</p>
+        <p>MECAFIBRE, atelier de maintenance et de réparation navale.<br>SAS au capital de 4 000 €.<br>Siège social : 2 rue de la Plaine, 32160 Plaisance, France.<br>Atelier : {{ constant('App\\Site\\Entreprise::RUE') }}, 64700 Hendaye, France.<br>Téléphone : 06 72 85 83 60<br>Email : contact@mecafibre.com<br>SIRET : 942 907 114 00014<br>RCS Auch 942 907 114<br>TVA intracommunautaire : FR79 942907114<br>Directeur de la publication : Yohann Le Galloux</p>
         <h2>Hébergeur</h2>
         <p>OVH SAS, 2 rue Kellermann, 59100 Roubaix, France.<br>Téléphone : 1007</p>
         <h2>Propriété intellectuelle</h2>

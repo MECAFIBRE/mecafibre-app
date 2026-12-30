@@ -52,6 +52,37 @@ class SiteTest extends WebTestCase
         yield ['/cookies', 'Gestion des cookies'];
     }
 
+    public function testAucuneAffirmationRetiree(): void
+    {
+        $this->importer();
+        $this->client->request('GET', '/sitemap.xml');
+        $plan = simplexml_load_string($this->client->getResponse()->getContent());
+
+        foreach ($plan->url as $page) {
+            $this->client->request('GET', (string) $page->loc);
+            $this->assertDoesNotMatchRegularExpression('/La Rochelle|Bidassoa|prioritaire|température contrôlée|agréé|certifié|Plaisance, France/u', $this->client->getResponse()->getContent(), (string) $page->loc);
+        }
+    }
+
+    public function testCoordonneesIdentiquesPartout(): void
+    {
+        $page = $this->client->request('GET', '/contact');
+        $donnees = json_decode($page->filter('script[type="application/ld+json"]')->text(null, false), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertSelectorTextContains('aside', $donnees['address']['streetAddress']);
+        $this->assertSelectorTextContains('footer', $donnees['address']['streetAddress']);
+        $this->assertSame([['08:00', '12:00'], ['13:00', '18:00']], array_map(static fn ($h) => [$h['opens'], $h['closes']], $donnees['openingHoursSpecification']));
+        $this->assertSelectorTextContains('aside', '8 h à 12 h et 13 h à 18 h');
+
+        // Chaque ville annoncée aux moteurs est visible sur l'accueil
+        $texte = $this->client->request('GET', '/')->filter('main')->text();
+        foreach ($donnees['areaServed'] as $lieu) {
+            $this->assertStringContainsString($lieu, $texte);
+        }
+
+        $this->client->request('GET', '/mentions-legales');
+        $this->assertSelectorTextContains('main', 'Siège social : 2 rue de la Plaine');
+    }
+
     public function testAnciennesAdresses(): void
     {
         $this->importer();

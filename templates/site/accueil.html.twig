@@ -1,6 +1,6 @@
 {% extends 'site/base.html.twig' %}
 
-{% block description %}Réparation et entretien de bateau à Hendaye : mécanique, électronique, composite et hydraulique, toutes marques. À l'atelier ou au ponton, de La Rochelle à la Bidassoa.{% endblock %}
+{% block description %}Réparation et entretien de bateau à Hendaye : mécanique, électronique, coque et hydraulique. Au ponton sur le Sud-Ouest atlantique et au Pays basque espagnol.{% endblock %}
 {% block donnees %}{{ entreprise_structuree() }}{% endblock %}
 
 {% block contenu %}
@@ -44,8 +44,8 @@
     <section class="bande sombre aerien">
         {{ include('site/_image.html.twig', {nom: 'aerien', largeur: 1800, hauteur: 1011}) }}
         <div class="largeur deux-tiers">
-            <div><h2>De La Rochelle à la Bidassoa</h2><p>Quand le bateau ne peut pas venir, l'équipe se déplace sur tout le Sud-Ouest.</p></div>
-            <ul class="ports">{% for port in ['La Rochelle', 'Royan', 'Arcachon', 'Capbreton', 'Bayonne', 'Anglet', 'Saint-Jean-de-Luz', 'Socoa', 'Hondarribia', 'Hendaye'] %}<li>{{ port }}</li>{% endfor %}</ul>
+            <div><h2>Sur le Sud-Ouest atlantique</h2><p>Quand le bateau ne peut pas venir, l'équipe se déplace dans votre port, jusqu'au Pays basque espagnol.</p></div>
+            <ul class="ports">{% for port in constant('App\\Site\\Entreprise::PORTS') %}<li>{{ port }}</li>{% endfor %}</ul>
         </div>
     </section>
 
