@@ -177,6 +177,22 @@ class TicketRepository extends ServiceEntityRepository
             ->orderBy('t.recuLe', 'DESC')->addOrderBy('t.id', 'DESC')->getQuery()->getResult();
     }
 
+    /** @return list<Ticket> Tickets jamais rapprochés d'une fiche, du plus ancien au plus récent */
+    public function sansNavire(): array
+    {
+        return $this->jamaisRapproches()->orderBy('t.recuLe', 'ASC')->addOrderBy('t.id', 'ASC')->getQuery()->getResult();
+    }
+
+    public function nombreSansNavire(): int
+    {
+        return (int) $this->jamaisRapproches()->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
+    }
+
+    private function jamaisRapproches(): QueryBuilder
+    {
+        return $this->visibles()->andWhere('t.navire IS NULL AND t.navireAChoisir = false');
+    }
+
     /** @return list<Ticket> Tickets terminés dont l'intervention n'est ni validée ni écartée */
     public function interventionsAValider(): array
     {

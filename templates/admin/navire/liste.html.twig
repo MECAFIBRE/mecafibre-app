@@ -7,10 +7,14 @@
         <h1>Navires</h1>
         <div class="actions">
             <a class="bouton" href="{{ path('admin_navire_proprietaire_liste') }}">Propriétaires</a>
+            <a class="bouton" href="{{ path('admin_navire_import') }}">Importer</a>
             <a class="bouton principal" href="{{ path('admin_navire_nouveau') }}">Ajouter un navire</a>
         </div>
     </div>
 
+    {% if anciens %}
+        <p class="message">{{ anciens > 1 ? anciens ~ ' anciens tickets ne sont reliés' : "Un ancien ticket n'est relié" }} à aucun navire. <a href="{{ path('admin_navire_reprise') }}">Voir l'aperçu de la reprise</a></p>
+    {% endif %}
     {% if a_valider %}
         <section>
             <h2>Interventions à valider</h2>
@@ -70,4 +74,5 @@
             {% if page < pages %}<a href="{{ path('admin_navire_liste', {q: q ?: null, situation: situation ?: null, page: page + 1}) }}">Suivants</a>{% endif %}
         </nav>
     {% endif %}
+    {% if navires %}<p style="margin-top: 18px"><a href="{{ path('admin_navire_export', {q: q ?: null, situation: situation ?: null}) }}" data-turbo="false">Télécharger cette liste (CSV)</a></p>{% endif %}
 {% endblock %}

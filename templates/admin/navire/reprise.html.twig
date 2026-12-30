@@ -1,0 +1,37 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Reprendre les anciens tickets{% endblock %}
+
+{% block contenu %}
+    <div class="titre"><h1>Reprendre les anciens tickets</h1><a class="bouton" href="{{ path('admin_navire_liste') }}">Retour aux navires</a></div>
+
+    {% if groupes %}
+        <p class="texte">Ces tickets datent d'avant les fiches navires. Ils sont regroupés par bateau. Vérifiez chaque choix : rien n'est enregistré avant le bouton en bas de page.</p>
+        <form method="post" action="{{ path('admin_navire_reprise_valider') }}">
+            {% for groupe in groupes %}
+                {% set dernier = groupe.tickets|last %}
+                <section class="reprise">
+                    <div>
+                        <h2>{{ dernier.bateauNom }}{% if dernier.immatriculation %} <small>{{ dernier.immatriculation }}</small>{% endif %}</h2>
+                        <p>{{ dernier.client }}{% if dernier.telephone %}, {{ dernier.telephone }}{% endif %}, place {{ dernier.place }}</p>
+                        <p><small>{% for ticket in groupe.tickets %}<a href="{{ path('admin_ticket_voir', {id: ticket.id}) }}" target="_blank" rel="noopener">Ticket {{ ticket.id }}</a> du {{ ticket.recuLe|date('d/m/Y') }}{{ loop.last ? '' : ', ' }}{% endfor %}</small></p>
+                        {% if groupe.ressemble %}<p class="pris">Un autre bateau de cette liste a presque le même nom.</p>{% endif %}
+                    </div>
+                    <label>Que faire ?
+                        <select name="choix[{{ groupe.cle }}]">
+                            <option value="">Décider plus tard</option>
+                            <option value="nouveau" {% if groupe.propose == 'nouveau' %}selected{% endif %}>Créer une nouvelle fiche</option>
+                            {% for navire in groupe.candidats %}<option value="{{ navire.id }}" {% if groupe.propose == navire.id ~ '' %}selected{% endif %}>Relier à {{ navire.nom }}{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}, {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</option>{% endfor %}
+                        </select>
+                    </label>
+                </section>
+            {% endfor %}
+            {% if reste %}<p>Il reste {{ reste }} autres bateaux. Ils s'afficheront après ceux-ci.</p>{% endif %}
+            <p class="discret" style="margin: 18px 0">Les tickets déjà terminés apparaîtront dans l'historique du bateau. Ils ne seront pas proposés un par un dans « Interventions à valider ».</p>
+            {{ include('gestion/_jeton.html.twig') }}
+            <button class="bouton principal">Enregistrer ces choix</button>
+        </form>
+    {% else %}
+        <p class="vide">Tous les tickets sont reliés à un navire, ou attendent votre choix dans la page Navires.</p>
+    {% endif %}
+{% endblock %}

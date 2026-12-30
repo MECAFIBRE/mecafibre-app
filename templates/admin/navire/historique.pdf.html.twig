@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Historique, {{ navire.nom }}</title>
+    <style>
+        @page { margin: 48px 46px 56px; }
+        body { font: 11px/1.5 'DejaVu Sans', sans-serif; color: #101c2c; }
+        h1 { margin: 0 0 4px; font-size: 21px; color: #14407f; }
+        h2 { margin: 24px 0 8px; font-size: 14px; color: #14407f; }
+        p { margin: 0 0 5px; }
+        .entete { padding-bottom: 12px; border-bottom: 2px solid #14407f; }
+        .identite td { padding: 2px 18px 2px 0; }
+        .gris { color: #46566a; }
+        .ligne { padding: 9px 0; border-bottom: 1px solid #c4d4e6; }
+        .ligne strong { font-size: 12px; }
+        .pied { position: fixed; bottom: -34px; left: 0; right: 0; font-size: 9px; color: #46566a; }
+    </style>
+</head>
+<body>
+    <div class="pied">MECAFIBRE, 8 rue des Orangers, 64700 Hendaye. Document établi le {{ date|date_longue }}.</div>
+    <div class="entete">
+        <h1>{{ navire.nom }}</h1>
+        <p class="gris">Historique des travaux faits par MECAFIBRE</p>
+    </div>
+    <h2>Navire</h2>
+    <table class="identite">
+        {% for libelle, valeur in {
+            'Immatriculation': navire.immatriculation, 'Type': navire.typeLibelle, 'Constructeur et modèle': [navire.constructeur, navire.modele]|filter(v => v)|join(' '),
+            'Année': navire.annee, 'Longueur': navire.longueur,
+            'Moteur': navire.moteurs|map(m => [m.marque, m.modele, m.numeroSerie ? 'n° ' ~ m.numeroSerie]|filter(v => v)|join(' '))|filter(v => v)|join(', '),
+        } %}{% if valeur %}<tr><td class="gris">{{ libelle }}</td><td>{{ valeur }}</td></tr>{% endif %}{% endfor %}
+    </table>
+    <h2>Travaux</h2>
+    {% for ligne in lignes %}
+        <div class="ligne">
+            {% if ligne.intervention %}
+                {% set i = ligne.intervention %}
+                <p><strong>{{ ligne.date|date_longue }}, {{ i.typeLibelle|lower }}</strong></p>
+                <p>{{ i.description|nl2br }}</p>
+                {% if i.pieces %}<p><span class="gris">Pièces :</span> {{ i.pieces|nl2br }}</p>{% endif %}
+                {% if i.heuresMoteur is not null %}<p><span class="gris">Heures moteur :</span> {{ i.heuresMoteur }}</p>{% endif %}
+                {% if i.aPrevoir and not i.prevuFait %}<p><span class="gris">À prévoir :</span> {{ i.aPrevoir|nl2br }}</p>{% endif %}
+                {% if i.reference %}<p><span class="gris">Devis ou facture :</span> {{ i.reference }}</p>{% endif %}
+            {% else %}
+                <p><strong>{{ ligne.date|date_longue }}, {{ ligne.ticket.typeLibelle|lower }}</strong></p>
+                <p class="gris">Demande {{ ligne.ticket.id }}, terminée.</p>
+            {% endif %}
+        </div>
+    {% else %}<p class="gris">Aucun travail terminé.</p>{% endfor %}
+</body>
+</html>

@@ -13,6 +13,18 @@ final class Normalisation
         return u($texte ?? '')->ascii()->lower()->replaceMatches('/[^a-z0-9]+/', '')->toString();
     }
 
+    /** Compare deux formes déjà normalisées. Une faute de frappe est tolérée à partir de cinq lettres, deux à partir de neuf. */
+    public static function nomsProches(string $a, string $b): bool
+    {
+        if ('' === $a || '' === $b) {
+            return false;
+        }
+
+        $longueur = min(\strlen($a), \strlen($b));
+
+        return $a === $b || ($longueur >= 5 && levenshtein($a, $b) <= ($longueur >= 9 ? 2 : 1));
+    }
+
     /** Les numéros français écrits avec l'indicatif 33 retrouvent leur zéro. */
     public static function telephone(?string $telephone): string
     {

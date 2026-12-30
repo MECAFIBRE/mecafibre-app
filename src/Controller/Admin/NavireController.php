@@ -14,6 +14,7 @@ use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
 use App\Repository\TicketRepository;
+use App\Service\ExportNavires;
 use App\Service\Fusions;
 use App\Service\Galerie;
 use App\Service\Historique;
@@ -51,12 +52,25 @@ class NavireController extends AbstractController
         return $this->render('admin/navire/liste.html.twig', $resultat + [
             'q' => $q,
             'a_verifier' => $this->navires->findBy(['aVerifier' => true], ['creeLe' => 'DESC']),
+            'anciens' => $tickets->nombreSansNavire(),
             'a_valider' => $tickets->interventionsAValider(),
             'a_choisir' => $tickets->findBy(['navireAChoisir' => true, 'spam' => false], ['recuLe' => 'DESC']),
             'situation' => $situation,
             'page' => max(1, $page),
             'pages' => max(1, (int) ceil($resultat['total'] / NavireRepository::PAR_PAGE)),
         ]);
+    }
+
+    #[Route('/export', name: 'export', methods: ['GET'])]
+    public function export(ExportNavires $export, ClockInterface $clock, #[MapQueryParameter] string $q = '', #[MapQueryParameter] string $situation = ''): Response
+    {
+        return RepriseController::telechargement($export->csv($this->navires->rechercher($q, $situation, 1, null)['navires']), 'text/csv; charset=UTF-8', \sprintf('navires-%s.csv', $clock->now()->format('Y-m-d')));
+    }
+
+    #[Route('/{id}/historique.pdf', name: 'pdf', methods: ['GET'])]
+    public function pdf(Navire $navire, ExportNavires $export): Response
+    {
+        return RepriseController::telechargement($export->pdf($navire), 'application/pdf', \sprintf('historique-%s.pdf', $navire->getNomCompare() ?: $navire->getId()));
     }
 
     #[Route('/nouveau', name: 'nouveau', methods: ['GET', 'POST'])]

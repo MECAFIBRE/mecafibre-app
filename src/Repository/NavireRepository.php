@@ -23,9 +23,11 @@ class NavireRepository extends ServiceEntityRepository
     /**
      * Cherche le texte entier (« ST C30893 », « 06 39 98 »), ou chacun de ses mots (« Jecrhys Dupont »).
      *
+     * @param int|null $parPage Null pour tout avoir, sans pages
+     *
      * @return array{navires: list<Navire>, total: int}
      */
-    public function rechercher(string $recherche, string $situation, int $page): array
+    public function rechercher(string $recherche, string $situation, int $page, ?int $parPage = self::PAR_PAGE): array
     {
         $qb = $this->createQueryBuilder('n');
 
@@ -62,7 +64,7 @@ class NavireRepository extends ServiceEntityRepository
         return [
             'total' => (int) (clone $qb)->select('COUNT(n.id)')->getQuery()->getSingleScalarResult(),
             'navires' => $qb->orderBy('n.nomCompare', 'ASC')->addOrderBy('n.id', 'ASC')
-                ->setFirstResult((max(1, $page) - 1) * self::PAR_PAGE)->setMaxResults(self::PAR_PAGE)
+                ->setFirstResult((max(1, $page) - 1) * (int) $parPage)->setMaxResults($parPage)
                 ->getQuery()->getResult(),
         ];
     }
@@ -79,23 +81,11 @@ class NavireRepository extends ServiceEntityRepository
                 continue;
             }
 
-            if (('' !== $immatriculation && $immatriculation === $autre['immatriculationComparee']) || $this->nomsProches($nom, $autre['nomCompare'])) {
+            if (('' !== $immatriculation && $immatriculation === $autre['immatriculationComparee']) || Normalisation::nomsProches($nom, $autre['nomCompare'])) {
                 $ids[] = $autre['id'];
             }
         }
 
         return [] === $ids ? [] : $this->findBy(['id' => $ids], ['nomCompare' => 'ASC'], 10);
-    }
-
-    /** Une faute de frappe est tolérée à partir de cinq lettres, deux à partir de neuf. */
-    private function nomsProches(string $a, string $b): bool
-    {
-        if ('' === $a || '' === $b) {
-            return false;
-        }
-
-        $longueur = min(\strlen($a), \strlen($b));
-
-        return $a === $b || ($longueur >= 5 && levenshtein($a, $b) <= ($longueur >= 9 ? 2 : 1));
     }
 }

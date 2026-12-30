@@ -45,6 +45,7 @@ class Navire
 
     public const ORIGINE_MANUELLE = 'manuelle';
     public const ORIGINE_TICKET = 'ticket';
+    public const ORIGINE_IMPORT = 'import';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -426,6 +427,13 @@ class Navire
     public function getOrigine(): string
     {
         return $this->origine;
+    }
+
+    public function venuDUnImport(): static
+    {
+        $this->origine = self::ORIGINE_IMPORT;
+
+        return $this;
     }
 
     public function getTicketOrigine(): ?int

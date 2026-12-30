@@ -51,7 +51,7 @@ if [ -z "$V" ]; then
     fi
     V=8.4
 fi
-apt-get install -y -qq --no-install-recommends "php$V-fpm" "php$V-cli" "php$V-xml" "php$V-mbstring" "php$V-intl" "php$V-sqlite3" "php$V-curl" sqlite3 rsync >/dev/null || stop "l'installation de PHP $V a échoué."
+apt-get install -y -qq --no-install-recommends "php$V-fpm" "php$V-cli" "php$V-xml" "php$V-mbstring" "php$V-intl" "php$V-sqlite3" "php$V-curl" "php$V-zip" sqlite3 rsync >/dev/null || stop "l'installation de PHP $V a échoué."
 if [ -n "$PHP_ACTUEL" ] && [ -x "$PHP_ACTUEL" ]; then update-alternatives --set php "$PHP_ACTUEL" >/dev/null 2>&1 || true; fi
 "php$V" -r 'exit(PHP_VERSION_ID >= 80401 ? 0 : 1);' || stop "il faut PHP 8.4.1 au minimum : lance « sudo apt upgrade »."
 echo "$("php$V" -r 'echo PHP_VERSION;') pour ce site, « php » reste $(php -r 'echo PHP_VERSION;' 2>/dev/null || echo absent)."

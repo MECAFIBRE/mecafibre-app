@@ -284,10 +284,13 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .chronologie h3 { margin-bottom: 4px; }
 .comparaison .case { min-height: 0; }
 .comparaison td:first-child { color: var(--gris); }
+.page .reprise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 20px; align-items: center; margin: 0; padding: 16px 0; border-top: 1px solid var(--trait); }
+.reprise h2 { margin-bottom: 4px; }
+.reprise select { margin-top: 5px; }
 .version { padding: 10px 0; border-top: 1px solid var(--trait); }
 .version summary { cursor: pointer; }
 .version dl { margin-top: 12px; }
 
 @media (max-width: 620px) {
-    .chronologie li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .chronologie li, .page .reprise { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

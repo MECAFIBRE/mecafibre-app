@@ -85,6 +85,11 @@ class Proprietaire
         return $this;
     }
 
+    public function getNomCompare(): string
+    {
+        return $this->nomCompare;
+    }
+
     public function getTelephone(): ?string
     {
         return $this->telephone;

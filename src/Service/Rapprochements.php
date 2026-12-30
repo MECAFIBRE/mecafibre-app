@@ -31,12 +31,24 @@ class Rapprochements
 
     public function rapprocher(Ticket $ticket): void
     {
-        $nom = Normalisation::texte($ticket->getBateauNom());
-
-        if ($ticket->isSpam() || null !== $ticket->getNavire() || '' === $nom) {
+        if ($ticket->isSpam() || null !== $ticket->getNavire() || '' === Normalisation::texte($ticket->getBateauNom())) {
             return;
         }
 
+        if (null !== $navire = $this->certain($ticket)) {
+            $this->relier($ticket, $navire, self::AUTOMATIQUE);
+        } elseif ([] !== $this->candidats($ticket)) {
+            $ticket->setNavireAChoisir(true);
+            $this->em->flush();
+        } else {
+            $this->creerNavire($ticket, self::AUTOMATIQUE);
+        }
+    }
+
+    /** La seule fiche qui correspond sans aucun doute, si elle existe. */
+    public function certain(Ticket $ticket): ?Navire
+    {
+        $nom = Normalisation::texte($ticket->getBateauNom());
         $candidats = $this->candidats($ticket);
         $immatriculation = Normalisation::texte($ticket->getImmatriculation());
         $certains = '' === $immatriculation ? [] : array_filter($candidats, static fn (Navire $n) => $immatriculation === $n->getImmatriculationComparee());
@@ -48,14 +60,7 @@ class Rapprochements
                 && ('' === $immatriculation || '' === $n->getImmatriculationComparee()));
         }
 
-        if (1 === \count($certains)) {
-            $this->relier($ticket, reset($certains), self::AUTOMATIQUE);
-        } elseif ([] !== $candidats) {
-            $ticket->setNavireAChoisir(true);
-            $this->em->flush();
-        } else {
-            $this->creerNavire($ticket, self::AUTOMATIQUE);
-        }
+        return 1 === \count($certains) ? reset($certains) : null;
     }
 
     /** @return list<Navire> Fiches possibles : même immatriculation, nom identique ou proche */
