@@ -2,10 +2,12 @@
 
 namespace App\Controller;
 
+use App\Entity\DeclarationChantier;
 use App\Entity\Intervenant;
 use App\Entity\Pointage;
 use App\Repository\IntervenantRepository;
 use App\Service\CodesPointage;
+use App\Service\DeclarationsChantier;
 use App\Service\Pointages;
 use App\Service\Tablette;
 use App\Service\ValidationsSemaine;
@@ -16,6 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * Pointage sur la tablette de l'atelier. La page n'existe que pour l'appareil activé une fois
@@ -127,6 +130,57 @@ class PointageController extends AbstractController
         $this->validations->validerParLeSalarie($intervenant, $this->lundiDeLaSemainePassee());
         $request->getSession()->remove('pointage_identifie');
         $this->addFlash('succes', 'Semaine validée. Un responsable la contrôlera à son tour.');
+
+        return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{intervenant}/chantier', name: 'chantier', methods: ['GET'])]
+    public function chantier(Intervenant $intervenant, Request $request): Response
+    {
+        $this->verifierTablette($request);
+        $this->verifierIdentifie($intervenant, $request);
+
+        return $this->render('atelier/pointage/chantier.html.twig', ['intervenant' => $intervenant]);
+    }
+
+    #[Route('/{intervenant}/chantier/declarer', name: 'chantier_declarer', methods: ['POST'])]
+    public function declarerChantier(
+        Intervenant $intervenant,
+        Request $request,
+        DeclarationsChantier $declarations,
+        ValidatorInterface $validateur,
+    ): Response {
+        $this->verifierTablette($request);
+        $this->verifierIdentifie($intervenant, $request);
+
+        $saisie = $request->getPayload();
+        $jour = \DateTimeImmutable::createFromFormat('Y-m-d', (string) $saisie->get('jour'));
+        $debut = \DateTimeImmutable::createFromFormat('H:i', (string) $saisie->get('debut'));
+        $fin = \DateTimeImmutable::createFromFormat('H:i', (string) $saisie->get('fin'));
+
+        if (!$jour || !$debut || !$fin || $fin <= $debut) {
+            $this->addFlash('erreur', "Vérifiez la date et les heures : la fin doit suivre le début.");
+
+            return $this->redirectToRoute('pointage_chantier', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $declaration = (new DeclarationChantier())
+            ->setIntervenant($intervenant)
+            ->setJour($jour->setTime(0, 0))
+            ->setDebut($debut)
+            ->setFin($fin)
+            ->setMinutesPause(max(0, $saisie->getInt('pause')))
+            ->setChantier(trim((string) $saisie->get('chantier')));
+
+        if (\count($validateur->validate($declaration)) > 0) {
+            $this->addFlash('erreur', 'Indiquez le bateau ou le lieu du chantier.');
+
+            return $this->redirectToRoute('pointage_chantier', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $declarations->deposer($declaration);
+        $request->getSession()->remove('pointage_identifie');
+        $this->addFlash('succes', 'Heures de chantier déclarées. Un responsable doit les valider pour qu\'elles comptent.');
 
         return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
     }

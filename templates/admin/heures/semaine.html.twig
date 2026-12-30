@@ -13,6 +13,34 @@
         </div>
     </div>
 
+    {% if chantiers %}
+        <section class="carte chantiers-attente">
+            <h2>Heures de chantier à valider</h2>
+            <p class="discret">Déclarées sur la tablette par un salarié parti directement sur un chantier.
+                Elles ne comptent dans ses heures qu'une fois acceptées.</p>
+
+            {% for declaration in chantiers %}
+                <div class="declaration">
+                    <div>
+                        <strong>{{ declaration.intervenant.prenom }}</strong> — {{ declaration.jour|jour }}<br>
+                        {{ declaration.debut|date('H:i') }} à {{ declaration.fin|date('H:i') }}{% if declaration.minutesPause %},
+                        {{ declaration.minutesPause }} min de pause{% endif %}, soit
+                        <strong>{{ _self.duree(declaration.minutesTravaillees) }}</strong><br>
+                        <span class="discret">{{ declaration.chantier }}</span>
+                    </div>
+                    <form method="post" action="{{ path('admin_heures_chantier_decider', {declaration: declaration.id}) }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                        <label class="refus">Motif, si vous refusez <input type="text" name="raison" placeholder="Horaires à revoir…"></label>
+                        <div class="decisions">
+                            <button class="bouton principal" name="decision" value="accepter">Accepter</button>
+                            <button class="bouton" name="decision" value="refuser">Refuser</button>
+                        </div>
+                    </form>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
     {% for ligne in lignes %}
         <section class="carte salarie-semaine">
             <div class="titre">

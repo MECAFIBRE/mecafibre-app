@@ -26,6 +26,12 @@
 
     <p class="discret" data-pointage-target="etat" role="status"></p>
 
+    <p class="lien-chantier">
+        <a class="retour" href="{{ path('pointage_chantier', {intervenant: intervenant.id}) }}">
+            J'ai travaillé sur un chantier
+        </a>
+    </p>
+
     {% if semaine_a_valider %}
         <section class="valider-semaine">
             <h2>Votre semaine du {{ semaine_a_valider|date('d/m') }}</h2>

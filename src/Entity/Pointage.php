@@ -28,7 +28,7 @@ class Pointage
     ];
 
     public const SOURCE_TABLETTE = 'tablette';
-    public const SOURCE_MOBILE = 'mobile';
+    public const SOURCE_CHANTIER = 'chantier';
     public const SOURCE_ADMIN = 'admin';
 
     #[ORM\Id]

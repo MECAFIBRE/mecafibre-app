@@ -250,3 +250,14 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .validation .etat-valide { font-weight: 600; color: #1c6b4a; }
 .valider-semaine { margin-top: 34px; padding: 22px; background: var(--clair); border-radius: 16px; }
 .valider-semaine h2 { margin-top: 0; }
+.saisie-chantier { display: grid; gap: 18px; max-width: 560px; }
+.saisie-chantier label { display: grid; gap: 6px; font-weight: 600; }
+.saisie-chantier input { min-height: 64px; padding: 10px 14px; font: 22px 'IBM Plex Sans', system-ui, sans-serif; border: 2px solid var(--trait); border-radius: 12px; }
+.paire-chantier { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 18px; }
+.lien-chantier { margin-top: 28px; }
+.chantiers-attente { margin-bottom: 26px; }
+.declaration { display: flex; flex-wrap: wrap; gap: 16px 28px; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--trait); }
+.declaration form { display: grid; gap: 8px; }
+.declaration .refus { display: grid; gap: 4px; font-size: 14px; color: var(--gris); }
+.declaration .refus input { padding: 7px 9px; font: inherit; border: 1px solid var(--trait); border-radius: 6px; }
+.decisions { display: flex; gap: 8px; }

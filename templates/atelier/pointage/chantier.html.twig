@@ -1,0 +1,31 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}Heures de chantier{% endblock %}
+
+{% block contenu %}
+    <div class="barre">
+        <h1>Heures de chantier</h1>
+        <a class="retour" href="{{ path('pointage_accueil') }}">Annuler</a>
+    </div>
+
+    <p class="consigne">{{ intervenant.prenom }}, déclarez les heures d'une journée passée hors de l'atelier.
+        Un responsable doit les valider pour qu'elles comptent.</p>
+
+    <form method="post" action="{{ path('pointage_chantier_declarer', {intervenant: intervenant.id}) }}"
+          class="saisie-chantier" data-turbo="false">
+        <label>Bateau ou lieu du chantier
+            <input type="text" name="chantier" required autofocus placeholder="Ex. Antares 6,40 au ponton B">
+        </label>
+        <label>Jour
+            <input type="date" name="jour" required value="{{ 'now'|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}">
+        </label>
+        <div class="paire-chantier">
+            <label>Heure de début <input type="time" name="debut" required></label>
+            <label>Heure de fin <input type="time" name="fin" required></label>
+        </div>
+        <label>Pause, en minutes
+            <input type="number" name="pause" min="0" max="480" step="5" value="0">
+        </label>
+        <button class="bouton principal">Envoyer la déclaration</button>
+    </form>
+{% endblock %}

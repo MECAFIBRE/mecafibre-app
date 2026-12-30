@@ -2,10 +2,13 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\DeclarationChantier;
 use App\Entity\Intervenant;
 use App\Entity\Pointage;
+use App\Repository\DeclarationChantierRepository;
 use App\Repository\IntervenantRepository;
 use App\Service\AlertesPointage;
+use App\Service\DeclarationsChantier;
 use App\Service\Pointages;
 use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,7 +48,7 @@ class HeuresController extends AbstractController
     }
 
     #[Route('', name: 'semaine', methods: ['GET'])]
-    public function semaine(Request $request, IntervenantRepository $intervenants): Response
+    public function semaine(Request $request, IntervenantRepository $intervenants, DeclarationChantierRepository $chantiers): Response
     {
         $lundi = $this->lundiDemande($request);
         $equipe = array_filter(
@@ -72,7 +75,40 @@ class HeuresController extends AbstractController
             'precedente' => $lundi->modify('-7 days'),
             'suivante' => $lundi->modify('+7 days'),
             'validable' => $this->validations->validable($lundi),
+            'chantiers' => $chantiers->enAttente(),
         ]);
+    }
+
+    #[Route('/chantiers/{declaration}/decider', name: 'chantier_decider', requirements: ['declaration' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function deciderChantier(
+        DeclarationChantier $declaration,
+        Request $request,
+        DeclarationsChantier $declarations,
+    ): Response {
+        $responsable = (string) $this->getUser()?->getUserIdentifier();
+
+        if ('accepter' === $request->getPayload()->get('decision')) {
+            $declarations->accepter($declaration, $responsable);
+            $this->addFlash('succes', \sprintf(
+                'Heures de chantier acceptées : %s pour %s.',
+                $this->alertes->duree($declaration->minutesTravaillees()),
+                $declaration->getIntervenant()->getPrenom(),
+            ));
+        } else {
+            $raison = trim((string) $request->getPayload()->get('raison'));
+
+            if ('' === $raison) {
+                $this->addFlash('erreur', 'Indiquez pourquoi vous refusez : le salarié doit pouvoir corriger.');
+            } else {
+                $declarations->refuser($declaration, $responsable, $raison);
+                $this->addFlash('succes', 'Déclaration refusée.');
+            }
+        }
+
+        return $this->redirectToRoute('admin_heures_semaine', [
+            'lundi' => $declaration->getJour()->modify('monday this week')->format('Y-m-d'),
+        ], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{intervenant}/{pointage}/corriger', name: 'corriger', methods: ['POST'])]
