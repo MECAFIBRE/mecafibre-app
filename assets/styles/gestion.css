@@ -228,6 +228,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .touches .valider { color: #1d0800; background: var(--orange); }
 .actions-pointage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .actions-pointage button { width: 100%; min-height: 150px; font: 700 30px Archivo, system-ui, sans-serif; color: #fff; background: var(--bleu); border: 0; border-radius: 16px; cursor: pointer; }
+.atelier [hidden] { display: none; }
 .actions-pointage .action-depart { background: #7c1f08; }
 .actions-pointage .action-pause_debut, .actions-pointage .action-pause_fin { background: #4a5865; }
 

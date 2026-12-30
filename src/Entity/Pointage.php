@@ -30,6 +30,7 @@ class Pointage
     public const SOURCE_TABLETTE = 'tablette';
     public const SOURCE_CHANTIER = 'chantier';
     public const SOURCE_ADMIN = 'admin';
+    public const SOURCE_SECOURS = 'secours';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

@@ -5,11 +5,14 @@ namespace App\Controller\Admin;
 use App\Entity\DeclarationChantier;
 use App\Entity\Intervenant;
 use App\Entity\Pointage;
+use App\Entity\PointageSecours;
 use App\Repository\DeclarationChantierRepository;
 use App\Repository\IntervenantRepository;
+use App\Repository\PointageSecoursRepository;
 use App\Service\AlertesPointage;
 use App\Service\DeclarationsChantier;
 use App\Service\Pointages;
+use App\Service\PointagesSecours;
 use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,12 +34,14 @@ class HeuresController extends AbstractController
 
     #[Route('/{intervenant}/valider', name: 'valider', methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
-    public function valider(Intervenant $intervenant, Request $request): Response
+    public function valider(Intervenant $intervenant, Request $request, PointageSecoursRepository $secours): Response
     {
         $lundi = $this->lundiDemande($request);
 
         if (!$this->validations->validable($lundi)) {
             $this->addFlash('erreur', "Cette semaine n'est pas terminée : attendez lundi prochain pour la valider.");
+        } elseif ($secours->enAttentePour($intervenant, $lundi, $lundi->modify('+7 days'))) {
+            $this->addFlash('erreur', \sprintf('Acceptez ou refusez d\'abord les pointages de secours de %s pour cette semaine.', $intervenant->getPrenom()));
         } else {
             $validation = $this->validations->validerParLAdmin($intervenant, $lundi, (string) $this->getUser()?->getUserIdentifier());
             $this->addFlash('succes', $validation->getMinutesRepos() > 0
@@ -48,7 +53,7 @@ class HeuresController extends AbstractController
     }
 
     #[Route('', name: 'semaine', methods: ['GET'])]
-    public function semaine(Request $request, IntervenantRepository $intervenants, DeclarationChantierRepository $chantiers): Response
+    public function semaine(Request $request, IntervenantRepository $intervenants, DeclarationChantierRepository $chantiers, PointageSecoursRepository $secours): Response
     {
         $lundi = $this->lundiDemande($request);
         $equipe = array_filter(
@@ -78,6 +83,7 @@ class HeuresController extends AbstractController
             'suivante' => $lundi->modify('+7 days'),
             'validable' => $this->validations->validable($lundi),
             'chantiers' => $chantiers->enAttente(),
+            'secours' => $secours->enAttente(),
             'mois_affiche' => $lundi->modify('first day of this month'),
         ]);
     }
@@ -112,6 +118,33 @@ class HeuresController extends AbstractController
         return $this->redirectToRoute('admin_heures_semaine', [
             'lundi' => $declaration->getJour()->modify('monday this week')->format('Y-m-d'),
         ], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/secours/{secours}/decider', name: 'secours_decider', requirements: ['secours' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function deciderSecours(PointageSecours $secours, Request $request, PointagesSecours $gestion): Response
+    {
+        $responsable = (string) $this->getUser()?->getUserIdentifier();
+        $lundi = $secours->getMoment()->modify('monday this week')->setTime(0, 0);
+        $raison = trim($request->getPayload()->getString('raison'));
+
+        if (!$secours->enAttente()) {
+            $this->addFlash('erreur', 'Ce pointage a déjà été traité.');
+        } elseif ('accepter' === $request->getPayload()->getString('decision')) {
+            $gestion->accepter($secours, $responsable);
+            $this->addFlash('succes', \sprintf('Pointage de %s accepté.', $secours->getIntervenant()->getPrenom()));
+
+            if ($this->validations->pour($secours->getIntervenant(), $lundi)?->valideeParLAdmin()) {
+                $this->addFlash('erreur', 'Cette semaine était déjà validée : son total et le repos crédité ne changent pas.');
+            }
+        } elseif ('' === $raison) {
+            $this->addFlash('erreur', 'Indiquez pourquoi vous refusez ce pointage.');
+        } else {
+            $gestion->refuser($secours, $responsable, $raison);
+            $this->addFlash('succes', 'Pointage refusé.');
+        }
+
+        return $this->redirectToRoute('admin_heures_semaine', ['lundi' => $lundi->format('Y-m-d')], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{intervenant}/{pointage}/corriger', name: 'corriger', methods: ['POST'])]

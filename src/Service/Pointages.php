@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\Intervenant;
 use App\Entity\Pointage;
 use App\Repository\PointageRepository;
+use App\Repository\PointageSecoursRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /** Enregistrement des pointages et calcul des temps travaillés. */
@@ -13,6 +14,7 @@ class Pointages
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly PointageRepository $pointages,
+        private readonly PointageSecoursRepository $secours,
     ) {
     }
 
@@ -24,7 +26,17 @@ class Pointages
      */
     public function actionsPossibles(Intervenant $intervenant): array
     {
-        return match ($this->pointages->dernier($intervenant)?->getType()) {
+        $dernier = $this->pointages->dernier($intervenant);
+        $jour = new \DateTimeImmutable('today');
+        $attente = $this->secours->enAttentePour($intervenant, $jour, $jour->modify('+1 day'));
+        $secours = end($attente) ?: null;
+
+        // Une arrivée pointée pendant une coupure doit permettre le départ, même avant sa validation
+        if ($secours && (!$dernier || $secours->getMoment() > $dernier->getMoment())) {
+            $dernier = $secours;
+        }
+
+        return match ($dernier?->getType()) {
             null => [Pointage::ARRIVEE],
             Pointage::ARRIVEE, Pointage::PAUSE_FIN => [Pointage::PAUSE_DEBUT, Pointage::DEPART],
             Pointage::PAUSE_DEBUT => [Pointage::PAUSE_FIN],

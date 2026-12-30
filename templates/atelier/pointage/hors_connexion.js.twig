@@ -1,0 +1,52 @@
+{# Garde la page des prénoms utilisable quand le réseau est coupé. Le cache est rempli par pointage_controller.js. #}
+{% autoescape 'js' %}
+const ACCUEIL = '{{ path('pointage_accueil') }}';
+const CACHE = 'pointage-hors-connexion';
+const DELAI = 8000;
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener('fetch', (event) => {
+    const { request } = event;
+    const { origin, pathname } = new URL(request.url);
+
+    if (origin !== self.location.origin) {
+        return;
+    }
+
+    if (request.mode === 'navigate' && (pathname === ACCUEIL || pathname.startsWith(`${ACCUEIL}/`))) {
+        event.respondWith(naviguer(request, pathname));
+    } else if (request.method === 'GET' && pathname.startsWith('/assets/')) {
+        event.respondWith(garde(request).then((reponse) => reponse ?? fetch(request)));
+    }
+});
+
+async function naviguer(request, pathname) {
+    try {
+        const reponse = await Promise.race([
+            fetch(request),
+            new Promise((_, refuser) => setTimeout(() => refuser(new Error('Délai dépassé')), DELAI)),
+        ]);
+
+        // Un site arrêté ou en cours de mise à jour vaut une coupure
+        if (reponse.status < 500) {
+            return reponse;
+        }
+    } catch {
+        // Pas de réseau : la suite montre la page gardée
+    }
+
+    if (pathname === ACCUEIL) {
+        return (await garde(ACCUEIL)) ?? Response.error();
+    }
+
+    const salarie = pathname.slice(ACCUEIL.length + 1).match(/^\d+/);
+
+    return Response.redirect(ACCUEIL + (salarie ? `#secours-${salarie[0]}` : ''), 302);
+}
+
+async function garde(request) {
+    return (await caches.open(CACHE)).match(request, { ignoreVary: true });
+}
+{% endautoescape %}

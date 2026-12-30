@@ -4,8 +4,11 @@ namespace App\Tests\Controller;
 
 use App\Entity\Intervenant;
 use App\Entity\Pointage;
+use App\Entity\PointageSecours;
+use App\Entity\ValidationSemaine;
 use App\Service\CodesPointage;
 use App\Service\Pointages;
+use App\Service\PointagesSecours;
 use App\Service\Tablette;
 use App\Tests\BaseDeDonneesTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -160,6 +163,59 @@ class PointageTest extends WebTestCase
 
         $page = $this->client->click($page->filter('.visages a')->link());
         $this->assertSame('/atelier/pointage', $page->filter('main')->attr('data-inactivite-url-value'));
+    }
+
+    public function testUnPointageDeSecoursAttendUnResponsable(): void
+    {
+        $salarie = $this->salarie('Mikel');
+        $adresse = "/atelier/pointage/{$salarie->getId()}/secours";
+        // Horloge de la tablette en avance d'un jour : seul l'écart de deux minutes compte
+        $envoye = (time() + 86400) * 1000;
+        $envoi = ['type' => Pointage::ARRIVEE, 'cle' => 'cle-de-secours-numero-1', 'appuye_a' => (string) ($envoye - 120000), 'envoye_a' => (string) $envoye];
+
+        $this->client->request('POST', $adresse, $envoi);
+        $this->assertResponseStatusCodeSame(404, 'un autre appareil que la tablette');
+
+        $this->activerLaTablette();
+
+        foreach ([1, 2] as $essai) {
+            $this->client->request('POST', $adresse, $envoi);
+            $this->assertResponseIsSuccessful("envoi $essai");
+        }
+
+        $secours = $this->em->getRepository(PointageSecours::class)->findAll();
+        $this->assertCount(1, $secours);
+        $this->assertEqualsWithDelta(time() - 120, $secours[0]->getMoment()->getTimestamp(), 10);
+        $this->assertCount(0, $this->em->getRepository(Pointage::class)->findAll(), 'rien ne compte avant validation');
+
+        $lundi = $secours[0]->getMoment()->modify('monday this week')->format('Y-m-d');
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+        $this->client->request('GET', '/admin/heures?lundi='.$lundi);
+        $this->client->submitForm('Refuser');
+        $this->assertStringContainsString('pourquoi vous refusez', $this->client->followRedirect()->text());
+        $this->client->submitForm('Accepter');
+        $this->assertStringNotContainsString('Pointages de secours', $this->client->followRedirect()->text());
+
+        $pointages = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Pointage::class)->findAll();
+        $this->assertCount(1, $pointages);
+        $this->assertSame(Pointage::SOURCE_SECOURS, $pointages[0]->getSource());
+        $this->assertStringContainsString('validé par', $pointages[0]->getSaisiPar());
+    }
+
+    public function testUnSecoursEnAttentePermetLaSuiteEtBloqueLaSemaine(): void
+    {
+        $salarie = $this->salarie('Mikel');
+        $secours = static::getContainer()->get(PointagesSecours::class);
+        $secours->recevoir($salarie, Pointage::ARRIVEE, new \DateTimeImmutable('today 00:00:01'), 'cle-de-secours-numero-1');
+        $this->assertContains(Pointage::DEPART, static::getContainer()->get(Pointages::class)->actionsPossibles($salarie));
+
+        $lundi = new \DateTimeImmutable('monday last week');
+        $secours->recevoir($salarie, Pointage::ARRIVEE, $lundi->setTime(8, 0), 'cle-de-secours-numero-2');
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+        $this->client->request('GET', '/admin/heures?lundi='.$lundi->format('Y-m-d'));
+        $this->client->submitForm('Valider la semaine');
+        $this->assertStringContainsString("d'abord les pointages de secours", $this->client->followRedirect()->text());
+        $this->assertCount(0, $this->em->getRepository(ValidationSemaine::class)->findAll());
     }
 
     public function testUneCorrectionLaisseLOriginalVisible(): void
