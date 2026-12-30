@@ -107,11 +107,33 @@ export function creerBateau(canvas, calme) {
   cyl(.004, .006, .1, -.1, .79, 0, 'elec', 'metal', bateau, 10); cyl(.03, .034, .02, -.1, .845, 0, 'elec', 'blanc');
   cyl(.004, .006, .06, .08, .77, .1, 'elec', 'metal', bateau, 10); cyl(.022, .022, .018, .08, .805, .1, 'elec', 'fonce');
   poser(profil([[-.35, .4], [-.36, .54], [-.345, .545], [-.335, .4]], .15, .004), 'elec', 'verre');
+  // Antenne satellite plate sur le toit de la timonerie, à bâbord des feux
+  const ANT = { x: -.19, z: .115 };
+  cyl(.038, .042, .016, ANT.x, .746, ANT.z, 'elec', 'blanc', bateau, 24);
+  cyl(.013, .013, .04, ANT.x, .772, ANT.z, 'elec', 'metal', bateau, 12);
+  const plaque = new T.BoxGeometry(.14, .012, .11);
+  plaque.rotateZ(.28);
+  plaque.translate(ANT.x, .80, ANT.z);
+  poser(plaque, 'elec', 'fonce', { angle: 40 });
+  // Ondes du signal. Le groupe pivote vers la caméra dans cadrer(), sinon l'éventail s'aplatit en tournant.
+  const signal = new T.Group();
+  signal.position.set(ANT.x, .888, ANT.z);
+  bateau.add(signal);
+  poser(new T.SphereGeometry(.0095, 12, 8), 'elec', 'metal', { dans: signal, angle: 0 });
+  for (const r of [.032, .055, .078]) {
+    const onde = new T.TorusGeometry(r, .0055, 8, 24, 1.2);
+    onde.rotateZ(Math.PI / 2 - .6);
+    poser(onde, 'elec', 'metal', { dans: signal, angle: 0 });
+  }
   // Coffres du cockpit
   poser(profil([[-.93, .07], [-.93, .2], [-.8, .2], [-.8, .07]], .5, .014), 'coque', 'blanc', { angle: 40 });
 
-  // Moteur hors-bord
-  const moteur = new T.Group(); bateau.add(moteur);
+  // Moteur hors-bord. Le pivot porte l'axe de direction, au tableau arrière : le vérin hydraulique
+  // fait tourner le moteur autour de lui. Le groupe intérieur annule le décalage, pour que les
+  // pièces gardent les coordonnées absolues du reste de la maquette.
+  const AXE = -1.08;
+  const direction = new T.Group(); direction.position.set(AXE, 0, 0); bateau.add(direction);
+  const moteur = new T.Group(); moteur.position.set(-AXE, 0, 0); direction.add(moteur);
   poser(profil([[-1.33, .3], [-1.345, .42], [-1.32, .5], [-1.24, .535], [-1.11, .515], [-1.075, .45], [-1.08, .3]], .165, .03), 'moteur', 'fonce', { dans: moteur, angle: 50 });
   poser(profil([[-1.315, .262], [-1.33, .3], [-1.075, .3], [-1.09, .262]], .172, .01), 'moteur', 'metal', { dans: moteur, angle: 50 });
   poser(profil([[-1.27, .27], [-1.1, .27], [-1.115, -.02], [-1.135, -.2], [-1.235, -.2], [-1.225, -.02]], .066, .016), 'moteur', 'gris', { dans: moteur, angle: 50 });
@@ -136,7 +158,36 @@ export function creerBateau(canvas, calme) {
     fil([V(-1.04, .29, s * .05), V(-1.0, .36, s * .09), V(-.93, .33, s * .12), V(-.9, .21, s * .13)], .0075, 'hydro', 'fonce');
   }
   const dir = new T.CylinderGeometry(.013, .013, .2, 20); dir.rotateX(Math.PI / 2); dir.translate(-1.055, .285, 0); poser(dir, 'hydro', 'fonce', { angle: 40 });
-  const tige = new T.CylinderGeometry(.006, .006, .3, 16); tige.rotateX(Math.PI / 2); tige.translate(-1.055, .285, 0); poser(tige, 'hydro', 'metal', { angle: 0 });
+  const tige = new T.CylinderGeometry(.006, .006, .3, 16); tige.rotateX(Math.PI / 2); tige.translate(-1.055, .285, 0);
+  const tigeVerin = poser(tige, 'hydro', 'metal', { angle: 0 });
+
+  // Équipement de pont : porte-cannes sur les plats-bords, guindeau et ancre à l'étrave
+  const bord = (u, s, y = 0, r = 1) => { const p = point(u, 1, s); return V(p.x, p.y + y, p.z * r); };
+  for (const s of [-1, 1]) {
+    for (const u of [.2, .32, .44]) {
+      fil([bord(u, s, -.006, .99), bord(u, s, .016, 1.0)], .023, 'equipement', 'fonce');
+      fil([bord(u, s, .004, .99), bord(u, s, .125, 1.1)], .015, 'equipement', 'metal');
+    }
+  }
+  // Moteur électrique d'étrave, type Minn Kota : platine sur le pont, bras déployé devant l'étrave
+  const PROUE = bord(.93, 1).y + .012, AXEP = 1.245, BAS = PROUE - .46;
+  // Platine en porte-à-faux au-dessus de l'étrave, comme sur un bateau de pêche
+  poser(profil([[.96, PROUE - .004], [1.27, PROUE + .028], [1.27, PROUE + .058], [.96, PROUE + .03]], .1, .01), 'equipement', 'blanc', { angle: 40 });
+  // Tête de commande, inclinée vers le cockpit
+  poser(profil([[1.0, PROUE + .04], [1.14, PROUE + .055], [1.135, PROUE + .115], [.995, PROUE + .095]], .075, .012), 'equipement', 'blanc', { angle: 40 });
+  // Bras : il descend devant l'étrave, sans toucher la coque
+  cyl(.0115, .0115, .52, AXEP, BAS + .26, 0, 'equipement', 'metal', bateau, 14);
+  const embase = new T.CapsuleGeometry(.026, .08, 8, 20); embase.rotateZ(Math.PI / 2); embase.translate(AXEP, BAS, 0);
+  poser(embase, 'equipement', 'fonce', { angle: 0 });
+  const ogive = new T.ConeGeometry(.022, .035, 16); ogive.rotateZ(Math.PI / 2); ogive.translate(AXEP - .085, BAS, 0);
+  poser(ogive, 'equipement', 'fonce', { angle: 30 });
+  for (let i = 0; i < 3; i++) {
+    const pale = nappe(8, 8, (r, t) => { const R = .017 + r * .05, a = (t - .5) * 1.5 + r * .4; return V((t - .5) * .045 * (1 - r * .3), R * Math.cos(a), R * Math.sin(a)); });
+    pale.rotateX(i * Math.PI * 2 / 3); pale.translate(AXEP - .072, BAS, 0);
+    poser(pale, 'equipement', 'metal', { angle: 0 });
+  }
+  // Câble spiralé entre la tête et la platine
+  fil(serie(30, t => V(1.03 + .03 * Math.cos(t * 10), PROUE + .092 - t * .055, .042 + .03 * Math.sin(t * 10))), .0055, 'equipement', 'fonce');
 
   // Ber : le bateau est au sec, comme à l'atelier
   const SOL = -.6;
@@ -156,7 +207,8 @@ export function creerBateau(canvas, calme) {
   const VUES = {
     moteur: [[-.98, .06, 0], -.95, .16, 3.3, ['moteur']], elec: [[-.12, .66, 0], -.62, .36, 3.7, ['elec']],
     coque: [[.05, .1, 0], .62, .16, 5.1, ['coque', 'timonerie']], lo: [[.02, -.08, 0], .5, -.055, 4.9, ['carene', 'ber']],
-    hydro: [[-1.05, .13, 0], -.2, .2, 2.5, ['hydro']], tout: [[-.05, .17, 0], .72, .24, 5.7, ['moteur', 'elec', 'coque', 'timonerie', 'carene', 'hydro']],
+    hydro: [[-1.05, .13, 0], -.2, .2, 2.5, ['hydro']], equipement: [[.34, .08, 0], .86, .26, 5.9, ['equipement']],
+    tout: [[-.05, .17, 0], .72, .24, 5.7, ['moteur', 'elec', 'coque', 'timonerie', 'carene', 'hydro', 'equipement']],
   };
   let image = 0, vue = 'moteur', tour = 0, prise = null, visible = true, dernier = 0;
   const etat = { x: -.02, y: .14, z: 0, a: .3, h: .26, d: 6.6, allume: {} };
@@ -169,6 +221,7 @@ export function creerBateau(canvas, calme) {
     }
     camera.position.set(etat.x + Math.sin(etat.a) * Math.cos(etat.h) * etat.d, etat.y + Math.sin(etat.h) * etat.d, etat.z + Math.cos(etat.a) * Math.cos(etat.h) * etat.d);
     camera.lookAt(etat.x, etat.y, etat.z);
+    signal.rotation.y = Math.atan2(camera.position.x - signal.position.x, camera.position.z - signal.position.z);
   }
   function dessiner() { rendu.render(scene, camera); }
   function taille() {
@@ -188,6 +241,9 @@ export function creerBateau(canvas, calme) {
     const dt = Math.min(.05, (t - dernier) / 1000); dernier = t;
     if (prise == null) tour += Math.cos(t / 5200) * dt * .055;
     helice.rotation.x += dt * (etat.allume.moteur ?? 0) * 5;
+    // Le moteur balaie bâbord tribord quand l'hydraulique est en avant, et la tige du vérin suit
+    direction.rotation.y = Math.sin(t / 1500) * .3 * (etat.allume.hydro ?? 0);
+    tigeVerin.position.z = Math.sin(direction.rotation.y) * .085;
     cadrer(1 - Math.exp(-dt * 3.4)); dessiner();
   }
   taille();

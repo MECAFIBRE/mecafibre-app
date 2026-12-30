@@ -6,6 +6,7 @@ use App\Entity\Article;
 use App\Entity\Bateau;
 use App\Service\AnnoncesBateaux;
 use App\Service\Articles;
+use App\Site\Activites;
 use App\Tests\BaseDeDonneesTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -124,7 +125,7 @@ class SiteTest extends WebTestCase
         $this->assertResponseHeaderSame('Content-Type', 'application/xml');
         $plan = simplexml_load_string($this->client->getResponse()->getContent());
         $adresses = array_map(static fn ($page) => parse_url((string) $page->loc, \PHP_URL_PATH), iterator_to_array($plan->url, false));
-        $this->assertCount(6 + 6 + 1 + 5, $adresses);
+        $this->assertCount(6 + \count(Activites::TOUTES) + 1 + 5, $adresses);
         $this->assertContains('/bateaux-a-vendre/visible-2016', $adresses);
 
         foreach ($adresses as $adresse) {
