@@ -23,6 +23,11 @@
         </form>
     {% else %}
         <p style="margin-bottom: 18px">Rien n'est encore changé. <a href="{{ path('admin_navire_fusionner', {id: autre.id, avec: navire.id}) }}">Garder plutôt l'autre fiche</a></p>
+        <ul class="etapes">
+            <li>Les tickets, interventions, photos, moteurs et notes des deux fiches sont tous gardés.</li>
+            <li>Les propriétaires des deux fiches sont gardés. Vous pourrez ensuite retirer celui qui est en trop.</li>
+            <li>Les valeurs non choisies sont recopiées dans les notes internes.</li>
+        </ul>
         <form method="post" action="{{ path('admin_navire_fusionner', {id: navire.id, avec: autre.id}) }}" data-turbo-confirm="Réunir ces deux fiches ? La fiche « {{ autre.nom }} » disparaît, son contenu passe sur l'autre.">
             <div class="defile">
                 <table class="tableau-heures comparaison">
@@ -46,11 +51,6 @@
                     </tbody>
                 </table>
             </div>
-            <ul class="etapes">
-                <li>Les tickets, interventions, photos, moteurs et notes des deux fiches sont tous gardés.</li>
-                <li>Les propriétaires des deux fiches sont gardés. Vous pourrez ensuite retirer celui qui est en trop.</li>
-                <li>Les valeurs non choisies sont recopiées dans les notes internes.</li>
-            </ul>
             {{ include('gestion/_jeton.html.twig') }}
             <div class="actions"><button class="bouton principal">Fusionner les deux fiches</button><a class="bouton" href="{{ path('admin_navire_voir', {id: navire.id}) }}">Annuler</a></div>
         </form>
