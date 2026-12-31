@@ -5,6 +5,7 @@ namespace App\Twig;
 use App\Entity\Article;
 use App\Entity\Bateau;
 use App\Entity\Piece;
+use App\Site\Entreprise;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpFoundation\UrlHelper;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -35,24 +36,24 @@ class DonneesStructureesExtension
             'image' => $this->fichier('images/partage.jpg'),
             'address' => [
                 '@type' => 'PostalAddress',
-                'streetAddress' => '8 rue des Orangers',
+                'streetAddress' => Entreprise::RUE,
                 'postalCode' => '64700',
                 'addressLocality' => 'Hendaye',
                 'addressCountry' => 'FR',
             ],
             'geo' => [
                 '@type' => 'GeoCoordinates',
-                'latitude' => 43.3679,
-                'longitude' => -1.7812,
+                'latitude' => 43.3690,
+                'longitude' => -1.7807,
             ],
-            'hasMap' => 'https://www.google.com/maps/dir/?api=1&destination=8+rue+des+Orangers+64700+Hendaye',
-            'openingHoursSpecification' => [
+            'hasMap' => Entreprise::FICHE_GOOGLE,
+            'openingHoursSpecification' => array_map(static fn (array $plage) => [
                 '@type' => 'OpeningHoursSpecification',
                 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-                'opens' => '08:00',
-                'closes' => '18:00',
-            ],
-            'areaServed' => ['Hendaye', 'Hondarribia', 'Saint-Jean-de-Luz', 'Anglet', 'Bayonne', 'Capbreton', 'Arcachon', 'Royan', 'La Rochelle'],
+                'opens' => $plage[0],
+                'closes' => $plage[1],
+            ], [['08:00', '12:00'], ['13:00', '18:00']]),
+            'areaServed' => [...Entreprise::PORTS, 'Sud-Ouest atlantique', 'Pays basque espagnol'],
         ]);
     }
 

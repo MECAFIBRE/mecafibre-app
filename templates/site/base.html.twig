@@ -46,8 +46,8 @@
             <div class="largeur">
                 <div><img src="{{ asset('images/logo-blanc.webp') }}" alt="MECAFIBRE" width="576" height="175" loading="lazy"></div>
                 <div>{% for route, libelle in pages_du_site %}<a href="{{ path(route) }}">{{ libelle }}</a>{% endfor %}</div>
-                <div><a href="tel:+33672858360">06 72 85 83 60</a><a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a>Lundi au vendredi, 8 h à 18 h</div>
-                <div>8 rue des Orangers<br>64700 Hendaye<br><br><a href="{{ path('mentions_legales') }}">Mentions légales</a><a href="{{ path('confidentialite') }}">Confidentialité</a><a href="{{ path('cookies') }}">Cookies</a></div>
+                <div><a href="tel:+33672858360">06 72 85 83 60</a><a href="mailto:contact@mecafibre.com">contact@mecafibre.com</a>{{ constant('App\\Site\\Entreprise::HORAIRES') }}</div>
+                <div>{{ constant('App\\Site\\Entreprise::RUE') }}<br>64700 Hendaye<br><br><a href="{{ path('mentions_legales') }}">Mentions légales</a><a href="{{ path('confidentialite') }}">Confidentialité</a><a href="{{ path('cookies') }}">Cookies</a></div>
             </div>
         </footer>
     </body>
