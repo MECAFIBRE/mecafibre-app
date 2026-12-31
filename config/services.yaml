@@ -35,7 +35,7 @@ services:
 
     App\Service\Tablette:
         arguments:
-            $secretTablette: '%env(default::string:TABLETTE_SECRET)%'
+            $secretTablette: '%env(string:TABLETTE_SECRET)%'
             $secretApplication: '%kernel.secret%'
 
     App\Service\ValidationsSemaine:

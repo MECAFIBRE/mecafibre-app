@@ -56,7 +56,7 @@ class Pointage
     private string $saisiPar = '';
 
     /** Ligne remplacée par celle-ci. L'ancienne reste visible dans l'historique. */
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?self $corrige = null;
 
