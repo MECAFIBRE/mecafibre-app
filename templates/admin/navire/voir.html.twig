@@ -13,6 +13,7 @@
             <h1>{{ navire.nom }}</h1>
             <p>{{ [navire.immatriculation, navire.typeLibelle, navire.situationLibelle]|filter(v => v)|join(', ') }}</p>
         </div>
+        <a class="bouton principal" href="{{ path('admin_ticket_nouveau', {navire: navire.id}) }}">Nouveau ticket</a>
         <a class="bouton" href="{{ path('admin_navire_modifier', {id: navire.id}) }}">Modifier</a>
     </div>
 

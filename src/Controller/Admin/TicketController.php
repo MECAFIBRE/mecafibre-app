@@ -65,7 +65,7 @@ class TicketController extends AbstractController
     }
 
     #[Route('/nouveau', name: 'nouveau', methods: ['GET', 'POST'])]
-    public function nouveau(Request $request, DemandeRepository $demandes, #[CurrentUser] Utilisateur $utilisateur, #[MapQueryParameter] ?int $demande = null): Response
+    public function nouveau(Request $request, DemandeRepository $demandes, NavireRepository $navires, #[CurrentUser] Utilisateur $utilisateur, #[MapQueryParameter] ?int $demande = null): Response
     {
         $ticket = new Ticket();
         $origine = null === $demande ? null : $demandes->find($demande);
@@ -76,16 +76,25 @@ class TicketController extends AbstractController
                 ->setBateauModele($origine->getBateauModele())->setDescription((string) $origine->getMessage());
         }
 
+        // Le choix « Pas dans la liste » envoie une valeur vide
+        $choix = $request->query->getString('navire');
+        $navire = ctype_digit($choix) ? $navires->find((int) $choix) : null;
+
+        if (null !== $navire) {
+            $this->gestion->preremplir($ticket, $navire);
+        }
+
         $form = $this->createForm(TicketType::class, $ticket)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $origine?->setStatut(Demande::STATUT_TRAITEE);
-            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom(), null === $origine ? 'Ticket créé' : \sprintf('Ticket créé depuis la demande %d', $origine->getId()));
+            $libelle = null === $origine ? 'Ticket créé' : \sprintf('Ticket créé depuis la demande %d', $origine->getId());
+            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom(), null === $navire ? $libelle : \sprintf('%s, relié au navire %s', $libelle, $navire->getNom()));
 
             return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('admin/ticket/formulaire.html.twig', ['form' => $form, 'ticket' => $ticket]);
+        return $this->render('admin/ticket/formulaire.html.twig', ['form' => $form, 'ticket' => $ticket, 'demande' => $origine]);
     }
 
     #[Route('/{id}/modifier', name: 'modifier', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]

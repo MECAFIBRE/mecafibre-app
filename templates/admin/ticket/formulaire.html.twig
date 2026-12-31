@@ -4,6 +4,20 @@
 
 {% block contenu %}
     <h1>{{ ticket.id ? 'Modifier le ticket ' ~ ticket.id : 'Nouveau ticket' }}</h1>
+    {% if not ticket.id %}
+        {% set navires = tous_les_navires() %}
+        {% if navires %}
+            <form method="get" action="{{ path('admin_ticket_nouveau') }}" class="choix-navire" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
+                {% if demande %}<input type="hidden" name="demande" value="{{ demande.id }}">{% endif %}
+                <label for="choix-navire">Navire déjà enregistré</label>
+                <select id="choix-navire" name="navire">
+                    <option value="">Pas dans la liste</option>
+                    {% for navire in navires %}<option value="{{ navire.id }}" {% if navire == ticket.navire %}selected{% endif %}>{{ navire.nom }}{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}, {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</option>{% endfor %}
+                </select>
+                <p class="discret">{{ ticket.navire ? 'Le ticket sera relié à ce navire. Vérifiez les informations reprises de sa fiche.' : 'Choisissez-le en premier : le bateau et le client se remplissent tout seuls.' }}</p>
+            </form>
+        {% endif %}
+    {% endif %}
     {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
         {{ form_errors(form) }}
         <fieldset><legend>Bateau</legend>{{ form_row(form.bateauNom) }}{{ form_row(form.place) }}{{ form_row(form.immatriculation) }}{{ form_row(form.bateauModele) }}</fieldset>

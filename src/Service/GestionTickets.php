@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\EvenementTicket;
 use App\Entity\Intervenant;
 use App\Entity\Intervention;
+use App\Entity\Navire;
 use App\Entity\NoteTicket;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,6 +35,23 @@ class GestionTickets
     public function peut(Ticket $ticket, string $transition): bool
     {
         return !$ticket->isSpam() && $this->workflow->can($ticket, $transition);
+    }
+
+    /** Relie un nouveau ticket à un navire connu et reprend sa fiche. Le client d'une demande reste prioritaire. */
+    public function preremplir(Ticket $ticket, Navire $navire): void
+    {
+        $ticket->setNavire($navire)->setBateauNom((string) $navire->getNom())->setImmatriculation($navire->getImmatriculation())
+            ->setPlace($navire->getPonton().$navire->getPlace())
+            ->setBateauModele(trim($navire->getConstructeur().' '.$navire->getModele()) ?: $ticket->getBateauModele());
+
+        $proprietaire = $navire->getProprietaires()[0] ?? null;
+
+        if (null === $proprietaire || '' !== (string) $ticket->getPrenom()) {
+            return;
+        }
+
+        [$prenom, $nom] = explode(' ', $proprietaire->getNom().' ', 2);
+        $ticket->setPrenom($prenom)->setNom(trim($nom))->setTelephone((string) $proprietaire->getTelephone())->setEmail($proprietaire->getEmail());
     }
 
     public function creer(Ticket $ticket, string $auteur, string $libelle = 'Ticket créé'): void
