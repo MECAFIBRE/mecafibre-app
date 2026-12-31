@@ -22,8 +22,9 @@ class ChoixProprietaireType extends AbstractType
                 'class' => Proprietaire::class,
                 'query_builder' => static fn (EntityRepository $depot) => $depot->createQueryBuilder('p')->orderBy('p.nomCompare', 'ASC'),
                 'choice_label' => static fn (Proprietaire $p) => $p->getNom().($p->getTelephone() ? ', '.$p->getTelephone() : ''),
-                'placeholder' => 'Aucun, je le crée ci-dessous',
+                'placeholder' => 'Nouveau propriétaire à créer ci-dessous',
                 'required' => false,
+                'attr' => ['data-controller' => 'liste-recherche', 'data-liste-recherche-invite-value' => 'Cherchez par nom ou téléphone'],
             ])
             ->add('nouveau', ProprietaireType::class, ['label' => false, 'required' => false, 'constraints' => [new Assert\Valid()]]);
     }

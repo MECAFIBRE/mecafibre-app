@@ -97,6 +97,15 @@
 .admin .formulaire.carte { padding: 0; background: none; }
 .admin .formulaire { gap: 38px; }
 .admin .choix-navire { display: grid; gap: 8px; max-width: 560px; margin-bottom: 34px; }
+.admin .liste-recherche { position: relative; }
+.admin .liste-recherche input { width: 100%; padding-right: 40px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230e1a22' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 15px center; }
+.admin .liste-recherche [role=listbox] { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid var(--encre); border-radius: 2px; box-shadow: 0 12px 28px rgb(14 26 34 / .14); }
+.admin .liste-recherche [role=option] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 12px 14px; font-size: 16px; font-weight: 400; cursor: pointer; }
+.admin .liste-recherche [role=option] + [role=option] { border-top: 1px solid var(--clair); }
+.admin .liste-recherche [aria-selected=true] { font-weight: 600; }
+.admin .liste-recherche [role=option]:is(.active, :hover) { background: var(--clair); }
+.admin .liste-recherche small { font-size: 14px; font-weight: 400; color: var(--gris); }
+.admin .liste-recherche p { margin: 0; padding: 12px 14px 6px; font-size: 14px; color: var(--gris); }
 .admin .formulaire legend { margin-bottom: 16px; font-size: 23px; font-weight: 500; }
 .admin .choix-intervenant { gap: 0; border-bottom: 1px solid var(--trait); }
 .admin .choix-intervenant label { padding: 13px 4px; background: none; border: 0; border-top: 1px solid var(--trait); border-radius: 0; }

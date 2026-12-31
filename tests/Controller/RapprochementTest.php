@@ -97,7 +97,7 @@ class RapprochementTest extends WebTestCase
         $page = $this->client->request('GET', '/admin/tickets/nouveau?client='.$alix->getId().'&navire=');
         $this->assertInputValueSame('ticket[prenom]', 'Alix');
         $this->assertInputValueSame('ticket[bateauNom]', '');
-        $this->assertCount(2, $page->filter('#clients option'));
+        $this->assertCount(3, $page->filter('#choix-client option'));
 
         // Une société sans téléphone ni bateau : le bateau saisi lui revient, sans seconde fiche
         $this->client->request('GET', '/admin/tickets/nouveau?client='.$societe->getId());

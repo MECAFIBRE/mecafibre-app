@@ -5,24 +5,17 @@
 {% block contenu %}
     <h1>{{ ticket.id ? 'Modifier le ticket ' ~ ticket.id : 'Nouveau ticket' }}</h1>
     {% if not ticket.id %}
-        {% macro nom_client(p) %}{{ [p.nom, p.telephone ?: p.email]|filter(v => v)|join(', ') }}{% endmacro %}
         {% macro option_navire(navire, choisi) %}<option value="{{ navire.id }}" {% if navire == choisi %}selected{% endif %}>{{ [navire.nom, navire.immatriculation, navire.proprietaires|map(p => p.nom)|join(' et ')]|filter(v => v)|join(', ') }}</option>{% endmacro %}
         {% set navires = tous_les_navires() %}
         {% set autres = navires|filter(n => n not in ses_navires) %}
         {% if clients %}
-            <form method="get" action="{{ path('admin_ticket_nouveau') }}" class="choix-navire" data-controller="choix-client">
+            <form method="get" action="{{ path('admin_ticket_nouveau') }}" class="choix-navire" data-controller="envoi-auto" data-action="change->envoi-auto#envoyer">
                 {% if demande %}<input type="hidden" name="demande" value="{{ demande.id }}">{% endif %}
-                <input type="hidden" name="client" value="{{ client.id|default }}" data-choix-client-target="client">
                 <label for="choix-client">Client déjà enregistré</label>
-                <input type="search" id="choix-client" list="clients" autocomplete="off" placeholder="Tapez le début de son nom" value="{{ client ? _self.nom_client(client) }}" data-choix-client-target="texte" data-action="input->choix-client#saisir change->choix-client#choisir keydown.enter->choix-client#valider">
-                {% set libelles = [] %}
-                <datalist id="clients">
-                    {% for p in clients %}
-                        {% set libelle = _self.nom_client(p)|trim %}
-                        <option value="{{ libelle }}{% if libelle in libelles %} (fiche {{ p.id }}){% endif %}" data-id="{{ p.id }}" data-choix-client-target="option"></option>
-                        {% set libelles = libelles|merge([libelle]) %}
-                    {% endfor %}
-                </datalist>
+                <select id="choix-client" name="client" data-controller="liste-recherche" data-liste-recherche-invite-value="Cherchez par nom ou téléphone">
+                    <option value="">Nouveau client</option>
+                    {% for p in clients %}<option value="{{ p.id }}" {% if p == client %}selected{% endif %}>{{ [p.nom, p.telephone ?: p.email]|filter(v => v)|join(', ') }}</option>{% endfor %}
+                </select>
                 <p class="discret">{% if client %}Ses coordonnées sont reprises ci-dessous.{% if ses_navires|length > 1 %} Ce client a {{ ses_navires|length }} bateaux : choisissez lequel.{% elseif not ses_navires %} Aucun bateau à son nom : celui que vous saisissez lui sera ajouté.{% endif %}{% else %}Choisissez-le en premier : ses coordonnées et son bateau se remplissent tout seuls.{% endif %}</p>
             </form>
         {% endif %}
@@ -31,7 +24,7 @@
                 {% if demande %}<input type="hidden" name="demande" value="{{ demande.id }}">{% endif %}
                 {% if client %}<input type="hidden" name="client" value="{{ client.id }}">{% endif %}
                 <label for="choix-navire">Navire déjà enregistré</label>
-                <select id="choix-navire" name="navire">
+                <select id="choix-navire" name="navire" data-controller="liste-recherche" data-liste-recherche-invite-value="Cherchez par nom, immatriculation ou propriétaire">
                     <option value="">Pas dans la liste</option>
                     {% if ses_navires %}<optgroup label="Bateaux de {{ client.nom }}">{% for navire in ses_navires %}{{ _self.option_navire(navire, ticket.navire) }}{% endfor %}</optgroup><optgroup label="Autres bateaux">{% endif %}
                     {% for navire in autres %}{{ _self.option_navire(navire, ticket.navire) }}{% endfor %}
