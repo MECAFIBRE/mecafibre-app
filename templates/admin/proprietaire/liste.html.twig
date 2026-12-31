@@ -5,6 +5,7 @@
 {% block contenu %}
     <div class="titre">
         <h1>Propriétaires</h1>
+        <a class="bouton" href="{{ path('admin_navire_import') }}">Importer des clients</a>
         <a class="bouton" href="{{ path('admin_navire_liste') }}">Retour aux navires</a>
     </div>
 
@@ -19,7 +20,7 @@
                 <span><strong>{{ proprietaire.nom }}</strong><br>{{ [proprietaire.telephone, proprietaire.email]|filter(v => v)|join(', ') }}</span>
                 <span class="etat">{{ proprietaire.proprietes|filter(p => p.estActuelle)|map(p => p.navire.nom)|join(', ') }}</span>
             </a>
-        {% else %}<p class="vide">{{ q ? 'Aucun propriétaire ne correspond.' : "Aucun propriétaire. Ils se créent en ajoutant un navire." }}</p>{% endfor %}
+        {% else %}<p class="vide">{{ q ? 'Aucun propriétaire ne correspond.' : "Aucun propriétaire. Ils se créent en ajoutant un navire ou en important un fichier de clients." }}</p>{% endfor %}
     </div>
 
     {% if pages > 1 %}

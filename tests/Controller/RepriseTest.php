@@ -102,6 +102,39 @@ class RepriseTest extends WebTestCase
         $this->assertSame('Hendaye', $em->getRepository(Navire::class)->findOneBy(['nom' => 'Mouette'])->getPort(), 'une fiche existante ne change pas');
     }
 
+    public function testImportDeClientsSansBateau(): void
+    {
+        $this->navire('Mouette', (new Proprietaire())->setNom('Alix Fictif')->setTelephone('06 39 98 00 01'));
+        $fichier = $this->excel([
+            ['Nom du bateau', 'Propriétaire', 'Téléphone', 'Email', 'Adresse', 'Port'],
+            ['', 'ALIX FICTIF', '+33 6 39 98 00 01', '', '', ''],
+            ['', 'Alix Fictif', '06 39 98 00 08', '', '', ''],
+            ['', 'Camille Fictif', '', 'camille@example.com', '1 rue Fictive, 64700 Hendaye', ''],
+            ['', 'Camille et Sacha', '', 'Camille@example.com', '', ''],
+            ['', 'Dominique Fictif', '', '', '', ''],
+            ['', 'Sacha Fictif', '', '', '', 'Hendaye'],
+        ]);
+
+        $page = $this->apercu($fichier, 'clients.xlsx');
+        $etats = $page->filter('tbody tr td:last-child span')->each(static fn (Crawler $n) => $n->text());
+        $this->assertSame(['Déjà enregistré', 'À vérifier', 'Nouveau', 'À vérifier', 'Nouveau', 'À corriger'], $etats);
+
+        $this->client->submitForm('Ajouter les lignes cochées');
+        $this->assertResponseRedirects('/admin/navires/proprietaires');
+        $texte = $this->client->followRedirect()->text();
+        $this->assertStringContainsString('Clients sans bateau ajoutés : 2.', $texte);
+        $this->assertSame([1, 3], [$this->nombre(Navire::class), $this->nombre(Proprietaire::class)]);
+
+        // Un second envoi du même fichier n'ajoute rien
+        $this->apercu($fichier, 'clients.xlsx');
+        $this->client->submitForm('Ajouter les lignes cochées');
+        $this->assertSame(3, $this->nombre(Proprietaire::class));
+
+        // Le client se choisit ensuite pour un nouveau navire
+        $page = $this->client->request('GET', '/admin/navires/nouveau');
+        $this->assertStringContainsString('Camille Fictif', $page->filter('form.formulaire')->text());
+    }
+
     public function testImportCsvDeWindowsEtFichiersRefuses(): void
     {
         $fichier = $this->fichier(mb_convert_encoding("Nom du bateau;Propriétaire;Téléphone\r\nÉtoile;Alix Fictif;0639980001\r\n", 'Windows-1252', 'UTF-8'));

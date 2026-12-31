@@ -8,7 +8,7 @@
     {% if analyse is null %}
         <ol class="etapes">
             <li><a href="{{ path('admin_navire_import_modele') }}" data-turbo="false">Téléchargez le modèle Excel</a>.</li>
-            <li>Remplissez une ligne par bateau. Seuls le nom du bateau et le propriétaire sont obligatoires.</li>
+            <li>Remplissez une ligne par bateau. Pour un client sans bateau, laissez vides les colonnes du bateau.</li>
             <li>Choisissez le fichier ci-dessous. Un aperçu s'affiche : rien n'est enregistré avant votre accord.</li>
         </ol>
         <form method="post" enctype="multipart/form-data" action="{{ path('admin_navire_import_apercu') }}" class="carte" style="max-width: 620px">
@@ -30,7 +30,7 @@
                         <tr>
                             <td>{% if l.etat != 'erreur' %}<input type="checkbox" name="garder[]" value="{{ loop.index0 }}" aria-label="Ajouter la ligne {{ loop.index + 1 }}" {% if l.etat == 'nouveau' %}checked{% endif %}>{% endif %}</td>
                             <td>{{ loop.index + 1 }}</td>
-                            <td><strong>{{ l.ligne.bateau }}</strong><br><small>{{ [l.ligne.immatriculation, l.ligne.constructeur, l.ligne.modele, l.ligne.port, l.ligne.ponton ~ l.ligne.place]|filter(v => v)|join(', ') }}</small></td>
+                            <td>{% if l.ligne.bateau %}<strong>{{ l.ligne.bateau }}</strong>{% else %}<span class="discret">Aucun</span>{% endif %}<br><small>{{ [l.ligne.immatriculation, l.ligne.constructeur, l.ligne.modele, l.ligne.port, l.ligne.ponton ~ l.ligne.place]|filter(v => v)|join(', ') }}</small></td>
                             <td>{{ l.ligne.proprietaire }}<br><small>{{ [l.ligne.telephone, l.ligne.email]|filter(v => v)|join(', ') }}</small></td>
                             <td><span class="{{ {nouveau: 'libre', doute: 'statut statut-standby', connu: 'statut', erreur: 'pris'}[l.etat] }}">{{ etats[l.etat] }}</span>{% if l.message %}<br><small>{{ l.message }}</small>{% endif %}</td>
                         </tr>

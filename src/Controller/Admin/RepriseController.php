@@ -96,10 +96,14 @@ class RepriseController extends AbstractController
             }
         }
 
-        $nombre = $import->importer($choisies, (string) $utilisateur->getPrenomNom());
-        $this->addFlash($nombre ? 'succes' : 'info', $nombre ? \sprintf('Navires ajoutés : %d.', $nombre) : "Rien n'a été ajouté.");
+        $nombres = $import->importer($choisies, (string) $utilisateur->getPrenomNom());
+        $ajouts = array_filter([
+            $nombres['navires'] ? \sprintf('Navires ajoutés : %d.', $nombres['navires']) : '',
+            $nombres['clients'] ? \sprintf('Clients sans bateau ajoutés : %d.', $nombres['clients']) : '',
+        ]);
+        $this->addFlash($ajouts ? 'succes' : 'info', implode(' ', $ajouts) ?: "Rien n'a été ajouté.");
 
-        return $this->redirectToRoute('admin_navire_liste', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute($nombres['clients'] && !$nombres['navires'] ? 'admin_navire_proprietaire_liste' : 'admin_navire_liste', [], Response::HTTP_SEE_OTHER);
     }
 
     public static function telechargement(string $contenu, string $type, string $nom): Response

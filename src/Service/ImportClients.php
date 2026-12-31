@@ -111,23 +111,36 @@ class ImportClients
     /**
      * @param list<array<string, string>> $lignes Lignes choisies par l'admin
      *
-     * @return int Nombre de navires ajoutés
+     * @return array{navires: int, clients: int} Navires ajoutés, et clients ajoutés sans navire
      */
-    public function importer(array $lignes, string $auteur): int
+    public function importer(array $lignes, string $auteur): array
     {
-        return $this->em->wrapInTransaction(function () use ($lignes, $auteur): int {
-            $nombre = 0;
+        return $this->em->wrapInTransaction(function () use ($lignes, $auteur): array {
+            $nombres = ['navires' => 0, 'clients' => 0];
 
             foreach ($lignes as $ligne) {
                 [$navire, $proprietaire] = $this->construire($ligne);
 
-                if ('' === $this->erreur($ligne, $navire, $proprietaire)) {
-                    $this->gestion->creer($navire, $this->proprietaireConnu($ligne) ?? $proprietaire, $auteur);
-                    ++$nombre;
+                if ('' !== $this->erreur($ligne, $navire, $proprietaire)) {
+                    continue;
                 }
+
+                if (self::sansNavire($ligne)) {
+                    // Coché malgré un doute, le client est ajouté ; déjà connu sous ce nom, il ne l'est pas deux fois
+                    if ('connu' !== $this->examinerClient($ligne, $proprietaire, [])[0]) {
+                        $this->em->persist($proprietaire->setNotes('' === $ligne['notes'] ? null : $ligne['notes']));
+                        $this->em->flush();
+                        ++$nombres['clients'];
+                    }
+
+                    continue;
+                }
+
+                $this->gestion->creer($navire, $this->proprietaireConnu($ligne) ?? $proprietaire, $auteur);
+                ++$nombres['navires'];
             }
 
-            return $nombre;
+            return $nombres;
         });
     }
 
@@ -147,7 +160,8 @@ class ImportClients
 
         foreach ([
             ['Remplir la feuille « Clients »', 'Une ligne par bateau. Ne changez pas les titres de la première ligne.'],
-            ['Obligatoire', 'Le nom du bateau et le propriétaire. Laissez vide ce que vous ne savez pas.'],
+            ['Obligatoire', 'Le propriétaire. Laissez vide ce que vous ne savez pas.'],
+            ['Client sans bateau', 'Laissez vides toutes les colonnes du bateau : seul le client est ajouté.'],
             ['Plusieurs bateaux', 'Répétez le propriétaire, son téléphone et son email sur chaque ligne.'],
             ['Type', implode(', ', Navire::TYPES)],
             ['Année et heures moteur', 'Seulement des chiffres.'],
@@ -225,6 +239,10 @@ class ImportClients
             return ['erreur', $erreur];
         }
 
+        if (self::sansNavire($ligne)) {
+            return $this->examinerClient($ligne, $proprietaire, $precedentes);
+        }
+
         $candidats = $this->navires->ressemblants($ligne['bateau'], $ligne['immatriculation']);
         $connu = array_find($candidats, static fn (Navire $n) => ('' !== $navire->getImmatriculationComparee() && $navire->getImmatriculationComparee() === $n->getImmatriculationComparee())
             || ($navire->getNomCompare() === $n->getNomCompare() && array_any($n->getProprietaires(), static fn (Proprietaire $p) => $p->getNomCompare() === $proprietaire->getNomCompare())));
@@ -250,6 +268,49 @@ class ImportClients
         return null !== $existant && $existant->getNomCompare() !== $proprietaire->getNomCompare()
             ? ['doute', \sprintf('Ces coordonnées sont déjà celles de %s : le navire lui sera attribué.', $existant->getNom())]
             : ['nouveau', null === $existant ? '' : 'Propriétaire déjà enregistré.'];
+    }
+
+    /** @param array<string, string> $ligne */
+    private static function sansNavire(array $ligne): bool
+    {
+        return '' === implode('', array_diff_key($ligne, array_flip(['proprietaire', 'telephone', 'email', 'adresse', 'notes'])));
+    }
+
+    /**
+     * @param array<string, string>       $ligne
+     * @param list<array<string, string>> $precedentes
+     *
+     * @return array{0: 'nouveau'|'doute'|'connu', 1: string}
+     */
+    private function examinerClient(array $ligne, Proprietaire $proprietaire, array $precedentes): array
+    {
+        $memes = $this->proprietaires->memesCoordonnees($ligne['telephone'], $ligne['email']);
+        $homonymes = $this->proprietaires->findBy(['nomCompare' => $proprietaire->getNomCompare()]);
+
+        if (array_any($homonymes, static fn (Proprietaire $p) => '' === $ligne['telephone'].$ligne['email'] || \in_array($p, $memes, true))) {
+            return ['connu', 'Client déjà enregistré.'];
+        }
+
+        if ([] !== $homonymes) {
+            return ['doute', 'Un client du même nom est enregistré, avec d\'autres coordonnées.'];
+        }
+
+        if ([] !== $memes) {
+            return ['doute', \sprintf('Ces coordonnées sont déjà celles de %s.', $memes[0]->getNom())];
+        }
+
+        $telephone = Normalisation::telephone($ligne['telephone']);
+        $email = Normalisation::email($ligne['email']);
+
+        foreach ($precedentes as $rang => $autre) {
+            if ($proprietaire->getNomCompare() === Normalisation::texte($autre['proprietaire'])
+                || ('' !== $telephone && $telephone === Normalisation::telephone($autre['telephone']))
+                || ('' !== $email && $email === Normalisation::email($autre['email']))) {
+                return ['doute', \sprintf('Même nom ou mêmes coordonnées que la ligne %d du fichier, « %s ».', $rang + 2, $autre['proprietaire'])];
+            }
+        }
+
+        return ['nouveau', 'Client sans bateau.'];
     }
 
     /**
@@ -286,7 +347,7 @@ class ImportClients
             }
         }
 
-        foreach ([$navire, $proprietaire] as $objet) {
+        foreach (self::sansNavire($ligne) ? [$proprietaire] : [$navire, $proprietaire] as $objet) {
             foreach ($this->validateur->validate($objet) as $violation) {
                 $messages[] = (string) $violation->getMessage();
             }
