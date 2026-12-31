@@ -65,19 +65,25 @@ class Planning
     }
 
     /**
-     * Premier créneau libre à partir de maintenant, sur trois mois.
+     * Premier créneau à partir de maintenant, sur trois mois, où une équipe est libre au complet.
      *
-     * @param iterable<Intervenant> $intervenants
+     * @param list<list<Intervenant>> $equipes Équipes possibles
      */
-    public function premierCreneau(iterable $intervenants, int $minutes, ?Ticket $saufTicket = null): ?Creneau
+    public function premierCreneau(array $equipes, int $minutes, ?Ticket $saufTicket = null): ?Creneau
     {
         $maintenant = $this->clock->now();
         $limite = $maintenant->modify('+3 months');
         $candidats = [];
 
-        foreach ($intervenants as $intervenant) {
-            $occupes = $this->tickets->occupantLePlanning($maintenant->modify('-'.self::ETALEMENT_MAX), $limite->modify('+'.self::ETALEMENT_MAX), $intervenant);
-            $candidats[] = [$intervenant, $this->occupations($occupes, $saufTicket)];
+        foreach ($equipes as $equipe) {
+            $occupations = [];
+
+            foreach ($equipe as $intervenant) {
+                $occupes = $this->tickets->occupantLePlanning($maintenant->modify('-'.self::ETALEMENT_MAX), $limite->modify('+'.self::ETALEMENT_MAX), $intervenant);
+                array_push($occupations, ...$this->occupations($occupes, $saufTicket));
+            }
+
+            $candidats[] = [$equipe, $occupations];
         }
 
         for ($jour = $this->joursOuvres->prochain($maintenant); $jour < $limite; $jour = $this->joursOuvres->prochain($jour->modify('+1 day'))) {
@@ -90,9 +96,9 @@ class Planning
                     continue;
                 }
 
-                foreach ($candidats as [$intervenant, $occupations]) {
+                foreach ($candidats as [$equipe, $occupations]) {
                     if (null === $this->premierChevauchement($segments, $occupations)) {
-                        return new Creneau($intervenant, $debut);
+                        return new Creneau($equipe, $debut);
                     }
                 }
             }
@@ -125,7 +131,9 @@ class Planning
         foreach ($this->tickets->auPlanning($debut->modify('-'.self::ETALEMENT_MAX), $fin) as $ticket) {
             foreach ($this->segments($ticket) as $segment) {
                 if ($segment->debut >= $debut && $segment->debut < $fin) {
-                    $grille[$ticket->getIntervenant()->getId()][$segment->debut->format('Y-m-d')][] = new Occupation($ticket, $segment);
+                    foreach ($ticket->getIntervenants() as $intervenant) {
+                        $grille[$intervenant->getId()][$segment->debut->format('Y-m-d')][] = new Occupation($ticket, $segment);
+                    }
                 }
             }
         }

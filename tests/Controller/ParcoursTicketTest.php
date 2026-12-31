@@ -68,9 +68,9 @@ class ParcoursTicketTest extends WebTestCase
         // Sans intervenant, le ticket n'est pas planifié
         $this->client->submitForm('Attribuer et planifier', ['planification[heures]' => '1.5', 'planification[debut]' => '2027-01-05T09:00']);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('.carte', 'Choisissez un intervenant.');
+        $this->assertSelectorTextContains('.carte', 'Choisissez au moins une personne.');
 
-        $this->client->submitForm('Attribuer et planifier', ['planification[heures]' => '1.5', 'planification[debut]' => '2027-01-05T09:00', 'planification[intervenant]' => (string) $sylvain->getId()]);
+        $this->client->submitForm('Attribuer et planifier', ['planification[heures]' => '1.5', 'planification[debut]' => '2027-01-05T09:00', 'planification[intervenants]' => [(string) $sylvain->getId()]]);
         $this->assertResponseRedirects("/admin/tickets/$id");
         $this->assertSame('planifie', $this->relire($id)->getStatut());
 
@@ -101,7 +101,7 @@ class ParcoursTicketTest extends WebTestCase
         static::getContainer()->get(GestionTickets::class)->planifier($this->ticket($this->em, 'Ondine'), $sylvain, new \DateTimeImmutable('2027-01-05 09:00'), 120, 'Test');
         $id = $this->ticket($this->em)->getId();
         $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
-        $saisie = ['planification[heures]' => '1', 'planification[debut]' => '2027-01-05T10:00', 'planification[intervenant]' => (string) $sylvain->getId()];
+        $saisie = ['planification[heures]' => '1', 'planification[debut]' => '2027-01-05T10:00', 'planification[intervenants]' => [(string) $sylvain->getId()]];
 
         $this->client->request('GET', "/admin/tickets/$id");
         $this->client->submitForm('Attribuer et planifier', $saisie);

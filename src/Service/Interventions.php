@@ -34,8 +34,8 @@ class Interventions
             ->setType($ticket->getType())
             ->setDescription($ticket->getDescription());
 
-        if (null !== $ticket->getIntervenant()) {
-            $intervention->addIntervenant($ticket->getIntervenant());
+        foreach ($ticket->getIntervenants() as $intervenant) {
+            $intervention->addIntervenant($intervenant);
         }
 
         return $intervention;

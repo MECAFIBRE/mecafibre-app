@@ -8,12 +8,15 @@
 {% endmacro %}
 
 {% block contenu %}
+    {% set affectation = ticket.affectationDe(intervenant) %}
+    {% set collegues = ticket.affectations|filter(a => a.intervenant.id != intervenant.id) %}
+    {% set attendus = collegues|filter(a => not a.fini)|map(a => a.intervenant.prenom) %}
     {% set parametres = {intervenant: intervenant.id, ticket: ticket.id} %}
     {% if etape in ['termine', 'bloque', 'note-ajoutee'] %}
         <div class="confirmation">
             {{ include('atelier/_icone.html.twig', {nom: etape == 'bloque' ? 'pause' : 'ok'}) }}
             <h1>C'est enregistré</h1>
-            <p>{{ ticket.bateauNom }} : {% if etape == 'termine' %}terminé en {{ ticket.dureeReelle|duree }}{% elseif etape == 'bloque' %}en stand-by, {{ ticket.motifStandbyLibelle|lower }}{% else %}note ajoutée{% endif %}</p>
+            <p>{{ ticket.bateauNom }} : {% if etape == 'termine' and attendus %}ta part est finie, {{ affectation.minutes|duree }}. Pas encore fini : {{ attendus|join(', ', ' et ') }}{% elseif etape == 'termine' %}terminé en {{ ticket.dureeReelle|duree }}{{ collegues ? ' à ' ~ ticket.affectations|length }}{% elseif etape == 'bloque' %}en stand-by, {{ ticket.motifStandbyLibelle|lower }}{% else %}note ajoutée{% endif %}</p>
             <a class="gros-lien" href="{{ path('atelier_taches', {intervenant: intervenant.id}) }}">Retour à mes tâches</a>
             {% if etape != 'note-ajoutee' %}{{ _self.action(intervenant, ticket, 'annuler', 'Je me suis trompé', 'lien') }}{% endif %}
         </div>
@@ -22,18 +25,18 @@
         <div class="tache-titre">
             <span class="plaque">{{ ticket.place }}</span>
             {{ include('atelier/_icone.html.twig', {nom: ticket.type}) }}
-            <div><strong>{{ ticket.bateauNom }}</strong>{{ ticket.typeLibelle }}</div>
+            <div><strong>{{ ticket.bateauNom }}</strong>{{ ticket.typeLibelle }}{% if collegues %}, avec {{ collegues|map(a => a.intervenant.prenom ~ (a.fini and ticket.statut != 'termine' ? ' (a fini)'))|join(', ', ' et ') }}{% endif %}</div>
             {% if ticket.statut == 'standby' %}<span class="etiquette etiquette-standby">Stand-by : {{ ticket.motifStandbyLibelle|lower }}</span>{% endif %}
         </div>
 
         {% if etape == 'temps' %}
-            <h1>Combien de temps ?</h1>
+            <h1>Combien de temps{{ collegues ? ' pour toi' }} ?</h1>
             <form method="post" action="{{ path('atelier_action', parametres|merge({action: 'terminer'})) }}" data-controller="duree" class="temps">
                 {{ include('gestion/_jeton.html.twig') }}
-                <input type="hidden" name="minutes" value="{{ ticket.dureeEstimee ?? 60 }}" data-duree-target="minutes">
+                <input type="hidden" name="minutes" value="{{ affectation.minutes ?? ticket.dureeEstimee ?? 60 }}" data-duree-target="minutes">
                 <div class="reglage">
                     <button type="button" data-action="duree#ajouter" data-duree-pas-param="-30" aria-label="Moins 30 minutes">−</button>
-                    <output data-duree-target="affichage">{{ (ticket.dureeEstimee ?? 60)|duree }}</output>
+                    <output data-duree-target="affichage">{{ (affectation.minutes ?? ticket.dureeEstimee ?? 60)|duree }}</output>
                     <button type="button" data-action="duree#ajouter" data-duree-pas-param="30" aria-label="Plus 30 minutes">+</button>
                 </div>
                 <div class="raccourcis">{% for minutes in [30, 60, 120, 180, 240, 480] %}<button type="button" data-action="duree#choisir" data-duree-minutes-param="{{ minutes }}">{{ minutes|duree }}</button>{% endfor %}</div>
@@ -57,13 +60,17 @@
         {% else %}
             <p class="consigne">{{ ticket.description|nl2br }}{% if ticket.clientPresent %}<br><strong>Le client veut être présent.</strong>{% endif %}</p>
             {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos, route: route_photo}) }}
+            {% if affectation.fini and ticket.statut != 'termine' %}<p class="consigne"><strong>Tu as fini ta part : {{ affectation.minutes|duree }}.</strong></p>{% endif %}
             <div class="choix">
-                {% if peut(ticket, 'demarrer') %}
+                {% if affectation.fini and ticket.statut != 'termine' %}
+                    {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: 'commencer'}) }}Je n'ai pas fini{% endset %}
+                    {{ _self.action(intervenant, ticket, 'annuler', contenu, 'bleu') }}
+                {% elseif peut(ticket, 'demarrer') %}
                     {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: 'commencer'}) }}{{ ticket.statut == 'standby' ? 'Je reprends' : 'Je commence' }}{% if ticket.statut == 'planifie' %}<small>et j'imprime le ticket</small>{% endif %}{% endset %}
                     {{ _self.action(intervenant, ticket, 'demarrer', contenu, 'bleu') }}
                 {% endif %}
-                {% if peut(ticket, 'terminer') %}<a class="vert" href="{{ path('atelier_ticket', parametres|merge({etape: 'temps'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'ok'}) }}Terminé</a>{% endif %}
-                {% if peut(ticket, 'bloquer') %}<a class="jaune" href="{{ path('atelier_ticket', parametres|merge({etape: 'blocage'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'pause'}) }}Stand-by</a>{% endif %}
+                {% if peut(ticket, 'terminer') and not affectation.fini %}<a class="vert" href="{{ path('atelier_ticket', parametres|merge({etape: 'temps'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'ok'}) }}{{ collegues ? "J'ai fini" : 'Terminé' }}</a>{% endif %}
+                {% if peut(ticket, 'bloquer') and not affectation.fini %}<a class="jaune" href="{{ path('atelier_ticket', parametres|merge({etape: 'blocage'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'pause'}) }}Stand-by</a>{% endif %}
                 <a class="clair" href="{{ path('atelier_ticket', parametres|merge({etape: 'note'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'note'}) }}Note</a>
                 <a class="clair" href="{{ path('atelier_impression', parametres|merge({imprimer: 1})) }}">{{ include('atelier/_icone.html.twig', {nom: 'imprimante'}) }}Imprimer</a>
             </div>

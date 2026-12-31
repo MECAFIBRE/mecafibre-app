@@ -73,13 +73,17 @@ class PlanningTest extends KernelTestCase
         $this->planifie($sylvain, '2026-12-28 10:00', 480);
 
         // Il reste moins d'une demi-journée lundi : on ne coupe pas, on passe à mardi
-        $creneau = $this->planning->premierCreneau([$sylvain], 240);
+        $creneau = $this->planning->premierCreneau([[$sylvain]], 240);
         $this->assertSame('2026-12-29 08:00', $creneau->debut->format('Y-m-d H:i'));
 
         // Une autre personne est libre tout de suite, à la prochaine demi-heure
-        $creneau = $this->planning->premierCreneau([$sylvain, $yohan = $this->intervenant($this->em, 'Yohan')], 240);
-        $this->assertSame($yohan, $creneau->intervenant);
+        $creneau = $this->planning->premierCreneau([[$sylvain], [$yohan = $this->intervenant($this->em, 'Yohan')]], 240);
+        $this->assertSame([$yohan], $creneau->equipe);
         $this->assertSame('2026-12-28 10:30', $creneau->debut->format('Y-m-d H:i'));
+
+        // À deux, il faut que les deux soient libres
+        $creneau = $this->planning->premierCreneau([[$sylvain, $yohan]], 240);
+        $this->assertSame('2026-12-29 08:00', $creneau->debut->format('Y-m-d H:i'));
     }
 
     private function planifie(Intervenant $intervenant, string $debut, int $minutes): Ticket

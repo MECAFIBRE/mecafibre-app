@@ -55,10 +55,13 @@ class TicketRepository extends ServiceEntityRepository
             default => $qb->orderBy('t.urgent', 'DESC')->addOrderBy('t.recuLe', 'DESC'),
         };
 
-        $qb->leftJoin('t.intervenant', 'i')->addSelect('i')->addOrderBy('t.id', 'DESC');
+        $trouves = $qb->addOrderBy('t.id', 'DESC')->setFirstResult(($page - 1) * self::PAR_PAGE)->setMaxResults(self::PAR_PAGE)->getQuery()->getResult();
+        // Charge les équipes en une fois. Une jointure plus haut fausserait le nombre de tickets par page
+        $this->createQueryBuilder('t')->leftJoin('t.affectations', 'a')->leftJoin('a.intervenant', 'i')->addSelect('a', 'i')
+            ->andWhere('t IN (:trouves)')->setParameter('trouves', $trouves)->getQuery()->getResult();
 
         return [
-            'tickets' => $qb->setFirstResult(($page - 1) * self::PAR_PAGE)->setMaxResults(self::PAR_PAGE)->getQuery()->getResult(),
+            'tickets' => $trouves,
             'total' => $total,
         ];
     }
@@ -141,7 +144,7 @@ class TicketRepository extends ServiceEntityRepository
     {
         return $this->entre($du, $au)
             ->andWhere('t.statut IN (:statuts)')->setParameter('statuts', [Ticket::STATUT_PLANIFIE, Ticket::STATUT_EN_COURS])
-            ->andWhere('t.intervenant = :intervenant')->setParameter('intervenant', $intervenant)
+            ->innerJoin('t.affectations', 'a', 'WITH', 'a.intervenant = :intervenant AND a.finiLe IS NULL')->setParameter('intervenant', $intervenant)
             ->getQuery()->getResult();
     }
 
@@ -149,7 +152,7 @@ class TicketRepository extends ServiceEntityRepository
     public function auPlanning(\DateTimeImmutable $du, \DateTimeImmutable $au): array
     {
         return $this->entre($du, $au)
-            ->andWhere('t.intervenant IS NOT NULL')
+            ->innerJoin('t.affectations', 'a')->innerJoin('a.intervenant', 'i')->addSelect('a', 'i')
             ->getQuery()->getResult();
     }
 
@@ -161,7 +164,7 @@ class TicketRepository extends ServiceEntityRepository
     public function pourAtelier(Intervenant $intervenant, \DateTimeImmutable $finisDepuis): array
     {
         return $this->visibles()
-            ->andWhere('t.intervenant = :intervenant')->setParameter('intervenant', $intervenant)
+            ->innerJoin('t.affectations', 'a', 'WITH', 'a.intervenant = :intervenant')->setParameter('intervenant', $intervenant)
             ->andWhere('t.statut IN (:ouverts) OR (t.statut = :termine AND t.termineLe >= :depuis)')
             ->setParameter('ouverts', [Ticket::STATUT_PLANIFIE, Ticket::STATUT_EN_COURS, Ticket::STATUT_STANDBY])
             ->setParameter('termine', Ticket::STATUT_TERMINE)
@@ -173,7 +176,7 @@ class TicketRepository extends ServiceEntityRepository
     public function nombreOuvertsPour(Intervenant $intervenant): int
     {
         return (int) $this->visibles()->select('COUNT(t.id)')
-            ->andWhere('t.intervenant = :intervenant')->setParameter('intervenant', $intervenant)
+            ->innerJoin('t.affectations', 'a', 'WITH', 'a.intervenant = :intervenant AND a.finiLe IS NULL')->setParameter('intervenant', $intervenant)
             ->andWhere('t.statut IN (:ouverts)')->setParameter('ouverts', [Ticket::STATUT_PLANIFIE, Ticket::STATUT_EN_COURS, Ticket::STATUT_STANDBY])
             ->getQuery()->getSingleScalarResult();
     }

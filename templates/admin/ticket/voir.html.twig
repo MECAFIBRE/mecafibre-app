@@ -24,9 +24,10 @@
                     {% if ticket.immatriculation %}<dt>Immatriculation</dt><dd>{{ ticket.immatriculation }}</dd>{% endif %}
                     {% if ticket.bateauModele %}<dt>Bateau</dt><dd>{{ ticket.bateauModele }}</dd>{% endif %}
                     <dt>Accès</dt><dd>{{ ticket.clientPresent ? 'Le client veut être présent' : 'Intervention possible sans le client' }}</dd>
-                    {% if ticket.intervenant and ticket.debutPrevu %}<dt>Prévu</dt><dd>{{ ticket.intervenant.prenom }}, {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}</dd>{% endif %}
+                    {% if ticket.intervenants and ticket.debutPrevu %}<dt>Prévu</dt><dd>{{ ticket.equipe }}, {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}</dd>{% endif %}
                     {% if ticket.dureeEstimee %}<dt>Temps estimé</dt><dd>{{ ticket.dureeEstimee|duree }}</dd>{% endif %}
                     {% if ticket.dureeReelle %}<dt>Temps passé</dt><dd>{{ ticket.dureeReelle|duree }}</dd>{% endif %}
+                    {% if ticket.affectations|length > 1 %}<dt>Par personne</dt><dd>{% for a in ticket.affectations %}{{ a.intervenant.prenom }} : {{ a.fini ? a.minutes|duree : 'pas encore fini' }}{{ loop.last ? '' : '<br>'|raw }}{% endfor %}</dd>{% endif %}
                     {% if ticket.jeton %}<dt>Suivi client</dt><dd><a href="{{ path('suivi', {jeton: ticket.jeton}) }}">Voir la page de suivi</a></dd>{% endif %}
                 </dl>
                 {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos}) }}
@@ -56,12 +57,12 @@
                     {{ form_errors(form) }}
                     {{ form_row(form.heures, {attr: {'data-disponibilites-target': 'heures'}}) }}
                     {{ form_row(form.debut, {attr: {'data-disponibilites-target': 'debut'}}) }}
-                    <fieldset class="choix-intervenant"><legend>Intervenant</legend>
-                        {{ form_errors(form.intervenant) }}
-                        {% for choix in form.intervenant %}
+                    <fieldset class="choix-intervenant"><legend>Qui intervient ? <small>Une ou plusieurs personnes</small></legend>
+                        {{ form_errors(form.intervenants) }}
+                        {% for choix in form.intervenants %}
                             <label>{{ form_widget(choix) }} <strong>{{ choix.vars.label }}</strong> <span data-disponibilites-target="etat" data-intervenant="{{ choix.vars.value }}"></span></label>
                         {% else %}
-                            {% do form.intervenant.setRendered %}
+                            {% do form.intervenants.setRendered %}
                             <p><a href="{{ path('admin_intervenant_nouveau') }}">Ajoutez d'abord un membre à l'équipe</a>.</p>
                         {% endfor %}
                     </fieldset>
@@ -81,7 +82,11 @@
             {% if peut(ticket, 'terminer') or ticket.statut == 'termine' %}
                 <form method="post" action="{{ path('admin_ticket_terminer', {id: ticket.id}) }}">
                     <h2>{{ ticket.statut == 'termine' ? 'Temps passé' : 'Terminer' }}</h2>
-                    <label>Temps passé (heures) <input type="number" name="heures" min="0.25" step="0.25" value="{{ (ticket.dureeReelle ?? ticket.dureeEstimee) / 60 }}" required></label>
+                    {% if ticket.affectations|length > 1 %}
+                        {% for a in ticket.affectations %}<label>Temps de {{ a.intervenant.prenom }} (heures) <input type="number" name="temps[{{ a.intervenant.id }}]" min="0" step="0.25" value="{{ (a.minutes ?? ticket.dureeEstimee) / 60 }}" required></label>{% endfor %}
+                    {% else %}
+                        <label>Temps passé (heures) <input type="number" name="heures" min="0.25" step="0.25" value="{{ (ticket.dureeReelle ?? ticket.dureeEstimee) / 60 }}" required></label>
+                    {% endif %}
                     {{ include('gestion/_jeton.html.twig') }}
                     <button class="bouton">{{ ticket.statut == 'termine' ? 'Corriger le temps' : 'Marquer comme terminé' }}</button>
                 </form>

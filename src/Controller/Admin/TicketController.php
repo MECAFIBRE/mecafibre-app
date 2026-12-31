@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Demande;
+use App\Entity\Intervenant;
 use App\Entity\Ticket;
 use App\Entity\Utilisateur;
 use App\Form\Planification;
@@ -18,6 +19,7 @@ use App\Service\GestionTickets;
 use App\Service\JoursOuvres;
 use App\Service\Planning;
 use App\Service\Rapprochements;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -127,10 +129,10 @@ class TicketController extends AbstractController
             return $this->render('admin/ticket/voir.html.twig', ['ticket' => $ticket, 'form' => null]);
         }
 
-        $saisie = new Planification();
+        // Au retour d'un stand-by, on propose ceux qui n'avaient pas fini
+        $saisie = new Planification($ticket->getIntervenants(true) ?: $ticket->getIntervenants());
         $saisie->heures = null === $ticket->getDureeEstimee() ? 2 : $ticket->getDureeEstimee() / 60;
         $saisie->debut = $ticket->getDebutPrevu() ?? $joursOuvres->prochain($clock->now()->modify('+1 day')->setTime(Planning::OUVERTURE, 0));
-        $saisie->intervenant = $ticket->getIntervenant();
         $form = $this->createForm(PlanificationType::class, $saisie)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -139,16 +141,17 @@ class TicketController extends AbstractController
             if ($form->get('creneau')->isClicked()) {
                 $actifs = $intervenants->actifs();
                 $adaptes = array_filter($actifs, static fn ($intervenant) => $intervenant->sOccupeDe($ticket->getType()));
-                $creneau = $planning->premierCreneau($saisie->intervenant ? [$saisie->intervenant] : ($adaptes ?: $actifs), $saisie->getMinutes(), $ticket);
+                $equipes = $saisie->intervenants->isEmpty() ? array_map(static fn ($intervenant) => [$intervenant], array_values($adaptes ?: $actifs)) : [$saisie->intervenants->getValues()];
+                $creneau = $planning->premierCreneau($equipes, $saisie->getMinutes(), $ticket);
 
                 if (null === $creneau) {
                     $form->addError(new FormError('Aucun créneau libre dans les trois prochains mois.'));
                 } else {
                     // Rien n'est enregistré : le créneau est seulement proposé dans le formulaire
-                    $saisie->intervenant = $creneau->intervenant;
+                    $saisie->intervenants = new ArrayCollection($creneau->equipe);
                     $saisie->debut = $creneau->debut;
                     $form = $this->createForm(PlanificationType::class, $saisie);
-                    $this->addFlash('info', \sprintf('Créneau proposé : %s, %s à %s. Validez pour le réserver.', $creneau->intervenant->getPrenom(), $format->jour($creneau->debut), $format->heure($creneau->debut)));
+                    $this->addFlash('info', \sprintf('Créneau proposé : %s, %s à %s. Validez pour le réserver.', $this->prenoms($creneau->equipe), $format->jour($creneau->debut), $format->heure($creneau->debut)));
 
                     // Turbo n'affiche la réponse d'un envoi de formulaire que si c'est une redirection ou une erreur
                     return $this->render('admin/ticket/voir.html.twig', ['ticket' => $ticket, 'form' => $form->createView()], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
@@ -163,23 +166,32 @@ class TicketController extends AbstractController
                 $form->addError(new FormError('Ce ticket est déjà planifié.'));
             } else {
                 $debut = $joursOuvres->prochain($saisie->debut);
-                $conflit = $planning->conflit($saisie->intervenant, $debut, $saisie->getMinutes(), $ticket);
+                $equipe = $saisie->intervenants->getValues();
+                $conflits = [];
 
-                if (null === $conflit || $saisie->forcer) {
-                    $this->gestion->planifier($ticket, $saisie->intervenant, $debut, $saisie->getMinutes(), $auteur);
-                    $this->addFlash('succes', \sprintf('Attribué à %s, %s à %s.', $saisie->intervenant->getPrenom(), $format->jour($debut), $format->heure($debut)));
+                foreach ($equipe as $intervenant) {
+                    if (null !== $conflit = $planning->conflit($intervenant, $debut, $saisie->getMinutes(), $ticket)) {
+                        $conflits[] = [$intervenant, $conflit];
+                    }
+                }
+
+                if ([] === $conflits || $saisie->forcer) {
+                    $this->gestion->planifier($ticket, $equipe, $debut, $saisie->getMinutes(), $auteur);
+                    $this->addFlash('succes', \sprintf('Attribué à %s, %s à %s.', $this->prenoms($equipe), $format->jour($debut), $format->heure($debut)));
 
                     return $this->versTicket($ticket);
                 }
 
-                $form->addError(new FormError(\sprintf(
-                    '%s est déjà pris %s de %s à %s (%s). Changez de créneau, ou cochez « Planifier quand même ».',
-                    $saisie->intervenant->getPrenom(),
-                    $format->jour($conflit->segment->debut),
-                    $format->heure($conflit->segment->debut),
-                    $format->heure($conflit->segment->fin),
-                    $conflit->ticket->getBateauNom(),
-                )));
+                foreach ($conflits as [$intervenant, $conflit]) {
+                    $form->addError(new FormError(\sprintf(
+                        '%s est déjà pris %s de %s à %s (%s). Changez de créneau, ou cochez « Planifier quand même ».',
+                        $intervenant->getPrenom(),
+                        $format->jour($conflit->segment->debut),
+                        $format->heure($conflit->segment->debut),
+                        $format->heure($conflit->segment->fin),
+                        $conflit->ticket->getBateauNom(),
+                    )));
+                }
             }
         }
 
@@ -222,10 +234,10 @@ class TicketController extends AbstractController
     #[IsCsrfTokenValid('submit')]
     public function terminer(Ticket $ticket, Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
     {
-        $minutes = (int) round((float) $request->getPayload()->getString('heures') * 60);
+        $minutes = $this->tempsSaisi($ticket, $request);
 
-        if ($minutes < 1 || $minutes > 60000) {
-            $this->addFlash('erreur', 'Indiquez le temps passé, en heures.');
+        if (null === $minutes) {
+            $this->addFlash('erreur', \count($ticket->getAffectations()) > 1 ? 'Indiquez le temps de chaque personne, en heures. Mettez 0 si elle n\'est pas intervenue.' : 'Indiquez le temps passé, en heures.');
 
             return $this->versTicket($ticket);
         }
@@ -324,5 +336,38 @@ class TicketController extends AbstractController
     private function versTicket(Ticket $ticket): Response
     {
         return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /** @return int|array<int, int>|null Minutes, par personne s'il y en a plusieurs. Null si la saisie ne convient pas */
+    private function tempsSaisi(Ticket $ticket, Request $request): int|array|null
+    {
+        $saisie = $request->getPayload();
+
+        if (\count($ticket->getAffectations()) < 2) {
+            $minutes = (int) round((float) $saisie->getString('heures') * 60);
+
+            return $minutes < 1 || $minutes > 60000 ? null : $minutes;
+        }
+
+        $temps = $saisie->all('temps');
+        $minutes = [];
+
+        foreach ($ticket->getIntervenants() as $intervenant) {
+            $heures = $temps[$intervenant->getId()] ?? null;
+
+            if (!is_numeric($heures) || $heures < 0 || $heures > 1000) {
+                return null;
+            }
+
+            $minutes[$intervenant->getId()] = (int) round((float) $heures * 60);
+        }
+
+        return array_sum($minutes) < 1 ? null : $minutes;
+    }
+
+    /** @param list<Intervenant> $equipe */
+    private function prenoms(array $equipe): string
+    {
+        return Format::liste(array_map(static fn (Intervenant $i) => (string) $i->getPrenom(), $equipe));
     }
 }

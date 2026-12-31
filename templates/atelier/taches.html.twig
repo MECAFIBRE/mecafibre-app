@@ -7,11 +7,13 @@
             <h2>{{ titre }}</h2>
             <div class="taches">
                 {% for ticket in tickets %}
+                    {% set fini = ticket.affectationDe(intervenant).fini and ticket.statut != 'termine' %}
+                    {% set collegues = ticket.affectations|filter(a => a.intervenant.id != intervenant.id)|map(a => a.intervenant.prenom) %}
                     <a href="{{ path('atelier_ticket', {intervenant: intervenant.id, ticket: ticket.id}) }}">
                         <span class="plaque">{{ ticket.place }}</span>
                         {{ include('atelier/_icone.html.twig', {nom: ticket.type}) }}
-                        <span><strong>{{ ticket.bateauNom }}</strong>{{ ticket.typeLibelle }}{% if ticket.statut == 'planifie' %}, {{ ticket.debutPrevu|date('Y-m-d') == aujourdhui ? ticket.debutPrevu|heure : ticket.debutPrevu|jour }}{% endif %}</span>
-                        <span class="etiquette etiquette-{{ ticket.statut }}">{{ ticket.statut == 'planifie' ? 'À faire' : ticket.statut == 'standby' ? 'Stand-by' : ticket.statutLibelle }}</span>
+                        <span><strong>{{ ticket.bateauNom }}</strong>{{ ticket.typeLibelle }}{% if ticket.statut == 'planifie' %}, {{ ticket.debutPrevu|date('Y-m-d') == aujourdhui ? ticket.debutPrevu|heure : ticket.debutPrevu|jour }}{% endif %}{% if collegues %}<br>Avec {{ collegues|join(', ', ' et ') }}{% endif %}</span>
+                        <span class="etiquette etiquette-{{ fini ? 'termine' : ticket.statut }}">{{ fini ? 'Fini pour toi' : ticket.statut == 'planifie' ? 'À faire' : ticket.statut == 'standby' ? 'Stand-by' : ticket.statutLibelle }}</span>
                     </a>
                 {% else %}
                     <p>Rien de prévu aujourd'hui.</p>

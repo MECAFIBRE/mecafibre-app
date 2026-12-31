@@ -17,7 +17,7 @@
             <header>
                 <div><strong>MECAFIBRE</strong><br>Ticket n° {{ ticket.id }}</div>
                 {% if ticket.urgent %}<strong class="papier-urgent">URGENT</strong>{% endif %}
-                <div>Imprimé le {{ maintenant|date('d/m/Y') }} à {{ maintenant|heure }}<br>Mécanicien : <strong>{{ intervenant.prenom }}</strong></div>
+                <div>Imprimé le {{ maintenant|date('d/m/Y') }} à {{ maintenant|heure }}<br>Mécanicien{{ ticket.intervenants|length > 1 ? 's' }} : <strong>{{ ticket.equipe }}</strong></div>
             </header>
 
             <div class="papier-bateau">

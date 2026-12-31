@@ -27,6 +27,7 @@ class InterventionType extends AbstractType
         $dejaChoisis = $intervention->getIntervenants()->map(static fn (Intervenant $i) => $i->getId())->toArray();
         $minutes = $intervention->getMinutes();
         $duTicket = null !== $intervention->getTicket();
+        $aPlusieurs = $duTicket && \count($intervention->getTicket()->getAffectations()) > 1;
 
         $builder
             ->add('jour', DateType::class, ['label' => 'Date', 'input' => 'datetime_immutable'])
@@ -39,7 +40,8 @@ class InterventionType extends AbstractType
             ->add('heures', NumberType::class, [
                 'label' => 'Temps passé (heures)', 'mapped' => false, 'required' => $duTicket, 'html5' => true, 'scale' => 2,
                 'data' => null === $minutes ? null : $minutes / 60,
-                'help' => $duTicket ? "C'est le temps du ticket : une correction ici le change aussi." : null,
+                'disabled' => $aPlusieurs,
+                'help' => $aPlusieurs ? "C'est le total du ticket. Il se corrige sur le ticket, personne par personne." : ($duTicket ? "C'est le temps du ticket : une correction ici le change aussi." : null),
                 'attr' => ['min' => 0.25, 'step' => 'any'],
                 'constraints' => [new Assert\Range(min: 0.01, max: 1000, notInRangeMessage: 'Vérifiez le temps passé.'), ...($duTicket ? [new Assert\NotNull(message: 'Indiquez le temps passé.')] : [])],
             ])

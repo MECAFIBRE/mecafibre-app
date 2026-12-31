@@ -14,6 +14,14 @@ class Format
     {
     }
 
+    /** @param list<string> $noms « Alix, Nora et Mikel » */
+    public static function liste(array $noms): string
+    {
+        $dernier = (string) array_pop($noms);
+
+        return [] === $noms ? $dernier : implode(', ', $noms).' et '.$dernier;
+    }
+
     public function duree(?int $minutes): string
     {
         if (null === $minutes) {

@@ -30,7 +30,7 @@
                                 {% for bloc in jour.blocs %}
                                     {% set ticket = bloc.ticket %}
                                     <a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}" title="{{ bloc.segment.debut|heure }} à {{ bloc.segment.fin|heure }}, {{ ticket.typeLibelle }}, {{ ticket.statutLibelle|lower }}">
-                                        <strong>{{ ticket.bateauNom }}</strong>{{ bloc.segment.debut|heure }}, {{ ticket.intervenant.prenom }}
+                                        <strong>{{ ticket.bateauNom }}</strong>{{ bloc.segment.debut|heure }}, {{ ticket.equipe }}
                                     </a>
                                 {% endfor %}
                             </td>

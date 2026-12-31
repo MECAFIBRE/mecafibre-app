@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\TicketRepository;
+use App\Service\Format;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -133,15 +134,17 @@ class Ticket
     #[ORM\Column(nullable: true)]
     private ?int $dureeEstimee = null;
 
-    /** Temps réellement passé, en minutes. */
+    /** Temps réellement passé, en minutes : le total de toutes les personnes. */
     #[ORM\Column(nullable: true)]
     private ?int $dureeReelle = null;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $debutPrevu = null;
 
-    #[ORM\ManyToOne]
-    private ?Intervenant $intervenant = null;
+    /** @var Collection<int, AffectationTicket> */
+    #[ORM\OneToMany(targetEntity: AffectationTicket::class, mappedBy: 'ticket', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $affectations;
 
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $motifStandby = null;
@@ -174,6 +177,7 @@ class Ticket
     {
         $this->recuLe = new \DateTimeImmutable();
         $this->jeton = bin2hex(random_bytes(16));
+        $this->affectations = new ArrayCollection();
         $this->photos = new ArrayCollection();
         $this->notes = new ArrayCollection();
         $this->evenements = new ArrayCollection();
@@ -418,14 +422,53 @@ class Ticket
         return $this;
     }
 
-    public function getIntervenant(): ?Intervenant
+    /** @return Collection<int, AffectationTicket> */
+    public function getAffectations(): Collection
     {
-        return $this->intervenant;
+        return $this->affectations;
     }
 
-    public function setIntervenant(?Intervenant $intervenant): static
+    public function affectationDe(Intervenant $intervenant): ?AffectationTicket
     {
-        $this->intervenant = $intervenant;
+        return $this->affectations->findFirst(static fn (int $rang, AffectationTicket $a) => $a->getIntervenant() === $intervenant);
+    }
+
+    /** @return list<Intervenant> Personnes attribuées, ou seulement celles qui n'ont pas fini leur part */
+    public function getIntervenants(bool $enAttente = false): array
+    {
+        $affectations = $enAttente ? $this->affectations->filter(static fn (AffectationTicket $a) => !$a->isFini()) : $this->affectations;
+
+        return array_values($affectations->map(static fn (AffectationTicket $a) => $a->getIntervenant())->toArray());
+    }
+
+    /** Prénoms à afficher : « Mikel et Nora ». */
+    public function getEquipe(bool $enAttente = false): string
+    {
+        return Format::liste(array_map(static fn (Intervenant $i) => (string) $i->getPrenom(), $this->getIntervenants($enAttente)));
+    }
+
+    /**
+     * Remplace l'équipe. Une personne retirée qui a déjà indiqué son temps reste sur le ticket, pour ne pas perdre ses heures.
+     *
+     * @param list<Intervenant> $equipe
+     */
+    public function attribuerA(array $equipe, \DateTimeImmutable $le): static
+    {
+        foreach ($this->affectations->toArray() as $affectation) {
+            if (\in_array($affectation->getIntervenant(), $equipe, true)) {
+                $affectation->reprendre();
+            } elseif (null === $affectation->getMinutes()) {
+                $this->affectations->removeElement($affectation);
+            } else {
+                $affectation->finir($affectation->getMinutes(), $le);
+            }
+        }
+
+        foreach ($equipe as $intervenant) {
+            if (null === $this->affectationDe($intervenant)) {
+                $this->affectations->add(new AffectationTicket($this, $intervenant));
+            }
+        }
 
         return $this;
     }

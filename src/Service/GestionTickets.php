@@ -98,11 +98,13 @@ class GestionTickets
         $this->tracer($ticket, \sprintf('Temps estimé : %s', $this->format->duree($minutes)), $auteur);
     }
 
-    public function planifier(Ticket $ticket, Intervenant $intervenant, \DateTimeImmutable $debut, int $minutes, string $auteur): void
+    /** @param Intervenant|list<Intervenant> $equipe */
+    public function planifier(Ticket $ticket, Intervenant|array $equipe, \DateTimeImmutable $debut, int $minutes, string $auteur): void
     {
         $this->workflow->apply($ticket, 'planifier');
-        $ticket->setIntervenant($intervenant)->setDebutPrevu($debut)->setDureeEstimee($minutes)->setMotifStandby(null);
-        $this->tracer($ticket, \sprintf('Attribué à %s, %s à %s (%s)', $intervenant->getPrenom(), $this->format->jour($debut), $this->format->heure($debut), $this->format->duree($minutes)), $auteur);
+        $equipe = \is_array($equipe) ? $equipe : [$equipe];
+        $ticket->attribuerA($equipe, $this->clock->now())->setDebutPrevu($debut)->setDureeEstimee($minutes)->setMotifStandby(null);
+        $this->tracer($ticket, \sprintf('Attribué à %s, %s à %s (%s)', $ticket->getEquipe(true), $this->format->jour($debut), $this->format->heure($debut), $this->format->duree($minutes)), $auteur);
     }
 
     public function demarrer(Ticket $ticket, string $auteur): void
@@ -120,24 +122,97 @@ class GestionTickets
         $this->tracer($ticket, \sprintf('Mis en stand-by : %s', mb_lcfirst($ticket->getMotifStandbyLibelle())), $auteur);
     }
 
-    public function terminer(Ticket $ticket, int $minutes, string $auteur): void
+    /** Une personne a fini sa part. Le ticket se termine avec la dernière. */
+    public function finir(Ticket $ticket, Intervenant $intervenant, int $minutes, string $auteur): void
+    {
+        $ticket->affectationDe($intervenant)->finir($minutes, $this->clock->now());
+
+        if ([] === $ticket->getIntervenants(true)) {
+            $temps = [];
+
+            foreach ($ticket->getAffectations() as $affectation) {
+                $temps[$affectation->getIntervenant()->getId()] = (int) $affectation->getMinutes();
+            }
+
+            $this->terminer($ticket, $temps, $auteur);
+
+            return;
+        }
+
+        if (Ticket::STATUT_PLANIFIE === $ticket->getStatut()) {
+            $this->demarrer($ticket, $auteur);
+        }
+
+        $this->tracer($ticket, \sprintf('%s a fini sa part : %s', $intervenant->getPrenom(), $this->format->duree($minutes)), $auteur);
+    }
+
+    /** Une personne qui avait fini reprend, seule. */
+    public function reprendre(Ticket $ticket, Intervenant $intervenant, string $auteur): void
+    {
+        $affectation = $ticket->affectationDe($intervenant);
+
+        if (Ticket::STATUT_TERMINE === $ticket->getStatut()) {
+            $this->workflow->apply($ticket, 'rouvrir');
+            $ticket->setDureeReelle(null)->setTermineLe(null)->setSansIntervention(false);
+        }
+
+        $affectation->reprendre();
+        $this->tracer($ticket, \sprintf("%s n'a pas fini", $intervenant->getPrenom()), $auteur);
+    }
+
+    /** @param int|array<int, int> $minutes Temps de la seule personne, ou temps de chacune rangé par identifiant */
+    public function terminer(Ticket $ticket, int|array $minutes, string $auteur): void
     {
         $this->workflow->apply($ticket, 'terminer');
-        $ticket->setDureeReelle($minutes)->setMotifStandby(null)->setTermineLe($this->clock->now());
-        $this->tracer($ticket, \sprintf('Terminé, temps passé : %s', $this->format->duree($minutes)), $auteur);
+        $temps = $this->enregistrerTemps($ticket, $minutes);
+        $ticket->setMotifStandby(null)->setTermineLe($this->clock->now());
+        $this->tracer($ticket, \sprintf('Terminé, temps passé : %s', $temps), $auteur);
     }
 
     public function rouvrir(Ticket $ticket, string $auteur): void
     {
         $this->workflow->apply($ticket, 'rouvrir');
         $ticket->setDureeReelle(null)->setTermineLe(null)->setSansIntervention(false);
+
+        foreach ($ticket->getAffectations() as $affectation) {
+            $affectation->reprendre();
+        }
+
         $this->tracer($ticket, 'Ticket rouvert', $auteur);
     }
 
-    public function corrigerTemps(Ticket $ticket, int $minutes, string $auteur): void
+    /** @param int|array<int, int> $minutes Voir terminer() */
+    public function corrigerTemps(Ticket $ticket, int|array $minutes, string $auteur): void
     {
-        $ticket->setDureeReelle($minutes);
-        $this->tracer($ticket, \sprintf('Temps passé corrigé : %s', $this->format->duree($minutes)), $auteur);
+        $this->tracer($ticket, \sprintf('Temps passé corrigé : %s', $this->enregistrerTemps($ticket, $minutes)), $auteur);
+    }
+
+    /**
+     * @param int|array<int, int> $minutes
+     *
+     * @return string « 6 h (Mikel 3 h, Nora 3 h) »
+     */
+    private function enregistrerTemps(Ticket $ticket, int|array $minutes): string
+    {
+        $affectations = $ticket->getAffectations();
+        $plusieurs = \count($affectations) > 1;
+
+        if ($plusieurs && \is_int($minutes)) {
+            throw new \LogicException('Il faut le temps de chaque personne.');
+        }
+
+        $detail = [];
+
+        foreach ($affectations as $affectation) {
+            $intervenant = $affectation->getIntervenant();
+            $affectation->finir(\is_int($minutes) ? $minutes : $minutes[$intervenant->getId()], $this->clock->now());
+            $detail[] = $intervenant->getPrenom().' '.$this->format->duree($affectation->getMinutes());
+        }
+
+        $total = \is_int($minutes) ? $minutes : array_sum($minutes);
+        $ticket->setDureeReelle($total);
+
+        return $this->format->duree($total).($plusieurs ? ' ('.implode(', ', $detail).')' : '');
     }
 
     public function noter(Ticket $ticket, string $texte, string $auteur): void

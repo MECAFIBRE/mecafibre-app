@@ -26,7 +26,10 @@ class PlanningController extends AbstractController
 
         foreach ($planning->periode($debut, $suivant->modify('+7 days')) as $parJour) {
             foreach ($parJour as $date => $occupations) {
-                $blocs[$date] = [...$blocs[$date] ?? [], ...$occupations];
+                foreach ($occupations as $occupation) {
+                    // Un travail à plusieurs ne s'affiche qu'une fois dans le mois
+                    $blocs[$date][$occupation->ticket->getId()] = $occupation;
+                }
             }
         }
 

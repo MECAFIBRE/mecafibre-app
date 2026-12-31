@@ -120,12 +120,14 @@ class AtelierController extends AbstractController
             return $this->vers($intervenant, $ticket, 'note-ajoutee');
         }
 
+        $fini = $ticket->affectationDe($intervenant)->isFini();
+
         // « Je me suis trompé » : une tâche terminée ou bloquée redevient en cours
         $transition = 'annuler' === $action
-            ? (Ticket::STATUT_TERMINE === $ticket->getStatut() ? 'rouvrir' : 'demarrer')
+            ? ($fini ? 'reprendre' : 'demarrer')
             : $action;
 
-        if (!$this->gestion->peut($ticket, $transition)) {
+        if ('reprendre' !== $transition && ($fini || !$this->gestion->peut($ticket, $transition))) {
             $this->addFlash('info', 'Cette tâche a changé entre-temps.');
 
             return $this->vers($intervenant, $ticket);
@@ -141,8 +143,8 @@ class AtelierController extends AbstractController
                 }
 
                 return $this->vers($intervenant, $ticket);
-            case 'rouvrir':
-                $this->gestion->rouvrir($ticket, $auteur);
+            case 'reprendre':
+                $this->gestion->reprendre($ticket, $intervenant, $auteur);
 
                 return $this->vers($intervenant, $ticket);
             case 'terminer':
@@ -152,7 +154,7 @@ class AtelierController extends AbstractController
                     return $this->vers($intervenant, $ticket, 'temps');
                 }
 
-                $this->gestion->terminer($ticket, $minutes, $auteur);
+                $this->gestion->finir($ticket, $intervenant, $minutes, $auteur);
 
                 return $this->vers($intervenant, $ticket, 'termine');
             default:
@@ -176,7 +178,7 @@ class AtelierController extends AbstractController
 
         foreach ($this->tickets->pourAtelier($intervenant, $this->clock->now()->modify('-1 day')->setTime(0, 0)) as $ticket) {
             $groupe = match (true) {
-                Ticket::STATUT_TERMINE === $ticket->getStatut() => 'Terminé',
+                $ticket->affectationDe($intervenant)->isFini() => 'Terminé',
                 Ticket::STATUT_STANDBY === $ticket->getStatut() => 'En stand-by',
                 Ticket::STATUT_EN_COURS === $ticket->getStatut(), $ticket->getDebutPrevu() <= $finDuJour => "Aujourd'hui",
                 default => 'Ensuite',
@@ -205,7 +207,7 @@ class AtelierController extends AbstractController
 
     private function verifierAttribution(Intervenant $intervenant, Ticket $ticket): void
     {
-        if ($ticket->getIntervenant() !== $intervenant) {
+        if (null === $ticket->affectationDe($intervenant)) {
             throw $this->createNotFoundException();
         }
     }

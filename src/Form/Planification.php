@@ -4,6 +4,8 @@ namespace App\Form;
 
 use App\Entity\Intervenant;
 use App\Service\Planning;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** Saisie de l'encadré « Estimer et attribuer ». */
@@ -16,11 +18,18 @@ class Planification
     #[Assert\NotNull(message: 'Indiquez une date et une heure.', groups: ['planifier'])]
     public ?\DateTimeImmutable $debut = null;
 
-    #[Assert\NotNull(message: 'Choisissez un intervenant.', groups: ['planifier'])]
-    public ?Intervenant $intervenant = null;
+    /** @var Collection<int, Intervenant> */
+    #[Assert\Count(min: 1, minMessage: 'Choisissez au moins une personne.', groups: ['planifier'])]
+    public Collection $intervenants;
 
-    /** Planifier même si l'intervenant est déjà pris. */
+    /** Planifier même si quelqu'un est déjà pris. */
     public bool $forcer = false;
+
+    /** @param list<Intervenant> $equipe */
+    public function __construct(array $equipe = [])
+    {
+        $this->intervenants = new ArrayCollection($equipe);
+    }
 
     public function getMinutes(): int
     {

@@ -6,6 +6,6 @@
     </span>
     <span class="etat">
         {{ include('admin/ticket/_statut.html.twig') }}<br>
-        <small>{% if ticket.intervenant and ticket.debutPrevu %}{{ ticket.intervenant.prenom }}, {{ ticket.debutPrevu|jour }}{% else %}reçu {{ ticket.recuLe|depuis }}{% endif %}</small>
+        <small>{% if ticket.intervenants and ticket.debutPrevu %}{{ ticket.equipe }}, {{ ticket.debutPrevu|jour }}{% else %}reçu {{ ticket.recuLe|depuis }}{% endif %}</small>
     </span>
 </a>
