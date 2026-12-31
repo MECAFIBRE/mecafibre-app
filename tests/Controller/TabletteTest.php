@@ -58,6 +58,40 @@ class TabletteTest extends WebTestCase
         $this->assertSame(Ticket::STATUT_EN_COURS, static::getContainer()->get(EntityManagerInterface::class)->find(Ticket::class, $ticket->getId())->getStatut());
     }
 
+    public function testUnAdminActiveLaTablette(): void
+    {
+        // Appareil inconnu : l'adresse courte mène à la connexion, puis à la page Équipe
+        $this->client->request('GET', '/pointage');
+        $this->assertResponseRedirects('/atelier/tablette');
+        $this->client->followRedirect();
+        $this->assertResponseRedirects('/admin/connexion');
+
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+        $this->client->request('GET', '/atelier/tablette');
+        $this->assertResponseRedirects('/admin/equipe');
+        $this->client->followRedirect();
+        $this->client->submitForm('Activer cette tablette');
+        $this->assertResponseRedirects('/atelier/pointage');
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('main', 'Mikel');
+
+        // Le compte admin ne reste pas ouvert sur la tablette
+        $this->client->request('GET', '/admin/equipe');
+        $this->assertResponseRedirects('/admin/connexion');
+        $this->client->request('GET', '/atelier/tablette');
+        $this->assertResponseRedirects('/atelier/pointage');
+    }
+
+    public function testSeulUnAdminActiveLaTablette(): void
+    {
+        $this->client->request('POST', '/admin/equipe/tablette');
+        $this->assertResponseRedirects('/admin/connexion');
+
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+        $this->client->request('POST', '/admin/equipe/tablette', ['_token' => 'faux']);
+        $this->assertNull($this->client->getCookieJar()->get('tablette_atelier', '/atelier'));
+    }
+
     public function testDemarrerImprimeLeTicket(): void
     {
         $ticket = $this->ticketPour($this->mikel)->setClientPresent(true)->setUrgent(true);

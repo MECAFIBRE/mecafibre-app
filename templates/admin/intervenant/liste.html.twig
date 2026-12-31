@@ -13,4 +13,9 @@
             </a>
         {% else %}<p class="vide">Ajoutez les salariés et les prestataires pour pouvoir leur attribuer des tickets.</p>{% endfor %}
     </div>
+    <section style="margin-top: 48px">
+        <h2>Tablette de l'atelier</h2>
+        <p class="texte">À faire une seule fois, sur la tablette elle-même. Elle affichera ensuite les prénoms pour le pointage, et vous serez déconnecté de l'admin. Adresse à ouvrir sur la tablette : <strong>{{ url('tablette_raccourci') }}</strong></p>
+        <form method="post" action="{{ path('admin_tablette_activer') }}" data-turbo-confirm="Êtes-vous bien sur la tablette de l'atelier ? Cet appareil servira au pointage et vous serez déconnecté de l'admin.">{{ include('gestion/_jeton.html.twig') }}<button class="bouton">Activer cette tablette</button></form>
+    </section>
 {% endblock %}
