@@ -104,7 +104,6 @@ class Ticket
     private ?string $description = null;
 
     #[ORM\Column(length: 80)]
-    #[Assert\NotBlank(message: 'Indiquez le prénom.')]
     #[Assert\Length(max: 80)]
     private ?string $prenom = null;
 
@@ -114,7 +113,6 @@ class Ticket
     private ?string $nom = null;
 
     #[ORM\Column(length: 40)]
-    #[Assert\NotBlank(message: 'Indiquez un numéro de téléphone.')]
     #[Assert\Length(max: 40)]
     private ?string $telephone = null;
 

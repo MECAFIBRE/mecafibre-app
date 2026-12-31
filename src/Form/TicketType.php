@@ -26,9 +26,9 @@ class TicketType extends AbstractType
             ->add('urgent', CheckboxType::class, ['label' => 'Urgent', 'required' => false])
             ->add('description', TextareaType::class, ['label' => 'Problème', 'empty_data' => '', 'attr' => ['rows' => 5]])
             ->add('clientPresent', CheckboxType::class, ['label' => 'Le client veut être présent à bord', 'required' => false])
-            ->add('prenom', TextType::class, ['label' => 'Prénom', 'empty_data' => ''])
-            ->add('nom', TextType::class, ['label' => 'Nom', 'empty_data' => ''])
-            ->add('telephone', TelType::class, ['label' => 'Téléphone', 'empty_data' => ''])
+            ->add('prenom', TextType::class, ['label' => 'Prénom', 'required' => false, 'empty_data' => ''])
+            ->add('nom', TextType::class, ['label' => 'Nom ou société', 'empty_data' => ''])
+            ->add('telephone', TelType::class, ['label' => 'Téléphone', 'required' => false, 'empty_data' => ''])
             ->add('email', EmailType::class, ['label' => 'Email', 'required' => false]);
     }
 

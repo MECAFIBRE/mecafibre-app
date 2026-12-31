@@ -7,6 +7,7 @@ use App\Entity\Intervenant;
 use App\Entity\Intervention;
 use App\Entity\Navire;
 use App\Entity\NoteTicket;
+use App\Entity\Proprietaire;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,30 +38,37 @@ class GestionTickets
         return !$ticket->isSpam() && $this->workflow->can($ticket, $transition);
     }
 
-    /** Relie un nouveau ticket à un navire connu et reprend sa fiche. Le client d'une demande reste prioritaire. */
-    public function preremplir(Ticket $ticket, Navire $navire): void
+    /** Reprend les fiches du client et du navire choisis. Sans client choisi, celui d'une demande reste, sinon c'est le propriétaire. */
+    public function preremplir(Ticket $ticket, ?Navire $navire, ?Proprietaire $client = null): void
     {
-        $ticket->setNavire($navire)->setBateauNom((string) $navire->getNom())->setImmatriculation($navire->getImmatriculation())
-            ->setPlace($navire->getPonton().$navire->getPlace())
-            ->setBateauModele(trim($navire->getConstructeur().' '.$navire->getModele()) ?: $ticket->getBateauModele());
+        if (null !== $navire) {
+            $ticket->setNavire($navire)->setBateauNom((string) $navire->getNom())->setImmatriculation($navire->getImmatriculation())
+                ->setPlace($navire->getPonton().$navire->getPlace())
+                ->setBateauModele(trim($navire->getConstructeur().' '.$navire->getModele()) ?: $ticket->getBateauModele());
 
-        $proprietaire = $navire->getProprietaires()[0] ?? null;
+            if ('' === $ticket->getClient()) {
+                $client ??= $navire->getProprietaires()[0] ?? null;
+            }
+        }
 
-        if (null === $proprietaire || '' !== (string) $ticket->getPrenom()) {
+        if (null === $client) {
             return;
         }
 
-        [$prenom, $nom] = explode(' ', $proprietaire->getNom().' ', 2);
-        $ticket->setPrenom($prenom)->setNom(trim($nom))->setTelephone((string) $proprietaire->getTelephone())->setEmail($proprietaire->getEmail());
+        // Un seul mot est un nom de société ou de famille
+        $mots = explode(' ', trim((string) $client->getNom()), 2);
+        $ticket->setPrenom(isset($mots[1]) ? $mots[0] : '')->setNom(trim($mots[1] ?? $mots[0]))
+            ->setTelephone((string) $client->getTelephone())->setEmail($client->getEmail());
     }
 
-    public function creer(Ticket $ticket, string $auteur, string $libelle = 'Ticket créé'): void
+    /** @param Proprietaire|null $client Client choisi par l'admin : un navire créé avec le ticket lui appartiendra */
+    public function creer(Ticket $ticket, string $auteur, string $libelle = 'Ticket créé', ?Proprietaire $client = null): void
     {
         $this->em->persist($ticket);
         $this->tracer($ticket, $libelle, $auteur);
 
         try {
-            $this->rapprochements->rapprocher($ticket);
+            $this->rapprochements->rapprocher($ticket, $client);
         } catch (\Throwable $erreur) {
             // Le ticket est déjà enregistré : le navire se relie alors à la main
             $this->logger->error("Le navire du ticket n'a pas pu être cherché.", ['exception' => $erreur, 'ticket' => $ticket->getId()]);

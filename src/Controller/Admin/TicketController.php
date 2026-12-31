@@ -13,6 +13,7 @@ use App\Repository\DemandeRepository;
 use App\Repository\IntervenantRepository;
 use App\Repository\InterventionRepository;
 use App\Repository\NavireRepository;
+use App\Repository\ProprietaireRepository;
 use App\Repository\TicketRepository;
 use App\Service\Format;
 use App\Service\GestionTickets;
@@ -67,7 +68,7 @@ class TicketController extends AbstractController
     }
 
     #[Route('/nouveau', name: 'nouveau', methods: ['GET', 'POST'])]
-    public function nouveau(Request $request, DemandeRepository $demandes, NavireRepository $navires, #[CurrentUser] Utilisateur $utilisateur, #[MapQueryParameter] ?int $demande = null): Response
+    public function nouveau(Request $request, DemandeRepository $demandes, NavireRepository $navires, ProprietaireRepository $proprietaires, #[CurrentUser] Utilisateur $utilisateur, #[MapQueryParameter] ?int $demande = null): Response
     {
         $ticket = new Ticket();
         $origine = null === $demande ? null : $demandes->find($demande);
@@ -78,25 +79,38 @@ class TicketController extends AbstractController
                 ->setBateauModele($origine->getBateauModele())->setDescription((string) $origine->getMessage());
         }
 
-        // Le choix « Pas dans la liste » envoie une valeur vide
+        // Un choix effacé envoie une valeur vide
+        $choix = $request->query->getString('client');
+        $client = ctype_digit($choix) ? $proprietaires->find((int) $choix) : null;
+        $sesNavires = null === $client ? [] : $navires->de($client);
         $choix = $request->query->getString('navire');
         $navire = ctype_digit($choix) ? $navires->find((int) $choix) : null;
 
-        if (null !== $navire) {
-            $this->gestion->preremplir($ticket, $navire);
+        // Un client qui n'a qu'un bateau : il est proposé tout de suite, sauf si l'admin l'a écarté
+        if (!$request->query->has('navire') && 1 === \count($sesNavires)) {
+            $navire = $sesNavires[0];
         }
+
+        $this->gestion->preremplir($ticket, $navire, $client);
 
         $form = $this->createForm(TicketType::class, $ticket)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $origine?->setStatut(Demande::STATUT_TRAITEE);
             $libelle = null === $origine ? 'Ticket créé' : \sprintf('Ticket créé depuis la demande %d', $origine->getId());
-            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom(), null === $navire ? $libelle : \sprintf('%s, relié au navire %s', $libelle, $navire->getNom()));
+            $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom(), null === $navire ? $libelle : \sprintf('%s, relié au navire %s', $libelle, $navire->getNom()), $client);
 
             return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('admin/ticket/formulaire.html.twig', ['form' => $form, 'ticket' => $ticket, 'demande' => $origine]);
+        return $this->render('admin/ticket/formulaire.html.twig', [
+            'form' => $form,
+            'ticket' => $ticket,
+            'demande' => $origine,
+            'client' => $client,
+            'clients' => $proprietaires->findBy(['effaceLe' => null], ['nomCompare' => 'ASC', 'id' => 'ASC']),
+            'ses_navires' => $sesNavires,
+        ]);
     }
 
     #[Route('/{id}/modifier', name: 'modifier', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]

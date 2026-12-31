@@ -76,6 +76,39 @@ class RapprochementTest extends WebTestCase
         $this->assertInputValueSame('ticket[bateauNom]', '');
     }
 
+    public function testUnClientConnuRemplitLeTicket(): void
+    {
+        $navire = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893'])->getNavire()->getId();
+        $alix = $this->em()->find(Navire::class, $navire)->getProprietaires()[0];
+        $this->em()->persist($societe = (new Proprietaire())->setNom('NAUTIFICTIF'));
+        $this->em()->flush();
+        $this->connecter();
+
+        // Son seul bateau vient avec lui
+        $this->client->request('GET', '/admin/navires/proprietaires/'.$alix->getId());
+        $this->client->clickLink('Nouveau ticket');
+        $this->assertInputValueSame('ticket[prenom]', 'Alix');
+        $this->assertInputValueSame('ticket[nom]', 'Fictif');
+        $this->assertInputValueSame('ticket[telephone]', '06 39 98 00 01');
+        $this->assertInputValueSame('ticket[bateauNom]', 'Mouette');
+        $this->assertSelectorExists('#choix-navire option[selected][value="'.$navire.'"]');
+
+        // Un autre bateau que le sien : le client reste
+        $page = $this->client->request('GET', '/admin/tickets/nouveau?client='.$alix->getId().'&navire=');
+        $this->assertInputValueSame('ticket[prenom]', 'Alix');
+        $this->assertInputValueSame('ticket[bateauNom]', '');
+        $this->assertCount(2, $page->filter('#clients option'));
+
+        // Une société sans téléphone ni bateau : le bateau saisi lui revient, sans seconde fiche
+        $this->client->request('GET', '/admin/tickets/nouveau?client='.$societe->getId());
+        $this->assertInputValueSame('ticket[nom]', 'NAUTIFICTIF');
+        $this->client->submitForm('Enregistrer', ['ticket[bateauNom]' => 'Grand Large', 'ticket[place]' => 'B12', 'ticket[type]' => 'mecanique', 'ticket[description]' => 'Vidange.']);
+        $this->assertResponseRedirects();
+        $ticket = $this->em()->getRepository(Ticket::class)->findOneBy(['description' => 'Vidange.']);
+        $this->assertSame($societe->getId(), $ticket->getNavire()->getProprietaires()[0]->getId());
+        $this->assertSame(2, $this->nombre(Proprietaire::class));
+    }
+
     public function testDeuxTicketsDuMemeBateauDonnentUneFiche(): void
     {
         // Même immatriculation écrite autrement, puis même nom et même téléphone

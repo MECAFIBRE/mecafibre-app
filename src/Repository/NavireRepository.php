@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Intervention;
 use App\Entity\Navire;
+use App\Entity\Proprietaire;
 use App\Entity\ProprieteNavire;
 use App\Entity\RappelEntretien;
 use App\Entity\Ticket;
@@ -101,6 +102,14 @@ class NavireRepository extends ServiceEntityRepository
             'rappels' => $qb->andWhere('n IN (:avecRappel)')->setParameter('avecRappel', array_map(static fn (RappelEntretien $r) => $r->getNavire()->getId(), $this->rappels->dus()) ?: [0]),
             default => null,
         };
+    }
+
+    /** @return list<Navire> Navires que ce propriétaire possède aujourd'hui */
+    public function de(Proprietaire $proprietaire): array
+    {
+        return $this->createQueryBuilder('n')
+            ->andWhere(\sprintf('EXISTS (SELECT r.id FROM %s r WHERE r.navire = n AND r.proprietaire = :proprietaire AND r.jusqua IS NULL)', ProprieteNavire::class))
+            ->setParameter('proprietaire', $proprietaire)->orderBy('n.nomCompare', 'ASC')->getQuery()->getResult();
     }
 
     /** @return list<Navire> Navires de même immatriculation, ou dont le nom est identique ou proche */

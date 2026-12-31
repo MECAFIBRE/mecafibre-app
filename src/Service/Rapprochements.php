@@ -30,24 +30,24 @@ class Rapprochements
     ) {
     }
 
-    public function rapprocher(Ticket $ticket): void
+    public function rapprocher(Ticket $ticket, ?Proprietaire $client = null): void
     {
         if ($ticket->isSpam() || null !== $ticket->getNavire() || '' === Normalisation::texte($ticket->getBateauNom())) {
             return;
         }
 
-        if (null !== $navire = $this->certain($ticket)) {
+        if (null !== $navire = $this->certain($ticket, $client)) {
             $this->relier($ticket, $navire, self::AUTOMATIQUE);
         } elseif ([] !== $this->candidats($ticket)) {
             $ticket->setNavireAChoisir(true);
             $this->em->flush();
         } else {
-            $this->creerNavire($ticket, self::AUTOMATIQUE);
+            $this->creerNavire($ticket, self::AUTOMATIQUE, $client);
         }
     }
 
     /** La seule fiche qui correspond sans aucun doute, si elle existe. */
-    public function certain(Ticket $ticket): ?Navire
+    public function certain(Ticket $ticket, ?Proprietaire $client = null): ?Navire
     {
         $nom = Normalisation::texte($ticket->getBateauNom());
         $candidats = $this->candidats($ticket);
@@ -56,7 +56,7 @@ class Rapprochements
 
         if ([] === $certains) {
             $certains = array_filter($candidats, fn (Navire $n) => $nom === $n->getNomCompare()
-                && $this->memeProprietaire($n, $ticket)
+                && (null === $client ? $this->memeProprietaire($n, $ticket) : \in_array($client, $n->getProprietaires(), true))
                 // Deux immatriculations différentes : le client a peut-être changé de bateau en gardant le nom
                 && ('' === $immatriculation || '' === $n->getImmatriculationComparee()));
         }
@@ -84,7 +84,7 @@ class Rapprochements
         $this->nettoyer($ancien);
     }
 
-    public function creerNavire(Ticket $ticket, string $auteur): Navire
+    public function creerNavire(Ticket $ticket, string $auteur, ?Proprietaire $client = null): Navire
     {
         $modele = (string) $ticket->getBateauModele();
         $tropLong = mb_strlen($modele) > 120;
@@ -96,7 +96,7 @@ class Rapprochements
             ->setPlace($ticket->getPlace())
             ->venuDuTicket((int) $ticket->getId());
 
-        $this->gestion->creer($navire, $this->proprietaire($ticket), $auteur);
+        $this->gestion->creer($navire, $client ?? $this->proprietaire($ticket), $auteur);
         $this->relier($ticket, $navire, $auteur);
 
         return $navire;
@@ -196,6 +196,13 @@ class Rapprochements
 
         if (1 === \count($connus)) {
             return $connus[0];
+        }
+
+        // Une fiche au même nom, sans téléphone ni email, ne contredit pas le ticket
+        $sansCoordonnees = [] === $connus ? $this->proprietaires->findBy(['nomCompare' => $noms, 'telephoneCompare' => '', 'email' => null], limit: 2) : [];
+
+        if (1 === \count($sansCoordonnees)) {
+            return $sansCoordonnees[0];
         }
 
         return (new Proprietaire())->setNom(mb_substr($ticket->getClient(), 0, 160))

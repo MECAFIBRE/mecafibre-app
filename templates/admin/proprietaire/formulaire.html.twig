@@ -3,7 +3,7 @@
 {% block title %}{{ titre }}{% endblock %}
 
 {% block contenu %}
-    <div class="titre"><h1>{{ titre }}</h1></div>
+    <div class="titre"><h1>{{ titre }}</h1><a class="bouton principal" href="{{ path('admin_ticket_nouveau', {client: proprietaire.id}) }}">Nouveau ticket</a></div>
 
     {% if echeance %}
         <p class="message">Ancien propriétaire. Ses coordonnées seront effacées après le {{ echeance|date('d/m/Y') }}.</p>
