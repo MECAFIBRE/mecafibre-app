@@ -170,6 +170,14 @@ class TicketRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    public function nombreOuvertsPour(Intervenant $intervenant): int
+    {
+        return (int) $this->visibles()->select('COUNT(t.id)')
+            ->andWhere('t.intervenant = :intervenant')->setParameter('intervenant', $intervenant)
+            ->andWhere('t.statut IN (:ouverts)')->setParameter('ouverts', [Ticket::STATUT_PLANIFIE, Ticket::STATUT_EN_COURS, Ticket::STATUT_STANDBY])
+            ->getQuery()->getSingleScalarResult();
+    }
+
     /** @return list<Ticket> Du plus récent au plus ancien */
     public function pourNavire(Navire $navire): array
     {

@@ -1,0 +1,89 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}Ticket {{ ticket.id }}, {{ ticket.bateauNom }}{% endblock %}
+
+{% block contenu %}
+    {% set navire = ticket.navire %}
+    <div data-controller="impression" data-impression-auto-value="{{ automatique ? 'true' : 'false' }}">
+        <div class="barre hors-papier">
+            <h1>Ticket à imprimer</h1>
+            <div class="retours">
+                <button type="button" class="retour" data-action="impression#imprimer">Imprimer</button>
+                <a class="retour" href="{{ path('atelier_ticket', {intervenant: intervenant.id, ticket: ticket.id}) }}">Retour au ticket</a>
+            </div>
+        </div>
+
+        <article class="papier">
+            <header>
+                <div><strong>MECAFIBRE</strong><br>Ticket n° {{ ticket.id }}</div>
+                {% if ticket.urgent %}<strong class="papier-urgent">URGENT</strong>{% endif %}
+                <div>Imprimé le {{ maintenant|date('d/m/Y') }} à {{ maintenant|heure }}<br>Mécanicien : <strong>{{ intervenant.prenom }}</strong></div>
+            </header>
+
+            <div class="papier-bateau">
+                <span class="papier-place">{{ ticket.place }}</span>
+                <div><h2>{{ ticket.bateauNom }}</h2>{{ ticket.typeLibelle }}</div>
+            </div>
+
+            <div class="papier-colonnes">
+                <section>
+                    <h3>Intervention</h3>
+                    <dl>
+                        {% if ticket.debutPrevu %}<dt>Prévue</dt><dd>{{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}</dd>{% endif %}
+                        {% if ticket.dureeEstimee %}<dt>Temps estimé</dt><dd>{{ ticket.dureeEstimee|duree }}</dd>{% endif %}
+                        <dt>Reçue</dt><dd>{{ ticket.recuLe|date_longue }}</dd>
+                        <dt>Client</dt><dd>{{ ticket.client }}</dd>
+                        <dt>Présence</dt><dd>{% if ticket.clientPresent %}<strong>Le client veut être à bord</strong>{% if ticket.telephone %}<br>{{ ticket.telephone }}{% endif %}{% else %}Possible sans le client{% endif %}</dd>
+                        {% if navire and navire.clesAtelier %}<dt>Clés</dt><dd>À l'atelier{% if navire.crochet %}, crochet {{ navire.crochet }}{% endif %}</dd>{% endif %}
+                    </dl>
+                </section>
+                <section>
+                    <h3>Bateau</h3>
+                    <dl>
+                        {% set modele = navire ? [navire.constructeur, navire.modele, navire.annee]|filter(v => v)|join(' ') : '' %}
+                        {% if modele %}<dt>Modèle</dt><dd>{{ modele }}</dd>{% endif %}
+                        {% if ticket.bateauModele %}<dt>Selon le client</dt><dd>{{ ticket.bateauModele }}</dd>{% endif %}
+                        {% set immatriculation = ticket.immatriculation ?: navire ? navire.immatriculation : null %}
+                        {% if immatriculation %}<dt>Immatriculation</dt><dd>{{ immatriculation }}</dd>{% endif %}
+                        {% if navire %}
+                            {% if navire.port %}<dt>Port</dt><dd>{{ navire.port }}</dd>{% endif %}
+                            {% if navire.situation %}<dt>Situation</dt><dd>{{ navire.situationLibelle }}</dd>{% endif %}
+                            {% for moteur in navire.moteurs %}
+                                <dt>Moteur{{ navire.moteurs|length > 1 ? ' ' ~ loop.index }}</dt>
+                                <dd>{{ [moteur.marque, moteur.modele, moteur.annee]|filter(v => v)|join(' ') }}{% if moteur.numeroSerie %}<br>N° de série {{ moteur.numeroSerie }}{% endif %}{% if moteur.heures is not null %}<br>{{ moteur.heures }} h au compteur{% endif %}</dd>
+                            {% endfor %}
+                            {% for code, reference in navire.references|filter(r => r) %}<dt>{{ constant('App\\Entity\\Navire::REFERENCES')[code]|default(code) }}</dt><dd>{{ reference }}</dd>{% endfor %}
+                        {% endif %}
+                    </dl>
+                </section>
+            </div>
+
+            <section>
+                <h3>Travail demandé</h3>
+                <p class="papier-demande">{{ ticket.description|nl2br }}</p>
+            </section>
+
+            {% if ticket.notes|length %}
+                <section>
+                    <h3>Notes de l'équipe</h3>
+                    {% for note in ticket.notes %}<p>{{ note.texte|nl2br }} ({{ note.auteur }}, {{ note.creeLe|date('d/m') }})</p>{% endfor %}
+                </section>
+            {% endif %}
+
+            {% if ticket.photos|length %}
+                <section>
+                    <h3>Photos du client</h3>
+                    <div class="papier-photos">{% for photo in ticket.photos %}<img src="{{ path(route_photo, {id: photo.id}) }}" alt="Photo {{ loop.index }} envoyée par le client">{% endfor %}</div>
+                </section>
+            {% endif %}
+
+            <section class="papier-saisie">
+                <h3>À remplir pendant l'intervention</h3>
+                <div>Travaux effectués<i></i><i></i><i></i><i></i></div>
+                <div>Pièces utilisées<i></i><i></i></div>
+                <div>À prévoir<i></i></div>
+                <div class="papier-ligne"><span>Heures moteur</span><span>Temps passé</span><span>Date et signature</span></div>
+            </section>
+        </article>
+    </div>
+{% endblock %}

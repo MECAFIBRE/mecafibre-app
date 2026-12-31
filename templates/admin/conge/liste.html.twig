@@ -1,0 +1,121 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Congés{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Congés</h1>
+        <div class="semaines">
+            <a class="bouton" href="{{ path('admin_conge_reglages') }}">Règles</a>
+            <a class="bouton principal" href="{{ path('admin_conge_nouveau') }}">Saisir une absence</a>
+        </div>
+    </div>
+
+    <section class="carte chantiers-attente">
+        <h2>Demandes à valider</h2>
+        {% for ligne in attente %}
+            {% set demande = ligne.demande %}
+            <div class="declaration">
+                <div>
+                    <strong>{{ demande.intervenant.prenom }}</strong>, {{ demande.typeLibelle|lower }}<br>
+                    <strong>{% if demande.debut == demande.fin %}{{ demande.debut|jour|capitalize }}{% else %}Du {{ demande.debut|jour }} au {{ demande.fin|jour }}{% endif %} {{ demande.fin|date('Y') }}</strong>, {{ demande|decompte }}<br>
+                    <span class="discret">Demandé le {{ demande.creeLe|date_longue }}</span>
+                    {% if ligne.depasse %}<p class="message message-erreur">Cette demande dépasse son solde à cette date.</p>{% endif %}
+                    {% for absence in ligne.collegues %}
+                        <p class="message message-info">{{ absence.intervenant.prenom }} est déjà absent du {{ absence.debut|date('d/m') }} au {{ absence.fin|date('d/m') }}.</p>
+                    {% endfor %}
+                </div>
+                <form method="post" action="{{ path('admin_conge_decider', {id: demande.id}) }}">
+                    {{ include('gestion/_jeton.html.twig') }}
+                    <label class="refus">Raison, si vous refusez (le salarié la verra) <input type="text" name="raison" maxlength="255"></label>
+                    <div class="decisions">
+                        <button class="bouton principal" name="decision" value="accepter">Accepter</button>
+                        <button class="bouton" name="decision" value="refuser">Refuser</button>
+                    </div>
+                </form>
+            </div>
+        {% else %}
+            <p class="vide">Aucune demande en attente.</p>
+        {% endfor %}
+    </section>
+
+    <section class="carte chantiers-attente">
+        <h2>Soldes de l'équipe</h2>
+        <div class="defile">
+            <table class="tableau-heures">
+                <thead><tr><th>Salarié</th><th>Restant</th><th>Périodes passées</th><th>Période en cours</th><th>Pris ou accordés</th><th>En attente</th><th>Repos compensateur</th><th></th></tr></thead>
+                <tbody>
+                {% for ligne in soldes %}
+                    <tr>
+                        <td>{{ ligne.intervenant.prenom }}</td>
+                        {% if ligne.solde %}
+                            <td><strong>{{ ligne.solde.restant|jours }}</strong>
+                                {% if ligne.solde.rappel %}<br><small>{{ ligne.solde.a_prendre|jours }} à prendre avant le {{ ligne.solde.avant_le|date('d/m/Y') }}</small>{% endif %}</td>
+                            <td>{{ ligne.solde.precedents|jours }}</td>
+                            <td>{{ ligne.solde.en_cours|jours }}</td>
+                            <td>{{ ligne.solde.pris|jours }}</td>
+                            <td>{{ ligne.solde.en_attente ? ligne.solde.en_attente|jours : '' }}</td>
+                        {% else %}
+                            <td colspan="5">Solde de départ à renseigner</td>
+                        {% endif %}
+                        <td>{{ ligne.repos < 0 ? '-' }}{{ ligne.repos|abs|heures }}</td>
+                        <td><a href="{{ path('admin_conge_solde', {id: ligne.intervenant.id}) }}">Solde de départ</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="vide">Aucun salarié dans l'équipe.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="carte chantiers-attente">
+        <div class="titre">
+            <h2>Absences en {{ mois_affiche|mois }}</h2>
+            <div class="semaines">
+                <a class="bouton" href="{{ path('admin_conge_liste', {mois: mois_affiche|date_modify('-1 month')|date('Y-m')}) }}">Mois précédent</a>
+                <a class="bouton" href="{{ path('admin_conge_liste', {mois: mois_affiche|date_modify('+1 month')|date('Y-m')}) }}">Mois suivant</a>
+            </div>
+        </div>
+        <div class="defile">
+            <table class="calendrier-conges">
+                <thead><tr><th></th>
+                    {% for jour in jours %}
+                        {% set nombre = jour.travaille ? absences|filter(a => a.couvre(jour.date))|length : 0 %}
+                        <th class="{{ nombre > 1 ? 'plusieurs' }}"{% if nombre > 1 %} title="{{ nombre }} absents"{% endif %}>{{ jour.date|date('j') }}</th>
+                    {% endfor %}
+                </tr></thead>
+                <tbody>
+                {% for ligne in soldes %}
+                    <tr>
+                        <th scope="row">{{ ligne.intervenant.prenom }}</th>
+                        {% for jour in jours %}
+                            {% set absence = absences|filter(a => a.intervenant == ligne.intervenant and a.couvre(jour.date))|first %}
+                            <td class="{{ not jour.travaille ? 'repos' : absence ? 'absent' }}">{% if absence and jour.travaille %}<span class="cache">{{ absence.typeLibelle }}</span>{% endif %}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="discret">En bleu, les absences acceptées. En gris, les week-ends et jours fériés. Un jour en rouge a au moins deux absents.</p>
+    </section>
+
+    {% if a_venir %}
+        <section class="carte">
+            <h2>Absences en cours et à venir</h2>
+            {% for absence in a_venir %}
+                <div class="declaration">
+                    <div><strong>{{ absence.intervenant.prenom }}</strong>, {{ absence.typeLibelle|lower }}<br>du {{ absence.debut|jour }} au {{ absence.fin|jour }} {{ absence.fin|date('Y') }}, {{ absence|decompte }}</div>
+                    <details>
+                        <summary>Annuler cette absence</summary>
+                        <form method="post" action="{{ path('admin_conge_annuler', {id: absence.id}) }}">
+                            {{ include('gestion/_jeton.html.twig') }}
+                            <button class="bouton">Oui, annuler l'absence</button>
+                        </form>
+                    </details>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

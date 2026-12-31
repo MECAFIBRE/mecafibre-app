@@ -7,6 +7,7 @@ use App\Entity\Ticket;
 use App\Repository\IntervenantRepository;
 use App\Repository\TicketRepository;
 use App\Service\GestionTickets;
+use App\Service\Tablette;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -17,7 +18,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /**
- * Écran de la tablette partagée de l'atelier : chacun touche son prénom, sans mot de passe.
+ * Tickets de l'atelier. Sur la tablette, on y arrive par le menu (PointageController), code tapé ;
+ * avec un compte, chacun touche son prénom.
  * Un intervenant ne voit et ne modifie que ses propres tickets.
  */
 #[Route('/atelier', name: 'atelier_', requirements: ['intervenant' => Requirement::DIGITS, 'ticket' => Requirement::DIGITS])]
@@ -27,12 +29,17 @@ class AtelierController extends AbstractController
         private readonly GestionTickets $gestion,
         private readonly TicketRepository $tickets,
         private readonly ClockInterface $clock,
+        private readonly Tablette $tablette,
     ) {
     }
 
     #[Route('', name: 'accueil', methods: ['GET'])]
-    public function accueil(IntervenantRepository $intervenants): Response
+    public function accueil(IntervenantRepository $intervenants, Request $request): Response
     {
+        if ($this->tablette->estReconnue($request)) {
+            return $this->redirectToRoute('pointage_accueil');
+        }
+
         $equipe = [];
 
         foreach ($intervenants->actifs() as $intervenant) {
@@ -43,12 +50,15 @@ class AtelierController extends AbstractController
     }
 
     #[Route('/{intervenant}', name: 'taches', methods: ['GET'])]
-    public function listeTaches(#[MapEntity(mapping: ['intervenant' => 'id'])] Intervenant $intervenant): Response
+    public function listeTaches(#[MapEntity(mapping: ['intervenant' => 'id'])] Intervenant $intervenant, Request $request): Response
     {
+        $this->verifierPersonne($intervenant, $request);
+
         return $this->render('atelier/taches.html.twig', [
             'intervenant' => $intervenant,
             'groupes' => $this->taches($intervenant),
             'aujourdhui' => $this->clock->now()->format('Y-m-d'),
+            'menu' => $this->tablette->estReconnue($request) && $intervenant->peutPointer(),
         ]);
     }
 
@@ -58,10 +68,31 @@ class AtelierController extends AbstractController
         #[MapEntity(mapping: ['intervenant' => 'id'])] Intervenant $intervenant,
         #[MapEntity(mapping: ['ticket' => 'id'])] Ticket $ticket,
         string $etape,
+        Request $request,
     ): Response {
+        $this->verifierPersonne($intervenant, $request);
         $this->verifierAttribution($intervenant, $ticket);
 
-        return $this->render('atelier/ticket.html.twig', ['intervenant' => $intervenant, 'ticket' => $ticket, 'etape' => $etape]);
+        return $this->render('atelier/ticket.html.twig', ['route_photo' => $this->tablette->estReconnue($request) ? 'photo_client_atelier' : 'photo_client', 'intervenant' => $intervenant, 'ticket' => $ticket, 'etape' => $etape]);
+    }
+
+    /** Fiche papier du mécanicien. « imprimer » ouvre l'impression dès l'affichage. */
+    #[Route('/{intervenant}/tickets/{ticket}/impression', name: 'impression', methods: ['GET'])]
+    public function impression(
+        #[MapEntity(mapping: ['intervenant' => 'id'])] Intervenant $intervenant,
+        #[MapEntity(mapping: ['ticket' => 'id'])] Ticket $ticket,
+        Request $request,
+    ): Response {
+        $this->verifierPersonne($intervenant, $request);
+        $this->verifierAttribution($intervenant, $ticket);
+
+        return $this->render('atelier/impression.html.twig', [
+            'intervenant' => $intervenant,
+            'ticket' => $ticket,
+            'automatique' => $request->query->getBoolean('imprimer'),
+            'maintenant' => $this->clock->now(),
+            'route_photo' => $this->tablette->estReconnue($request) ? 'photo_client_atelier' : 'photo_client',
+        ]);
     }
 
     #[Route('/{intervenant}/tickets/{ticket}/{action}', name: 'action', requirements: ['action' => 'demarrer|terminer|bloquer|noter|annuler'], methods: ['POST'])]
@@ -72,6 +103,7 @@ class AtelierController extends AbstractController
         string $action,
         Request $request,
     ): Response {
+        $this->verifierPersonne($intervenant, $request);
         $this->verifierAttribution($intervenant, $ticket);
         $auteur = (string) $intervenant->getPrenom();
         $saisie = $request->getPayload();
@@ -101,7 +133,12 @@ class AtelierController extends AbstractController
 
         switch ($transition) {
             case 'demarrer':
+                $premiereFois = Ticket::STATUT_PLANIFIE === $ticket->getStatut();
                 $this->gestion->demarrer($ticket, $auteur);
+
+                if ($premiereFois) {
+                    return $this->redirectToRoute('atelier_impression', ['intervenant' => $intervenant->getId(), 'ticket' => $ticket->getId(), 'imprimer' => 1], Response::HTTP_SEE_OTHER);
+                }
 
                 return $this->vers($intervenant, $ticket);
             case 'rouvrir':
@@ -148,6 +185,22 @@ class AtelierController extends AbstractController
         }
 
         return $groupes;
+    }
+
+    /** Sur la tablette, celui qui a un code personnel doit l'avoir tapé pour ouvrir ses tickets. */
+    private function verifierPersonne(Intervenant $intervenant, Request $request): void
+    {
+        if (!$this->tablette->estReconnue($request)) {
+            return;
+        }
+
+        if (!$intervenant->isActif()) {
+            throw $this->createNotFoundException();
+        }
+
+        if ($intervenant->peutPointer()) {
+            $this->tablette->exigerCode($request, $intervenant, $request->isMethod('POST'));
+        }
     }
 
     private function verifierAttribution(Intervenant $intervenant, Ticket $ticket): void

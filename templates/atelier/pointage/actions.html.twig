@@ -7,7 +7,7 @@
 {% block contenu %}
     <div class="barre">
         <h1>{{ intervenant.prenom }}</h1>
-        <a class="retour" href="{{ path('pointage_accueil') }}">Annuler</a>
+        <div class="retours"><a class="retour" href="{{ path('pointage_menu', {intervenant: intervenant.id}) }}">Menu</a><a class="retour" href="{{ path('pointage_accueil') }}">Quitter</a></div>
     </div>
 
     <p class="consigne">Travaillé aujourd'hui : <strong>{{ minutes_jour|heures }}</strong></p>
@@ -16,7 +16,6 @@
          data-pointage-url-value="{{ path('pointage_recevoir', {intervenant: intervenant.id}) }}"
          data-pointage-accueil-value="{{ path('pointage_accueil') }}"
          data-pointage-preuve-value="{{ preuve }}"
-         data-pointage-ecoulees-value="{{ secondes_ecoulees }}"
          data-pointage-max-value="{{ secondes_max }}">
         {% for type in actions %}
             <form method="post" action="{{ path('pointage_enregistrer', {intervenant: intervenant.id}) }}"

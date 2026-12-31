@@ -15,6 +15,43 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class PlanningController extends AbstractController
 {
+    #[Route('/admin/planning/mois', name: 'admin_planning_mois', methods: ['GET'])]
+    public function mois(Planning $planning, JoursOuvres $joursOuvres, ClockInterface $clock, #[MapQueryParameter] string $mois = ''): Response
+    {
+        $premier = (\DateTimeImmutable::createFromFormat('!Y-m', $mois) ?: $clock->now()->modify('first day of this month'))->setTime(0, 0);
+        $suivant = $premier->modify('+1 month');
+        // Un mois qui commence un week-end s'affiche à partir du lundi suivant
+        $debut = (int) $premier->format('N') > 5 ? $premier->modify('next monday') : $premier->modify('monday this week');
+        $blocs = [];
+
+        foreach ($planning->periode($debut, $suivant->modify('+7 days')) as $parJour) {
+            foreach ($parJour as $date => $occupations) {
+                $blocs[$date] = [...$blocs[$date] ?? [], ...$occupations];
+            }
+        }
+
+        $semaines = [];
+
+        for ($lundi = $debut; $lundi < $suivant; $lundi = $lundi->modify('+7 days')) {
+            $jours = [];
+
+            for ($i = 0; $i < 5; ++$i) {
+                $date = $lundi->modify("+$i days");
+                $duJour = $blocs[$date->format('Y-m-d')] ?? [];
+                usort($duJour, static fn ($a, $b) => $a->segment->debut <=> $b->segment->debut);
+                $jours[] = ['date' => $date, 'ferie' => $joursOuvres->estFerie($date), 'blocs' => $duJour];
+            }
+
+            $semaines[] = $jours;
+        }
+
+        return $this->render('admin/planning_mois.html.twig', [
+            'mois_affiche' => $premier,
+            'aujourdhui' => $clock->now(),
+            'semaines' => $semaines,
+        ]);
+    }
+
     #[Route('/admin/planning', name: 'admin_planning', methods: ['GET'])]
     public function index(
         Planning $planning,

@@ -1,6 +1,6 @@
 {% extends 'atelier/base.html.twig' %}
 
-{% block title %}Pointage{% endblock %}
+{% block title %}Atelier{% endblock %}
 
 {# Cette page reste affichée toute la journée : rien à quitter #}
 {% block inactivite %}data-turbo="false"{% endblock %}
@@ -10,16 +10,23 @@
          data-pointage-accueil-value="{{ path('pointage_accueil') }}"
          data-pointage-script-value="{{ path('pointage_hors_connexion') }}">
         <section data-pointage-target="equipe">
-            <h1>Qui pointe ?</h1>
+            <h1>Qui êtes-vous ?</h1>
             <div class="visages">
                 {% for intervenant in equipe %}
-                    <a href="{{ path('pointage_code', {intervenant: intervenant.id}) }}" style="--couleur: {{ intervenant.couleur }}"
-                       data-pointage-target="salarie" data-id="{{ intervenant.id }}" data-prenom="{{ intervenant.prenom }}"
-                       data-secours="{{ path('pointage_secours', {intervenant: intervenant.id}) }}">
-                        <span class="rond">{{ intervenant.initiales }}</span>{{ intervenant.prenom }}
-                    </a>
+                    {% if intervenant.peutPointer %}
+                        <a href="{{ path('pointage_code', {intervenant: intervenant.id}) }}" style="--couleur: {{ intervenant.couleur }}"
+                           data-pointage-target="salarie" data-id="{{ intervenant.id }}" data-prenom="{{ intervenant.prenom }}"
+                           data-secours="{{ path('pointage_secours', {intervenant: intervenant.id}) }}">
+                            <span class="rond">{{ intervenant.initiales }}</span>{{ intervenant.prenom }}
+                        </a>
+                    {% else %}
+                        {# Sans code personnel : ses tickets seulement #}
+                        <a href="{{ path('atelier_taches', {intervenant: intervenant.id}) }}" style="--couleur: {{ intervenant.couleur }}">
+                            <span class="rond">{{ intervenant.initiales }}</span>{{ intervenant.prenom }}<small>Tickets</small>
+                        </a>
+                    {% endif %}
                 {% else %}
-                    <p>Aucun salarié n'a encore de code de pointage. Ils se créent dans l'admin, page Équipe.</p>
+                    <p>L'équipe est vide. Les salariés s'ajoutent dans l'admin, page Salariés.</p>
                 {% endfor %}
             </div>
         </section>

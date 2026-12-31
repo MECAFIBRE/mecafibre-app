@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\PhotoClient;
+use App\Security\AccesAtelierVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -14,7 +15,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class PhotoClientController extends AbstractController
 {
     #[Route('/photos-clients/{id}', name: 'photo_client', requirements: ['id' => Requirement::DIGITS], methods: ['GET'])]
-    #[IsGranted('ROLE_ATELIER')]
+    // Le témoin de la tablette n'est envoyé que sous /atelier
+    #[Route('/atelier/photos/{id}', name: 'photo_client_atelier', requirements: ['id' => Requirement::DIGITS], methods: ['GET'])]
+    #[IsGranted(AccesAtelierVoter::ACCES)]
     public function voir(PhotoClient $photo, #[Autowire('%dossier_photos_clients%')] string $dossier): BinaryFileResponse
     {
         if (null === $photo->getTicket()) {

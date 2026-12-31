@@ -3,9 +3,12 @@
 namespace App\Twig;
 
 use App\Entity\Demande;
+use App\Entity\DemandeConge;
 use App\Entity\Ticket;
+use App\Repository\DemandeCongeRepository;
 use App\Repository\DemandeRepository;
 use App\Repository\TicketRepository;
+use App\Service\Conges;
 use App\Service\Format;
 use App\Service\GestionTickets;
 use Twig\Attribute\AsTwigFilter;
@@ -18,6 +21,8 @@ class GestionExtension
         private readonly TicketRepository $tickets,
         private readonly GestionTickets $gestion,
         private readonly DemandeRepository $demandes,
+        private readonly DemandeCongeRepository $demandesConge,
+        private readonly Conges $conges,
     ) {
     }
 
@@ -31,6 +36,18 @@ class GestionExtension
     public function heures(?int $minutes): string
     {
         return $this->format->heures($minutes);
+    }
+
+    #[AsTwigFilter('jours')]
+    public function jours(float $nombre): string
+    {
+        return $this->format->jours($nombre);
+    }
+
+    #[AsTwigFilter('decompte')]
+    public function decompte(DemandeConge $demande): string
+    {
+        return $this->conges->decompte($demande);
     }
 
     #[AsTwigFilter('mois')]
@@ -73,6 +90,12 @@ class GestionExtension
     public function nombreNouvellesDemandes(): int
     {
         return $this->demandes->count(['statut' => Demande::STATUT_NOUVELLE]);
+    }
+
+    #[AsTwigFunction('nombre_conges_a_valider')]
+    public function nombreCongesAValider(): int
+    {
+        return $this->demandesConge->count(['statut' => DemandeConge::EN_ATTENTE]);
     }
 
     #[AsTwigFunction('peut')]

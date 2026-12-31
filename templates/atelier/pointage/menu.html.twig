@@ -1,0 +1,27 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}{{ intervenant.prenom }}{% endblock %}
+
+{% block inactivite %}data-turbo="false" data-controller="inactivite" data-inactivite-url-value="{{ path('pointage_accueil') }}"{% endblock %}
+
+{% block contenu %}
+    <div class="barre">
+        <h1>Bonjour {{ intervenant.prenom }}</h1>
+        <a class="retour" href="{{ path('pointage_accueil') }}">Quitter</a>
+    </div>
+
+    <nav class="choix menu-tablette" aria-label="Menu de {{ intervenant.prenom }}">
+        <a href="{{ path('pointage_actions', {intervenant: intervenant.id}) }}">
+            {{ include('atelier/_icone.html.twig', {nom: 'horloge'}) }}Pointage
+            <small>Arrivée, pause, départ</small>
+        </a>
+        <a class="vert" href="{{ path('atelier_taches', {intervenant: intervenant.id}) }}">
+            {{ include('atelier/_icone.html.twig', {nom: 'entretien'}) }}Mes tickets
+            <small>{{ a_faire ? a_faire ~ ' en cours ou à venir' : 'Aucun en cours' }}</small>
+        </a>
+        <a class="jaune" href="{{ path('conges_accueil', {intervenant: intervenant.id}) }}">
+            {{ include('atelier/_icone.html.twig', {nom: 'calendrier'}) }}Mes congés
+            <small>{% if reponses %}Une réponse vous attend{% elseif solde %}Il vous reste {{ solde.restant|jours }}{% else %}Demander un congé{% endif %}</small>
+        </a>
+    </nav>
+{% endblock %}

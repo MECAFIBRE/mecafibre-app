@@ -1,0 +1,44 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Planning de {{ mois_affiche|mois }}{% endblock %}
+
+{% block contenu %}
+    {% set mois_courant = mois_affiche|date('Y-m') == aujourdhui|date('Y-m') %}
+    <div class="titre">
+        <h1>{{ mois_affiche|mois|capitalize }}</h1>
+        <nav class="filtres" aria-label="Changer de mois">
+            <a href="{{ path('admin_planning_mois', {mois: mois_affiche|date_modify('-1 month')|date('Y-m')}) }}">Précédent</a>
+            <a href="{{ path('admin_planning_mois') }}">Ce mois</a>
+            <a href="{{ path('admin_planning_mois', {mois: mois_affiche|date_modify('+1 month')|date('Y-m')}) }}">Suivant</a>
+        </nav>
+    </div>
+
+    <nav class="filtres" aria-label="Affichage du planning">
+        <a href="{{ path('admin_planning', mois_courant ? {} : {semaine: semaines[0][0].date|date('Y-m-d')}) }}">Semaine</a>
+        <a href="{{ path('admin_planning_mois', {mois: mois_affiche|date('Y-m')}) }}" aria-current="page">Mois</a>
+    </nav>
+
+    <div class="defile">
+        <table class="planning planning-mois">
+            <thead><tr>{% for nom in ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'] %}<th>{{ nom }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for jours in semaines %}
+                    <tr>
+                        {% for jour in jours %}
+                            <td class="{{ jour.date|date('Y-m') != mois_affiche|date('Y-m') ? 'hors-mois' }} {{ jour.date|date('Y-m-d') == aujourdhui|date('Y-m-d') ? 'aujourdhui' }}">
+                                <a class="numero" href="{{ path('admin_planning', {semaine: jour.date|date('Y-m-d')}) }}" aria-label="Voir la semaine du {{ jour.date|jour }}">{{ jour.date|date('j') }}</a>{% if jour.ferie %} <span class="discret">Férié</span>{% endif %}
+                                {% for bloc in jour.blocs %}
+                                    {% set ticket = bloc.ticket %}
+                                    <a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}" title="{{ bloc.segment.debut|heure }} à {{ bloc.segment.fin|heure }}, {{ ticket.typeLibelle }}, {{ ticket.statutLibelle|lower }}">
+                                        <strong>{{ ticket.bateauNom }}</strong>{{ bloc.segment.debut|heure }}, {{ ticket.intervenant.prenom }}
+                                    </a>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="discret">Touchez une date pour ouvrir sa semaine, ou une intervention pour ouvrir son ticket.</p>
+{% endblock %}

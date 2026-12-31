@@ -1,7 +1,7 @@
 {% extends 'atelier/base.html.twig' %}
 
 {% block contenu %}
-    <div class="barre"><h1>Bonjour {{ intervenant.prenom }}</h1><a class="retour" href="{{ path('atelier_accueil') }}">Changer de personne</a></div>
+    <div class="barre"><h1>Bonjour {{ intervenant.prenom }}</h1><div class="retours">{% if menu %}<a class="retour" href="{{ path('pointage_menu', {intervenant: intervenant.id}) }}" data-turbo="false">Menu</a>{% endif %}<a class="retour" href="{{ path('atelier_accueil') }}" data-turbo="false">{{ menu ? 'Quitter' : 'Changer de personne' }}</a></div></div>
     {% for titre, tickets in groupes %}
         {% if tickets or loop.first %}
             <h2>{{ titre }}</h2>

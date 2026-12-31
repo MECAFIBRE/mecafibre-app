@@ -108,13 +108,23 @@ class Planning
      */
     public function semaine(\DateTimeImmutable $lundi): array
     {
-        $lundi = $lundi->setTime(0, 0);
-        $fin = $lundi->modify('+7 days');
+        return $this->periode($lundi, $lundi->modify('+7 days'));
+    }
+
+    /**
+     * Interventions du premier jour compris au dernier non compris, rangées par intervenant puis par jour (Y-m-d).
+     *
+     * @return array<int, array<string, list<Occupation>>>
+     */
+    public function periode(\DateTimeImmutable $debut, \DateTimeImmutable $fin): array
+    {
+        $debut = $debut->setTime(0, 0);
+        $fin = $fin->setTime(0, 0);
         $grille = [];
 
-        foreach ($this->tickets->auPlanning($lundi->modify('-'.self::ETALEMENT_MAX), $fin) as $ticket) {
+        foreach ($this->tickets->auPlanning($debut->modify('-'.self::ETALEMENT_MAX), $fin) as $ticket) {
             foreach ($this->segments($ticket) as $segment) {
-                if ($segment->debut >= $lundi && $segment->debut < $fin) {
+                if ($segment->debut >= $debut && $segment->debut < $fin) {
                     $grille[$ticket->getIntervenant()->getId()][$segment->debut->format('Y-m-d')][] = new Occupation($ticket, $segment);
                 }
             }

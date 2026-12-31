@@ -294,3 +294,73 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 @media (max-width: 620px) {
     .chronologie li, .page .reprise { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* Congés et menu de la tablette */
+.retours { display: flex; flex-wrap: wrap; gap: 12px; }
+.menu-tablette { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.menu-tablette a { min-height: 310px; font-size: 34px; }
+.menu-tablette small { font-size: 20px; font-weight: 600; color: inherit; }
+.menu-tablette, .solde-conges { margin-top: 24px; }
+.solde-conges { padding: 22px 26px; background: var(--clair); border-radius: 16px; }
+.solde-conges .nombre { font-size: 26px; }
+.solde-conges .nombre strong { font: 800 44px/1.1 Archivo, system-ui, sans-serif; }
+.solde-conges p:last-child { margin-bottom: 0; }
+.saisie-chantier select { min-height: 64px; padding: 10px 14px; font: 22px 'IBM Plex Sans', system-ui, sans-serif; border: 2px solid var(--trait); border-radius: 12px; }
+.atelier .saisie-chantier .bouton { min-height: 76px; font-size: 24px; }
+.saisie-chantier .aide { margin: 0; font-size: 18px; }
+.liste-conges { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.liste-conges li { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding: 16px 20px; background: var(--clair); border-radius: 14px; }
+.liste-conges li > div { flex: 1 1 300px; }
+.liste-conges li div span { display: block; }
+.liste-conges .retour { font-size: 20px; background: #fff; }
+.conge-en_attente { color: #2b1f00; background: var(--jaune); }
+.conge-acceptee { color: #fff; background: var(--vert); }
+.conge-refusee { color: #fff; background: var(--rouge); }
+.declaration .message { margin: 8px 0 0; }
+.defile { overflow-x: auto; }
+.calendrier-conges { border-collapse: collapse; }
+.calendrier-conges th { min-width: 28px; padding: 4px; font-size: 14px; font-weight: 600; }
+.calendrier-conges th[scope=row] { padding-right: 14px; text-align: left; }
+.calendrier-conges .plusieurs { color: #fff; background: var(--rouge); }
+.calendrier-conges td { height: 34px; border: 1px solid var(--trait); }
+.calendrier-conges .repos { background: var(--clair); }
+.calendrier-conges .absent { background: var(--bleu); }
+
+/* Ticket papier du mécanicien, au format A4 */
+.choix small { font-size: 18px; color: inherit; }
+button.retour { font-family: inherit; font-size: inherit; cursor: pointer; }
+.papier { max-width: 800px; margin-top: 24px; padding: 32px; font-size: 16px; line-height: 1.4; color: #000; background: #fff; border: 1px solid var(--trait); }
+.papier header, .papier-bateau { display: flex; gap: 20px; justify-content: space-between; align-items: center; }
+.papier header { padding-bottom: 10px; border-bottom: 2px solid #000; }
+.papier header div:last-child { text-align: right; }
+.papier-urgent { padding: 4px 16px; font-size: 24px; border: 3px solid #000; }
+.papier-bateau { justify-content: flex-start; margin: 14px 0; font-size: 18px; }
+.papier-place { padding: 6px 16px; font: 800 34px Archivo, system-ui, sans-serif; border: 2px solid #000; }
+.atelier .papier h2 { margin: 0; font-size: 28px; }
+.papier h3 { margin: 14px 0 6px; font-size: 16px; border-bottom: 1px solid #000; }
+.papier p { margin: 0 0 6px; }
+.papier-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 28px; }
+.papier dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; margin: 0; }
+.papier dt { color: #444; }
+.papier dd { margin: 0; overflow-wrap: anywhere; }
+.papier-demande { font-size: 18px; }
+.papier-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.papier-photos img { width: 100%; height: 150px; object-fit: contain; border: 1px solid #999; break-inside: avoid; }
+.papier-saisie { break-inside: avoid; }
+.papier-saisie i { display: block; height: 28px; border-bottom: 1px dotted #000; }
+.papier-saisie > div { margin-bottom: 8px; }
+.papier-ligne { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.papier-ligne span { height: 58px; padding: 4px 8px; border: 1px solid #000; }
+
+@page { size: A4; margin: 12mm; }
+
+@media print {
+    .hors-papier, .atelier .message { display: none; }
+    .atelier main { max-width: none; padding: 0; }
+    .papier { max-width: none; margin: 0; padding: 0; font-size: 11pt; border: 0; }
+    .papier-colonnes { grid-template-columns: 1fr 1fr; }
+    .papier-photos img { height: 25mm; }
+    .papier h3 { margin-top: 10px; }
+    .papier-saisie i { height: 7mm; }
+    .papier-ligne span { height: 14mm; }
+}

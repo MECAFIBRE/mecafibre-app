@@ -42,6 +42,14 @@ class Format
         return \sprintf('%d h %02d', intdiv((int) $minutes, 60), (int) $minutes % 60);
     }
 
+    /** « 12,5 jours » */
+    public function jours(float $nombre): string
+    {
+        $texte = str_replace('.', ',', (string) round($nombre, 2));
+
+        return $texte.(abs($nombre) < 2 ? ' jour' : ' jours');
+    }
+
     public function mois(\DateTimeInterface $date): string
     {
         return \sprintf('%s %d', self::MOIS[$date->format('n')], $date->format('Y'));

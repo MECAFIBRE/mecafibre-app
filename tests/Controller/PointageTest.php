@@ -53,7 +53,7 @@ class PointageTest extends WebTestCase
         $this->assertStringContainsString('Mikel', $page->text());
     }
 
-    public function testUnPrestataireNApparaitPas(): void
+    public function testUnPrestataireNePeutPasPointer(): void
     {
         $this->salarie('Mikel');
         $prestataire = $this->salarie('Externe');
@@ -64,7 +64,9 @@ class PointageTest extends WebTestCase
         $page = $this->client->request('GET', '/atelier/pointage');
 
         $this->assertStringContainsString('Mikel', $page->text());
-        $this->assertStringNotContainsString('Externe', $page->text());
+        $this->assertCount(1, $page->filter('[data-pointage-target="salarie"]'));
+        $this->client->request('GET', "/atelier/pointage/{$prestataire->getId()}");
+        $this->assertResponseStatusCodeSame(404);
     }
 
     public function testUnMauvaisCodeNePointePas(): void
@@ -76,7 +78,7 @@ class PointageTest extends WebTestCase
         $this->assertStringContainsString('Code incorrect', $this->client->followRedirect()->text());
 
         $this->client->request('GET', "/atelier/pointage/{$salarie->getId()}/actions");
-        $this->assertResponseStatusCodeSame(404);
+        $this->assertResponseRedirects("/atelier/pointage/{$salarie->getId()}");
     }
 
     public function testLeParcoursCompletEnregistreLaJournee(): void

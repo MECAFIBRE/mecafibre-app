@@ -12,6 +12,11 @@
         </nav>
     </div>
 
+    <nav class="filtres" aria-label="Affichage du planning">
+        <a href="{{ path('admin_planning', {semaine: lundi|date('Y-m-d')}) }}" aria-current="page">Semaine</a>
+        <a href="{{ path('admin_planning_mois', {mois: lundi|date('Y-m')}) }}">Mois</a>
+    </nav>
+
     <div class="defile">
         <table class="planning">
             <thead><tr><th>Intervenant</th>{% for jour in jours %}<th {% if jour.date|date('Y-m-d') == aujourdhui %}class="aujourdhui"{% endif %}>{{ jour.date|jour }}</th>{% endfor %}</tr></thead>

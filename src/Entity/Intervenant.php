@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\IntervenantRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -53,6 +54,20 @@ class Intervenant
     #[ORM\Column(options: ['default' => 2100])]
     private int $minutesContrat = 2100;
 
+    /** Date du solde de congés saisi par un responsable. Les jours s'ajoutent à partir de là. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $congesDepuis = null;
+
+    /** Jours restants des périodes terminées, à cette date (« N-1 » sur la fiche de paie). */
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\Range(min: -60, max: 120)]
+    private float $congesPrecedents = 0;
+
+    /** Jours déjà acquis dans la période en cours, à cette date (« N » sur la fiche de paie). */
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\Range(min: 0, max: 60)]
+    private float $congesEnCours = 0;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -97,6 +112,42 @@ class Intervenant
     public function getHeuresContrat(): float
     {
         return round($this->minutesContrat / 60, 2);
+    }
+
+    public function getCongesDepuis(): ?\DateTimeImmutable
+    {
+        return $this->congesDepuis;
+    }
+
+    public function setCongesDepuis(?\DateTimeImmutable $congesDepuis): static
+    {
+        $this->congesDepuis = $congesDepuis?->setTime(0, 0);
+
+        return $this;
+    }
+
+    public function getCongesPrecedents(): float
+    {
+        return $this->congesPrecedents;
+    }
+
+    public function setCongesPrecedents(?float $jours): static
+    {
+        $this->congesPrecedents = $jours ?? 0;
+
+        return $this;
+    }
+
+    public function getCongesEnCours(): float
+    {
+        return $this->congesEnCours;
+    }
+
+    public function setCongesEnCours(?float $jours): static
+    {
+        $this->congesEnCours = $jours ?? 0;
+
+        return $this;
     }
 
     public function getPrenom(): ?string

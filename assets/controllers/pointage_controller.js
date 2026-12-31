@@ -15,7 +15,7 @@ const DELAI_RENVOI = 20000;
  */
 export default class extends Controller {
     static targets = ['etat', 'equipe', 'salarie', 'secours', 'prenom'];
-    static values = { url: String, accueil: String, script: String, preuve: String, ecoulees: Number, max: Number };
+    static values = { url: String, accueil: String, script: String, preuve: String, max: Number };
 
     connect() {
         this.ouvertA = Date.now();
@@ -44,7 +44,7 @@ export default class extends Controller {
             return;
         }
 
-        const secondes = this.ecouleesValue + Math.max(0, Math.floor((Date.now() - this.ouvertA) / 1000));
+        const secondes = Math.max(0, Math.floor((Date.now() - this.ouvertA) / 1000));
 
         if (secondes > this.maxValue) {
             this.dire('Trop de temps a passé : reprenez depuis votre prénom.');

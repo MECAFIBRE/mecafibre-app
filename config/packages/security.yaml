@@ -54,5 +54,6 @@ security:
         # Le pointage se protège autrement : seule la tablette activée par le lien secret le voit,
         # le reste du monde reçoit « page introuvable ». Pas de compte à partager entre salariés.
         - { path: ^/atelier/pointage, roles: PUBLIC_ACCESS }
-        - { path: ^/atelier, roles: ROLE_ATELIER }
+        # Tickets : un compte de l'atelier, ou la tablette activée (AccesAtelierVoter)
+        - { path: ^/atelier, roles: ACCES_ATELIER }
         - { path: ^/compte, roles: ROLE_USER }

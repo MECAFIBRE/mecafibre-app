@@ -112,6 +112,34 @@ class ParcoursTicketTest extends WebTestCase
         $this->assertResponseRedirects();
     }
 
+    public function testLePlanningDuMois(): void
+    {
+        $gestion = static::getContainer()->get(GestionTickets::class);
+        // Deux journées : le vendredi 29, puis le lundi 1er février après le week-end
+        $gestion->planifier($this->ticket($this->em, 'Ondine'), $this->intervenant($this->em, 'Sylvain'), new \DateTimeImmutable('2027-01-29 08:00'), 960, 'Test');
+        $gestion->planifier($this->ticket($this->em, 'Itsas Lore'), $this->intervenant($this->em, 'Yohan'), new \DateTimeImmutable('2027-01-05 09:00'), 60, 'Test');
+        $this->client->loginUser($this->utilisateur($this->em, 'ROLE_ADMIN'));
+
+        $page = $this->client->request('GET', '/admin/planning/mois?mois=2027-01');
+        $this->assertSelectorTextContains('h1', 'Janvier 2027');
+        $this->assertSame(['4', '5', '6', '7', '8'], $page->filter('tbody tr')->eq(1)->filter('.numero')->each(static fn ($n) => $n->text()));
+        $this->assertStringContainsString('Itsas Lore9 h, Yohan', $page->filter('tbody tr')->eq(1)->filter('td')->eq(1)->text());
+        $this->assertCount(2, $page->filter('.bloc'));
+
+        // Février commence le lundi : la suite de l'intervention est dans la première case
+        $page = $this->client->clickLink('Suivant');
+        $this->assertStringContainsString('Ondine', $page->filter('tbody td')->first()->text());
+
+        // Mai commence un samedi : pas de semaine vide avant
+        $page = $this->client->request('GET', '/admin/planning/mois?mois=2027-05');
+        $this->assertSame('3', $page->filter('.numero')->first()->text());
+
+        $this->client->clickLink('Semaine');
+        $this->assertSelectorTextContains('h1', 'Semaine du 3 mai');
+        $this->client->clickLink('Mois');
+        $this->assertSelectorTextContains('h1', 'Mai 2027');
+    }
+
     public function testUnIntervenantNeToucheQueSesTickets(): void
     {
         $yohan = $this->intervenant($this->em, 'Yohan');

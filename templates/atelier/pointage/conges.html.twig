@@ -1,0 +1,71 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}Congés de {{ intervenant.prenom }}{% endblock %}
+
+{% block inactivite %}data-turbo="false" data-controller="inactivite" data-inactivite-url-value="{{ path('pointage_accueil') }}"{% endblock %}
+
+{% block contenu %}
+    <div class="barre">
+        <h1>Mes congés</h1>
+        <div class="retours"><a class="retour" href="{{ path('pointage_menu', {intervenant: intervenant.id}) }}">Menu</a><a class="retour" href="{{ path('pointage_accueil') }}">Quitter</a></div>
+    </div>
+
+    <section class="solde-conges">
+        {% if solde %}
+            <p class="nombre"><strong>{{ solde.restant|jours }}</strong> de congés payés restants</p>
+            <p>{{ solde.precedents|jours }} des périodes passées, {{ solde.en_cours|jours }} depuis le début de la période, {{ solde.pris|jours }} pris ou déjà accordés.
+                {% if solde.en_attente %}<br>{{ solde.en_attente|jours }} en attente de réponse, pas encore déduits.{% endif %}</p>
+            {% if solde.rappel %}<p class="message message-info">Pensez à prendre {{ solde.a_prendre|jours }} avant le {{ solde.avant_le|date_longue }}.</p>{% endif %}
+        {% else %}
+            <p>Votre solde n'est pas encore renseigné. Demandez à un responsable. Vous pouvez déjà envoyer une demande.</p>
+        {% endif %}
+        <p>Repos compensateur restant : <strong>{{ minutes_repos < 0 ? '-' }}{{ minutes_repos|abs|heures }}</strong></p>
+    </section>
+
+    <h2>Demander un congé</h2>
+    <form method="post" action="{{ path('conges_demander', {intervenant: intervenant.id}) }}" class="saisie-chantier">
+        {{ include('gestion/_jeton.html.twig') }}
+        <label>Type
+            <select name="type">
+                {% for code, libelle in constant('App\\Entity\\DemandeConge::TYPES_DEMANDE') %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="paire-chantier">
+            <label>Premier jour d'absence <input type="date" name="debut" required min="{{ aujourdhui|date('Y-m-d') }}"></label>
+            <label>Dernier jour d'absence <input type="date" name="fin" required min="{{ aujourdhui|date('Y-m-d') }}"></label>
+        </div>
+        {% if not regles.enOuvres %}<p class="aide">Les congés payés se comptent en jours ouvrables : une semaine du lundi au vendredi compte 6 jours, samedi compris.</p>{% endif %}
+        <button class="bouton principal">Envoyer la demande</button>
+    </form>
+
+    {% if demandes %}
+        <h2>Mes demandes</h2>
+        <ul class="liste-conges">
+            {% for demande in demandes %}
+                <li>
+                    <div>
+                        <strong>{{ demande.debut|jour }}{% if demande.fin != demande.debut %} au {{ demande.fin|jour }}{% endif %} {{ demande.fin|date('Y') }}</strong>
+                        <span>{{ demande.typeLibelle }}, {{ demande|decompte }}</span>
+                        {% if demande.reponse %}<span>Réponse : {{ demande.reponse }}</span>{% endif %}
+                    </div>
+                    <span class="etiquette conge-{{ demande.statut }}">{{ demande.statutLibelle }}</span>
+                    {% if demande.enAttente %}
+                        <form method="post" action="{{ path('conges_retirer', {intervenant: intervenant.id, demande: demande.id}) }}">
+                            {{ include('gestion/_jeton.html.twig') }}
+                            <button class="retour">Retirer</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if absents %}
+        <h2>Absents dans l'équipe</h2>
+        <ul class="liste-conges">
+            {% for absence in absents %}
+                <li><span><strong>{{ absence.intervenant.prenom }}</strong> absent {{ absence.fin == absence.debut ? 'le ' ~ absence.debut|jour : 'du ' ~ absence.debut|jour ~ ' au ' ~ absence.fin|jour }}</span></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

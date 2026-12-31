@@ -5,8 +5,11 @@ namespace App\Controller;
 use App\Entity\DeclarationChantier;
 use App\Entity\Intervenant;
 use App\Entity\Pointage;
+use App\Repository\DemandeCongeRepository;
 use App\Repository\IntervenantRepository;
+use App\Repository\TicketRepository;
 use App\Service\CodesPointage;
+use App\Service\Conges;
 use App\Service\DeclarationsChantier;
 use App\Service\Pointages;
 use App\Service\PointagesSecours;
@@ -23,7 +26,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
- * Pointage sur la tablette de l'atelier. La page n'existe que pour l'appareil activé une fois
+ * Accueil de la tablette de l'atelier (prénom, code, menu) et pointage. La page n'existe que pour l'appareil activé une fois
  * avec l'adresse secrète : partout ailleurs elle répond « page introuvable ».
  */
 #[Route('/atelier/pointage', name: 'pointage_', requirements: ['intervenant' => Requirement::DIGITS])]
@@ -57,10 +60,9 @@ class PointageController extends AbstractController
     public function accueil(Request $request, IntervenantRepository $intervenants): Response
     {
         $this->verifierTablette($request);
+        $this->tablette->quitter($request);
 
-        return $this->render('atelier/pointage/accueil.html.twig', [
-            'equipe' => array_filter($intervenants->findBy(['actif' => true], ['prenom' => 'ASC']), fn (Intervenant $i) => $i->peutPointer()),
-        ]);
+        return $this->render('atelier/pointage/accueil.html.twig', ['equipe' => $intervenants->actifs()]);
     }
 
     #[Route('/{intervenant}', name: 'code', methods: ['GET'])]
@@ -97,30 +99,35 @@ class PointageController extends AbstractController
         }
 
         $limite->reset();
-        $request->getSession()->set('pointage_identifie', [
-            'intervenant' => $intervenant->getId(),
-            'jusqua' => time() + Tablette::SECONDES_IDENTIFIE,
-        ]);
+        $this->tablette->identifier($request, $intervenant);
 
-        return $this->redirectToRoute('pointage_actions', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('pointage_menu', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{intervenant}/menu', name: 'menu', methods: ['GET'])]
+    public function menu(Intervenant $intervenant, Request $request, TicketRepository $tickets, Conges $conges, DemandeCongeRepository $demandes): Response
+    {
+        $this->tablette->exigerCode($request, $intervenant);
+
+        return $this->render('atelier/pointage/menu.html.twig', [
+            'intervenant' => $intervenant,
+            'a_faire' => $tickets->nombreOuvertsPour($intervenant),
+            'solde' => $conges->solde($intervenant),
+            'reponses' => $demandes->count(['intervenant' => $intervenant, 'reponseVue' => false]),
+        ]);
     }
 
     #[Route('/{intervenant}/actions', name: 'actions', methods: ['GET'])]
     public function actions(Intervenant $intervenant, Request $request): Response
     {
-        $this->verifierTablette($request);
-        $this->verifierIdentifie($intervenant, $request);
+        $this->tablette->exigerCode($request, $intervenant);
 
         $lundiPasse = $this->lundiDeLaSemainePassee();
         $validation = $this->validations->pour($intervenant, $lundiPasse);
 
-        // La preuve date de la saisie du code : recharger la page ne la prolonge pas
-        $identifieA = $request->getSession()->get('pointage_identifie')['jusqua'] - Tablette::SECONDES_IDENTIFIE;
-
         return $this->render('atelier/pointage/actions.html.twig', [
             'intervenant' => $intervenant,
-            'preuve' => $this->tablette->preuve($intervenant, $identifieA),
-            'secondes_ecoulees' => time() - $identifieA,
+            'preuve' => $this->tablette->preuve($intervenant, time()),
             'secondes_max' => Tablette::SECONDES_IDENTIFIE,
             'actions' => $this->pointages->actionsPossibles($intervenant),
             'minutes_jour' => $this->pointages->minutesTravaillees($intervenant, new \DateTimeImmutable('today'), new \DateTimeImmutable('tomorrow')),
@@ -132,11 +139,10 @@ class PointageController extends AbstractController
     #[Route('/{intervenant}/valider-ma-semaine', name: 'valider_semaine', methods: ['POST'])]
     public function validerSaSemaine(Intervenant $intervenant, Request $request): Response
     {
-        $this->verifierTablette($request);
-        $this->verifierIdentifie($intervenant, $request);
+        $this->tablette->exigerCode($request, $intervenant, saisie: true);
 
         $this->validations->validerParLeSalarie($intervenant, $this->lundiDeLaSemainePassee());
-        $request->getSession()->remove('pointage_identifie');
+        $this->tablette->quitter($request);
         $this->addFlash('succes', 'Semaine validée. Un responsable la contrôlera à son tour.');
 
         return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
@@ -145,8 +151,7 @@ class PointageController extends AbstractController
     #[Route('/{intervenant}/chantier', name: 'chantier', methods: ['GET'])]
     public function chantier(Intervenant $intervenant, Request $request): Response
     {
-        $this->verifierTablette($request);
-        $this->verifierIdentifie($intervenant, $request);
+        $this->tablette->exigerCode($request, $intervenant);
 
         return $this->render('atelier/pointage/chantier.html.twig', ['intervenant' => $intervenant]);
     }
@@ -158,8 +163,7 @@ class PointageController extends AbstractController
         DeclarationsChantier $declarations,
         ValidatorInterface $validateur,
     ): Response {
-        $this->verifierTablette($request);
-        $this->verifierIdentifie($intervenant, $request);
+        $this->tablette->exigerCode($request, $intervenant, saisie: true);
 
         $saisie = $request->getPayload();
         $jour = \DateTimeImmutable::createFromFormat('Y-m-d', (string) $saisie->get('jour'));
@@ -187,7 +191,7 @@ class PointageController extends AbstractController
         }
 
         $declarations->deposer($declaration);
-        $request->getSession()->remove('pointage_identifie');
+        $this->tablette->quitter($request);
         $this->addFlash('succes', 'Heures de chantier déclarées. Un responsable doit les valider pour qu\'elles comptent.');
 
         return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
@@ -201,8 +205,7 @@ class PointageController extends AbstractController
     #[Route('/{intervenant}/enregistrer', name: 'enregistrer', methods: ['POST'])]
     public function enregistrer(Intervenant $intervenant, Request $request): Response
     {
-        $this->verifierTablette($request);
-        $this->verifierIdentifie($intervenant, $request);
+        $this->tablette->exigerCode($request, $intervenant);
 
         $type = (string) $request->getPayload()->get('type');
         $cle = trim((string) $request->getPayload()->get('cle'));
@@ -210,7 +213,7 @@ class PointageController extends AbstractController
         // Vérifié avant l'enchaînement des étapes : un pointage renvoyé après une coupure arrive
         // alors que la journée a déjà avancé, et il doit être reconnu, pas refusé.
         if ($this->pointages->dejaRecu($cle)) {
-            $request->getSession()->remove('pointage_identifie');
+            $this->tablette->quitter($request);
             $this->addFlash('succes', 'Ce pointage était déjà enregistré.');
 
             return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
@@ -229,7 +232,7 @@ class PointageController extends AbstractController
             '' !== $cle ? $cle : bin2hex(random_bytes(16)),
         );
 
-        $request->getSession()->remove('pointage_identifie');
+        $this->tablette->quitter($request);
 
         $this->addFlash('succes', $pointage
             ? sprintf('%s enregistré à %s.', Pointage::TYPES[$type], $pointage->getMoment()->format('H\hi'))
@@ -240,7 +243,7 @@ class PointageController extends AbstractController
 
     /**
      * Reçoit les pointages envoyés par la page, tout de suite ou après une coupure. L'heure retenue est
-     * celle de l'appui : l'heure du code, connue du serveur, plus les secondes comptées par la tablette.
+     * celle de l'appui : l'heure d'ouverture de la page, connue du serveur, plus les secondes comptées par la tablette.
      * L'ordre des étapes n'est pas contrôlé ici : un vrai pointage arrivé en retard ne doit pas être perdu.
      */
     #[Route('/{intervenant}/recevoir', name: 'recevoir', methods: ['POST'])]
@@ -267,10 +270,8 @@ class PointageController extends AbstractController
         $this->pointages->enregistrer($intervenant, $type, $intervenant->getPrenom() ?? '', $cle, $moment);
 
         // Envoi direct : le salarié est encore devant l'écran, on lui confirme et on ferme son accès
-        $identifie = $request->getSession()->get('pointage_identifie');
-
-        if (\is_array($identifie) && $identifie['intervenant'] === $intervenant->getId()) {
-            $request->getSession()->remove('pointage_identifie');
+        if ($this->tablette->estIdentifie($request, $intervenant, saisie: true)) {
+            $this->tablette->quitter($request);
             $this->addFlash('succes', \sprintf('%s enregistré à %s.', Pointage::TYPES[$type], $moment->format('H\hi')));
         }
 
@@ -335,17 +336,6 @@ class PointageController extends AbstractController
     private function verifierPointeur(Intervenant $intervenant): void
     {
         if (!$intervenant->peutPointer()) {
-            throw new NotFoundHttpException();
-        }
-    }
-
-    private function verifierIdentifie(Intervenant $intervenant, Request $request): void
-    {
-        $identifie = $request->getSession()->get('pointage_identifie');
-
-        if (!\is_array($identifie)
-            || $identifie['intervenant'] !== $intervenant->getId()
-            || $identifie['jusqua'] < time()) {
             throw new NotFoundHttpException();
         }
     }

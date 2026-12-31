@@ -56,15 +56,16 @@
             </form>
         {% else %}
             <p class="consigne">{{ ticket.description|nl2br }}{% if ticket.clientPresent %}<br><strong>Le client veut être présent.</strong>{% endif %}</p>
-            {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos}) }}
+            {{ include('gestion/_photos_client.html.twig', {photos: ticket.photos, route: route_photo}) }}
             <div class="choix">
                 {% if peut(ticket, 'demarrer') %}
-                    {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: 'commencer'}) }}{{ ticket.statut == 'standby' ? 'Je reprends' : 'Je commence' }}{% endset %}
+                    {% set contenu %}{{ include('atelier/_icone.html.twig', {nom: 'commencer'}) }}{{ ticket.statut == 'standby' ? 'Je reprends' : 'Je commence' }}{% if ticket.statut == 'planifie' %}<small>et j'imprime le ticket</small>{% endif %}{% endset %}
                     {{ _self.action(intervenant, ticket, 'demarrer', contenu, 'bleu') }}
                 {% endif %}
                 {% if peut(ticket, 'terminer') %}<a class="vert" href="{{ path('atelier_ticket', parametres|merge({etape: 'temps'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'ok'}) }}Terminé</a>{% endif %}
                 {% if peut(ticket, 'bloquer') %}<a class="jaune" href="{{ path('atelier_ticket', parametres|merge({etape: 'blocage'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'pause'}) }}Stand-by</a>{% endif %}
                 <a class="clair" href="{{ path('atelier_ticket', parametres|merge({etape: 'note'})) }}">{{ include('atelier/_icone.html.twig', {nom: 'note'}) }}Note</a>
+                <a class="clair" href="{{ path('atelier_impression', parametres|merge({imprimer: 1})) }}">{{ include('atelier/_icone.html.twig', {nom: 'imprimante'}) }}Imprimer</a>
             </div>
             {% if ticket.notes|length %}<h2>Notes</h2>{% for note in ticket.notes %}<p>{{ note.texte|nl2br }} <small>({{ note.auteur }})</small></p>{% endfor %}{% endif %}
         {% endif %}

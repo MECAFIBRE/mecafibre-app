@@ -1,0 +1,13 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block contenu %}
+    <h1>{{ titre }}</h1>
+    <p>{{ aide }}</p>
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>{% for champ in form %}{% if 'hidden' not in champ.vars.block_prefixes %}{{ form_row(champ) }}{% endif %}{% endfor %}</fieldset>
+        <div class="actions"><button class="bouton principal">Enregistrer</button><a class="bouton" href="{{ path('admin_conge_liste') }}">Annuler</a></div>
+    {{ form_end(form) }}
+{% endblock %}

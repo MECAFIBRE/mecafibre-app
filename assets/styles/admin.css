@@ -121,6 +121,13 @@
 .admin .fiche-titre .statut { margin-left: 10px; }
 .admin .planning tbody th { padding-left: 0; font-weight: 400; }
 .admin .planning tbody th strong { font-weight: 500; }
+.admin .planning-mois td { height: 112px; padding: 8px 6px; }
+.planning-mois .numero { display: inline-block; min-width: 28px; margin-bottom: 6px; padding: 2px 6px; font-weight: 600; color: inherit; text-align: center; text-decoration: none; border-radius: 4px; }
+.planning-mois .numero:hover { background: var(--clair); }
+.planning-mois .aujourdhui .numero { color: #fff; background: var(--encre); }
+.planning-mois .hors-mois { opacity: .5; }
+.admin .planning-mois .bloc { padding: 6px 8px; overflow-wrap: anywhere; }
+.admin .planning-mois .bloc strong { font-size: 14px; }
 
 /* Connexion */
 .admin.connexion { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); place-items: stretch; padding: 0; background: #fff; }

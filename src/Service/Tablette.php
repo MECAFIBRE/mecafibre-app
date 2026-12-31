@@ -3,9 +3,11 @@
 namespace App\Service;
 
 use App\Entity\Intervenant;
+use App\Security\CodeAttenduException;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Reconnaissance de la tablette de l'atelier. Le secret n'est saisi qu'une fois, par l'adresse
@@ -22,8 +24,12 @@ class Tablette
     ) {
     }
 
-    /** Le code saisi reste valable le temps d'appuyer sur un bouton, pas davantage. */
+    /** Sans activité pendant ce délai, le code est redemandé. */
     public const SECONDES_IDENTIFIE = 120;
+
+    /** Une note ou une demande peut être longue à écrire : son envoi reste accepté plus longtemps. */
+    private const SECONDES_SAISIE = 1200;
+    private const SESSION = 'pointage_identifie';
 
     public function activationPossible(): bool
     {
@@ -62,8 +68,45 @@ class Tablette
         return $reponse;
     }
 
+    public function identifier(Request $request, Intervenant $intervenant): void
+    {
+        $request->getSession()->set(self::SESSION, ['intervenant' => $intervenant->getId(), 'vu_a' => time()]);
+    }
+
+    public function quitter(Request $request): void
+    {
+        $request->getSession()->remove(self::SESSION);
+    }
+
+    public function estIdentifie(Request $request, Intervenant $intervenant, bool $saisie = false): bool
+    {
+        $identifie = $request->getSession()->get(self::SESSION);
+
+        return \is_array($identifie)
+            && $identifie['intervenant'] === $intervenant->getId()
+            && ($identifie['vu_a'] ?? 0) >= time() - ($saisie ? self::SECONDES_SAISIE : self::SECONDES_IDENTIFIE);
+    }
+
     /**
-     * Preuve qu'un salarié vient de taper son code, jointe à son pointage. Elle permet de recevoir
+     * Réserve une page au salarié qui vient de taper son code. Chaque page ouverte relance le délai.
+     *
+     * @param bool $saisie Vrai pour l'envoi d'un formulaire long à remplir
+     */
+    public function exigerCode(Request $request, Intervenant $intervenant, bool $saisie = false): void
+    {
+        if (!$this->estReconnue($request) || !$intervenant->peutPointer()) {
+            throw new NotFoundHttpException();
+        }
+
+        if (!$this->estIdentifie($request, $intervenant, $saisie)) {
+            throw new CodeAttenduException($intervenant);
+        }
+
+        $this->identifier($request, $intervenant);
+    }
+
+    /**
+     * Preuve qu'un salarié identifié a ouvert sa page de pointage, jointe à son pointage. Elle permet de recevoir
      * le pointage longtemps après une coupure, alors que la session a expiré.
      */
     public function preuve(Intervenant $intervenant, int $identifieA): string
@@ -71,7 +114,7 @@ class Tablette
         return $identifieA.'.'.$this->signature($intervenant, $identifieA);
     }
 
-    /** @return int|null Instant où le code a été accepté, ou null si la preuve est fausse */
+    /** @return int|null Instant où la page de pointage a été ouverte, ou null si la preuve est fausse */
     public function lirePreuve(Intervenant $intervenant, string $preuve): ?int
     {
         if (!preg_match('/^(\d{1,12})\.([0-9a-f]{64})$/D', $preuve, $parties)) {
