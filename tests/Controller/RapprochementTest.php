@@ -44,6 +44,38 @@ class RapprochementTest extends WebTestCase
         $this->assertStringNotContainsString('Fiche à vérifier', $this->client->followRedirect()->text());
     }
 
+    public function testUnNouveauTicketSeRelieAuNavireChoisi(): void
+    {
+        $this->connecter();
+        $this->client->request('GET', '/admin/tickets/nouveau');
+        $this->assertSelectorNotExists('#choix-navire');
+
+        $navire = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893'])->getNavire();
+        // Un bateau de même nom ne gêne pas : le choix de l'admin décide
+        $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C11111', 'prenom' => 'Sacha', 'telephone' => '06 39 98 00 02', 'email' => 'sacha@example.com']);
+
+        $this->client->request('GET', '/admin/navires/'.$navire->getId());
+        $this->client->clickLink('Nouveau ticket');
+        $this->assertSelectorExists('#choix-navire option[selected][value="'.$navire->getId().'"]');
+        $this->assertInputValueSame('ticket[bateauNom]', 'Mouette');
+        $this->assertInputValueSame('ticket[place]', 'I49');
+        $this->assertInputValueSame('ticket[prenom]', 'Alix');
+
+        // Une erreur de saisie garde le navire choisi
+        $this->client->submitForm('Enregistrer', ['ticket[type]' => 'mecanique', 'ticket[description]' => '']);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorExists('#choix-navire option[selected][value="'.$navire->getId().'"]');
+        $this->client->submitForm('Enregistrer', ['ticket[description]' => 'Vidange.', 'ticket[telephone]' => '06 39 98 00 09']);
+        $this->assertStringContainsString('relié au navire Mouette', $this->client->followRedirect()->text());
+
+        $ticket = $this->em()->getRepository(Ticket::class)->findOneBy(['description' => 'Vidange.']);
+        $this->assertSame($navire->getId(), $ticket->getNavire()->getId());
+
+        $this->client->request('GET', '/admin/tickets/nouveau?navire=');
+        $this->assertResponseIsSuccessful();
+        $this->assertInputValueSame('ticket[bateauNom]', '');
+    }
+
     public function testDeuxTicketsDuMemeBateauDonnentUneFiche(): void
     {
         // Même immatriculation écrite autrement, puis même nom et même téléphone
