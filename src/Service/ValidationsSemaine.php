@@ -71,9 +71,9 @@ class ValidationsSemaine
         return $validation;
     }
 
-    public function minutesReposAcquises(Intervenant $intervenant): int
+    public function minutesReposAcquises(Intervenant $intervenant, ?\DateTimeImmutable $avant = null): int
     {
-        return $this->validations->minutesReposAcquises($intervenant);
+        return $this->validations->minutesReposAcquises($intervenant, $avant);
     }
 
     public function taux(): float

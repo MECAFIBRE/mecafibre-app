@@ -297,8 +297,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 
 /* Congés et menu de la tablette */
 .retours { display: flex; flex-wrap: wrap; gap: 12px; }
-.menu-tablette { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
-.menu-tablette a { min-height: 310px; font-size: 34px; }
+.menu-tablette { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.menu-tablette a { min-height: 250px; font-size: 34px; }
 .menu-tablette small { font-size: 20px; font-weight: 600; color: inherit; }
 .menu-tablette, .solde-conges { margin-top: 24px; }
 .solde-conges { padding: 22px 26px; background: var(--clair); border-radius: 16px; }
@@ -364,3 +364,13 @@ button.retour { font-family: inherit; font-size: inherit; cursor: pointer; }
     .papier-saisie i { height: 7mm; }
     .papier-ligne span { height: 14mm; }
 }
+
+/* Chiffres clés d'un salarié, dans l'admin et sur la tablette */
+.page .chiffres, .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0 34px; margin: 0 0 44px; }
+.chiffres > div { padding: 14px 0; border-top: 1px solid var(--encre); }
+.chiffres :is(dt, dd), .admin .chiffres :is(dt, dd) { margin: 0; padding: 0; border: 0; }
+.chiffres dt { color: var(--gris); }
+.chiffres dd { font-size: 28px; font-weight: 600; }
+.atelier .chiffres { margin-top: 24px; }
+.atelier .tableau-heures :is(th, td) { font-size: 20px; }
+.atelier .tableau-heures :is(th, td):first-child { padding-left: 0; }

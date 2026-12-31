@@ -33,7 +33,15 @@ class PlanningController extends AbstractController
             }
         }
 
-        $semaines = [];
+        $semaines = $absents = [];
+
+        foreach ($planning->absences($debut, $suivant->modify('+7 days')) as $parJour) {
+            foreach ($parJour as $date => $absence) {
+                if (!$absence->enAttente()) {
+                    $absents[$date][] = $absence->getIntervenant()->getPrenom();
+                }
+            }
+        }
 
         for ($lundi = $debut; $lundi < $suivant; $lundi = $lundi->modify('+7 days')) {
             $jours = [];
@@ -42,7 +50,7 @@ class PlanningController extends AbstractController
                 $date = $lundi->modify("+$i days");
                 $duJour = $blocs[$date->format('Y-m-d')] ?? [];
                 usort($duJour, static fn ($a, $b) => $a->segment->debut <=> $b->segment->debut);
-                $jours[] = ['date' => $date, 'ferie' => $joursOuvres->estFerie($date), 'blocs' => $duJour];
+                $jours[] = ['date' => $date, 'ferie' => $joursOuvres->estFerie($date), 'blocs' => $duJour, 'absents' => $absents[$date->format('Y-m-d')] ?? []];
             }
 
             $semaines[] = $jours;
@@ -79,6 +87,7 @@ class PlanningController extends AbstractController
             'aujourdhui' => $clock->now()->format('Y-m-d'),
             'jours' => $jours,
             'grille' => $grille,
+            'absences' => $planning->absences($lundi, $lundi->modify('+7 days')),
             // Un ancien membre de l'équipe reste visible les semaines où il a travaillé
             'intervenants' => array_filter($intervenants->findBy([], ['prenom' => 'ASC']), static fn ($i) => $i->isActif() || isset($grille[$i->getId()])),
             'a_planifier' => $tickets->parStatuts([Ticket::STATUT_NOUVEAU, Ticket::STATUT_ESTIME]),

@@ -1,0 +1,55 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Relevé comptable de {{ mois|mois }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Relevé de {{ mois|mois }}</h1>
+        <nav class="filtres" aria-label="Changer de mois">
+            <a href="{{ path('admin_heures_comptable', {mois: mois|date_modify('-1 month')|date('Y-m')}) }}">Précédent</a>
+            {% if mois|date('Y-m') < aujourdhui|date('Y-m') %}<a href="{{ path('admin_heures_comptable', {mois: mois|date_modify('+1 month')|date('Y-m')}) }}">Suivant</a>{% endif %}
+        </nav>
+    </div>
+
+    {% if lignes %}
+        <section>
+            {% if a_verifier %}
+                <h2>À vérifier avant l'envoi</h2>
+                <div class="a-traiter"><ul>{% for point in a_verifier %}<li><a href="{{ path(point.route, point.parametres) }}">{{ point.texte }}</a></li>{% endfor %}</ul></div>
+                <p class="discret suite">Vous pouvez quand même télécharger le relevé : le PDF portera la mention « provisoire ».</p>
+            {% else %}
+                <p class="message message-succes">Tout est validé : le relevé est prêt à être envoyé.</p>
+            {% endif %}
+            <div class="actions">
+                <a class="bouton principal" href="{{ path('admin_heures_comptable_pdf', {mois: mois|date('Y-m')}) }}" data-turbo="false">Télécharger le PDF</a>
+                <a class="bouton" href="{{ path('admin_heures_comptable_csv', {mois: mois|date('Y-m')}) }}" data-turbo="false">Tableau du mois (Excel)</a>
+                <a class="bouton" href="{{ path('admin_heures_comptable_detail', {mois: mois|date('Y-m')}) }}" data-turbo="false">Détail jour par jour (Excel)</a>
+            </div>
+        </section>
+
+        <section>
+            <h2>Aperçu</h2>
+            <div class="defile">
+                <table class="tableau-heures compteurs">
+                    <thead><tr><th>Salarié</th><th>Travaillé</th><th>Au-delà du contrat</th><th>Repos crédité</th><th>Absences</th><th>Congés restants</th><th>Repos restant</th></tr></thead>
+                    <tbody>
+                        {% for ligne in lignes %}
+                            <tr>
+                                <td><a href="{{ path('admin_intervenant_voir', {id: ligne.intervenant.id}) }}">{{ ligne.intervenant.prenom }}</a></td>
+                                <td><strong>{{ ligne.minutes|heures }}</strong></td>
+                                <td>{{ ligne.au_dela|heures }}</td>
+                                <td>{{ ligne.repos_credite|heures }}</td>
+                                <td>{% for absence in ligne.absences %}{{ absence.typeLibelle }}, {{ absence|decompte }}{% if not loop.last %}<br>{% endif %}{% else %}Aucune{% endfor %}</td>
+                                <td>{{ ligne.solde is null ? 'À renseigner' : ligne.solde|jours }}</td>
+                                <td>{{ ligne.repos|heures }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="discret">Soldes au {{ arrete_au|date_longue }}. Les heures au-delà du contrat se comptent par semaine entière : une semaine à cheval sur deux mois est comptée dans celui où elle se termine.</p>
+        </section>
+    {% else %}
+        <p class="vide">Aucun salarié pour ce mois.</p>
+    {% endif %}
+{% endblock %}

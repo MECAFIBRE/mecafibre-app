@@ -181,19 +181,32 @@ class TicketController extends AbstractController
             } else {
                 $debut = $joursOuvres->prochain($saisie->debut);
                 $equipe = $saisie->intervenants->getValues();
-                $conflits = [];
+                $conflits = $absents = [];
 
                 foreach ($equipe as $intervenant) {
                     if (null !== $conflit = $planning->conflit($intervenant, $debut, $saisie->getMinutes(), $ticket)) {
                         $conflits[] = [$intervenant, $conflit];
                     }
+
+                    if (null !== $absence = $planning->absence($intervenant, $debut, $saisie->getMinutes())) {
+                        $absents[] = $absence;
+                    }
                 }
 
-                if ([] === $conflits || $saisie->forcer) {
+                if (([] === $conflits && [] === $absents) || $saisie->forcer) {
                     $this->gestion->planifier($ticket, $equipe, $debut, $saisie->getMinutes(), $auteur);
                     $this->addFlash('succes', \sprintf('Attribué à %s, %s à %s.', $this->prenoms($equipe), $format->jour($debut), $format->heure($debut)));
 
                     return $this->versTicket($ticket);
+                }
+
+                foreach ($absents as $absence) {
+                    $form->addError(new FormError(\sprintf(
+                        "Absence de %s du %s au %s. Changez de date ou de personne, ou cochez « Planifier quand même ».",
+                        $absence->getIntervenant()->getPrenom(),
+                        $format->jour($absence->getDebut()),
+                        $format->jour($absence->getFin()),
+                    )));
                 }
 
                 foreach ($conflits as [$intervenant, $conflit]) {
@@ -231,7 +244,7 @@ class TicketController extends AbstractController
         $etats = [];
 
         foreach ($intervenants->actifs() as $intervenant) {
-            $etats[] = ['intervenant' => $intervenant, 'conflit' => $planning->conflit($intervenant, $debut, $minutes, $ticket)];
+            $etats[] = ['intervenant' => $intervenant, 'absence' => $planning->absence($intervenant, $debut, $minutes), 'conflit' => $planning->conflit($intervenant, $debut, $minutes, $ticket)];
         }
 
         return $this->render('admin/ticket/_disponibilites.html.twig', ['ticket' => $ticket, 'etats' => $etats]);

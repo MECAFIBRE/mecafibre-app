@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Intervenant;
 use App\Entity\ValidationSemaine;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -22,15 +23,19 @@ class ValidationSemaineRepository extends ServiceEntityRepository
         return $this->findOneBy(['intervenant' => $intervenant, 'lundi' => $lundi->setTime(0, 0)]);
     }
 
-    /** Minutes de repos compensateur acquises par un salarié, toutes semaines validées confondues. */
-    public function minutesReposAcquises(Intervenant $intervenant): int
+    /** Minutes de repos compensateur acquises par un salarié, pour les semaines validées et terminées avant une date. */
+    public function minutesReposAcquises(Intervenant $intervenant, ?\DateTimeImmutable $avant = null): int
     {
-        return (int) $this->createQueryBuilder('v')
+        $qb = $this->createQueryBuilder('v')
             ->select('COALESCE(SUM(v.minutesRepos), 0)')
             ->andWhere('v.intervenant = :qui')
             ->andWhere('v.adminLe IS NOT NULL')
-            ->setParameter('qui', $intervenant)
-            ->getQuery()
-            ->getSingleScalarResult();
+            ->setParameter('qui', $intervenant);
+
+        if (null !== $avant) {
+            $qb->andWhere('v.lundi <= :lundi')->setParameter('lundi', $avant->modify('-7 days'), Types::DATE_IMMUTABLE);
+        }
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
     }
 }

@@ -27,8 +27,13 @@
                     <tr>
                         <th><strong>{{ intervenant.prenom }}</strong><small>{{ intervenant.typeLibelle }}<br>{{ (minutes / 60)|number_format(minutes % 60 ? 1 : 0, ',') }} h prévues</small></th>
                         {% for jour in jours %}
+                            {% set absence = absences[intervenant.id][jour.date|date('Y-m-d')]|default %}
                             <td>
-                                {% for bloc in grille[intervenant.id][jour.date|date('Y-m-d')]|default([]) %}{{ include('admin/_bloc.html.twig') }}{% else %}<span class="discret">{{ jour.ferie ? 'Férié' : 'Libre' }}</span>{% endfor %}
+                                {% if absence %}
+                                    <a class="bloc bloc-absent{% if absence.enAttente %} bloc-demande{% endif %}" href="{{ path('admin_conge_liste', absence.enAttente ? {} : {mois: jour.date|date('Y-m')}) }}"><strong>{{ absence.enAttente ? 'Congé demandé' : 'Absent' }}</strong>{{ absence.debut == absence.fin ? 'La journée' : "Jusqu'au " ~ absence.fin|jour }}</a>
+                                {% endif %}
+                                {% for bloc in grille[intervenant.id][jour.date|date('Y-m-d')]|default([]) %}{{ include('admin/_bloc.html.twig') }}{% else %}{% if not absence %}<span class="discret">{{ jour.ferie ? 'Férié' : 'Libre' }}</span>{% endif %}{% endfor %}
+                                {% if absence and not absence.enAttente and grille[intervenant.id][jour.date|date('Y-m-d')]|default([])|filter(b => b.ticket.statut in ['planifie', 'en_cours']) %}<p class="a-deplacer">À déplacer</p>{% endif %}
                             </td>
                         {% endfor %}
                     </tr>

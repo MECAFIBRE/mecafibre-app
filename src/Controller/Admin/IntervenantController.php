@@ -6,10 +6,12 @@ use App\Entity\Intervenant;
 use App\Form\IntervenantType;
 use App\Repository\IntervenantRepository;
 use App\Service\CodesPointage;
+use App\Service\SuiviEquipe;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
@@ -38,6 +40,12 @@ class IntervenantController extends AbstractController
     public function modifier(Intervenant $intervenant, Request $request, EntityManagerInterface $em): Response
     {
         return $this->formulaire($intervenant, $request, $em);
+    }
+
+    #[Route('/{id}/fiche', name: 'voir', requirements: ['id' => Requirement::DIGITS], methods: ['GET'])]
+    public function voir(Intervenant $intervenant, SuiviEquipe $suivi, #[MapQueryParameter] string $lundi = ''): Response
+    {
+        return $this->render('admin/intervenant/voir.html.twig', $suivi->fiche($intervenant, $lundi) + ['etat' => $intervenant->estSalarie() ? $suivi->etat($intervenant) : null]);
     }
 
     private function formulaire(Intervenant $intervenant, Request $request, EntityManagerInterface $em): Response

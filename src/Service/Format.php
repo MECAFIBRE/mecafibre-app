@@ -47,7 +47,7 @@ class Format
     /** Compteur d'heures travaillées : toujours en heures, jamais converti en journées. */
     public function heures(?int $minutes): string
     {
-        return \sprintf('%d h %02d', intdiv((int) $minutes, 60), (int) $minutes % 60);
+        return \sprintf('%s%d h %02d', $minutes < 0 ? '-' : '', intdiv(abs((int) $minutes), 60), abs((int) $minutes) % 60);
     }
 
     /** « 12,5 jours » */

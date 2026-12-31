@@ -27,6 +27,7 @@
                         {% for jour in jours %}
                             <td class="{{ jour.date|date('Y-m') != mois_affiche|date('Y-m') ? 'hors-mois' }} {{ jour.date|date('Y-m-d') == aujourdhui|date('Y-m-d') ? 'aujourdhui' }}">
                                 <a class="numero" href="{{ path('admin_planning', {semaine: jour.date|date('Y-m-d')}) }}" aria-label="Voir la semaine du {{ jour.date|jour }}">{{ jour.date|date('j') }}</a>{% if jour.ferie %} <span class="discret">Férié</span>{% endif %}
+                                {% if jour.absents %}<a class="bloc bloc-absent" href="{{ path('admin_conge_liste', {mois: jour.date|date('Y-m')}) }}">{{ jour.absents|length > 1 ? 'Absents' : 'Absent' }} : {{ jour.absents|join(', ', ' et ') }}</a>{% endif %}
                                 {% for bloc in jour.blocs %}
                                     {% set ticket = bloc.ticket %}
                                     <a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}" title="{{ bloc.segment.debut|heure }} à {{ bloc.segment.fin|heure }}, {{ ticket.typeLibelle }}, {{ ticket.statutLibelle|lower }}">
