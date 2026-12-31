@@ -2,6 +2,8 @@
 
 {% block title %}Intervention du {{ intervention.jour|date('d/m/Y') }}, {{ intervention.navire.nom }}{% endblock %}
 
+{% block retour %}{{ path('admin_navire_voir', {id: intervention.navire.id}) }}{% endblock %}
+
 {% block contenu %}
     <div class="titre fiche-titre">
         <div>

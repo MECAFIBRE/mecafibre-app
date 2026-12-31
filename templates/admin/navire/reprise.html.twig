@@ -2,8 +2,10 @@
 
 {% block title %}Reprendre les anciens tickets{% endblock %}
 
+{% block retour %}{{ path('admin_navire_liste') }}{% endblock %}
+
 {% block contenu %}
-    <div class="titre"><h1>Reprendre les anciens tickets</h1><a class="bouton" href="{{ path('admin_navire_liste') }}">Retour aux navires</a></div>
+    <div class="titre"><h1>Reprendre les anciens tickets</h1></div>
 
     {% if groupes %}
         <p class="texte">Ces tickets datent d'avant les fiches navires. Ils sont regroupés par bateau. Vérifiez chaque choix : rien n'est enregistré avant le bouton en bas de page.</p>

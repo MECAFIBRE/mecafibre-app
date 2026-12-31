@@ -2,6 +2,8 @@
 
 {% block title %}Fusionner deux fiches{% endblock %}
 
+{% block retour %}{{ path('admin_navire_voir', {id: navire.id}) }}{% endblock %}
+
 {% block contenu %}
     <div class="titre"><div><h1>Fusionner deux fiches</h1><p>Fiche gardée : <a href="{{ path('admin_navire_voir', {id: navire.id}) }}">{{ navire.nom }}</a>{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}</p></div></div>
 

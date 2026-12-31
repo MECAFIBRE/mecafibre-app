@@ -26,7 +26,8 @@
             </nav>
             <div class="compte"><a href="{{ path('admin_compte_voir') }}">{{ app.user.prenomNom }}</a> <a href="{{ logout_path('main') }}" data-turbo="false">Se déconnecter</a></div>
         </header>
-        <main class="page">
+        <main class="page" data-controller="retour">
+            {% if block('retour') is defined %}<a class="bouton petit revenir" href="{{ block('retour') }}" data-retour-target="lien">Retour</a>{% endif %}
             {{ include('gestion/_messages.html.twig') }}
             {% block contenu %}{% endblock %}
         </main>

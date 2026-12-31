@@ -2,8 +2,10 @@
 
 {% block title %}Importer des clients{% endblock %}
 
+{% block retour %}{{ path('admin_navire_liste') }}{% endblock %}
+
 {% block contenu %}
-    <div class="titre"><h1>Importer des clients</h1><a class="bouton" href="{{ path('admin_navire_liste') }}">Retour aux navires</a></div>
+    <div class="titre"><h1>Importer des clients</h1></div>
 
     {% if analyse is null %}
         <ol class="etapes">

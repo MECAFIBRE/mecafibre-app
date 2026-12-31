@@ -2,11 +2,12 @@
 
 {% block title %}Propriétaires{% endblock %}
 
+{% block retour %}{{ path('admin_navire_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre">
         <h1>Propriétaires</h1>
         <a class="bouton" href="{{ path('admin_navire_import') }}">Importer des clients</a>
-        <a class="bouton" href="{{ path('admin_navire_liste') }}">Retour aux navires</a>
     </div>
 
     <form class="recherche" method="get" action="{{ path('admin_navire_proprietaire_liste') }}" role="search" style="grid-template-columns: minmax(0, 1fr) auto">

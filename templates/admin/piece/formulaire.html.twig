@@ -2,6 +2,8 @@
 
 {% block title %}{{ piece.id ? piece.nom : 'Ajouter une pièce' }}{% endblock %}
 
+{% block retour %}{{ path('admin_piece_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre">
         <h1>{{ piece.id ? piece.nom : 'Ajouter une pièce' }}</h1>

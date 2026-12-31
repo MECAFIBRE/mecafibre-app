@@ -2,6 +2,8 @@
 
 {% block title %}{{ ticket.id ? 'Modifier le ticket ' ~ ticket.id : 'Nouveau ticket' }}{% endblock %}
 
+{% block retour %}{{ ticket.id ? path('admin_ticket_voir', {id: ticket.id}) : path('admin_ticket_liste') }}{% endblock %}
+
 {% block contenu %}
     <h1>{{ ticket.id ? 'Modifier le ticket ' ~ ticket.id : 'Nouveau ticket' }}</h1>
     {% if not ticket.id %}

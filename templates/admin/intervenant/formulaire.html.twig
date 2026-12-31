@@ -2,6 +2,8 @@
 
 {% block title %}{{ intervenant.id ? intervenant.prenom : 'Ajouter une personne' }}{% endblock %}
 
+{% block retour %}{{ path('admin_intervenant_liste') }}{% endblock %}
+
 {% block contenu %}
     <h1>{{ intervenant.id ? intervenant.prenom : 'Ajouter une personne' }}</h1>
     {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}

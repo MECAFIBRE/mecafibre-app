@@ -1,7 +1,7 @@
 {% extends 'atelier/base.html.twig' %}
 
 {% block contenu %}
-    <h1>Qui es-tu ?</h1>
+    <div class="barre" style="margin-bottom: 24px"><h1>Qui es-tu ?</h1>{% if is_granted('ROLE_ADMIN') %}<a class="retour" href="{{ path('admin_tableau_de_bord') }}">Retour à l'admin</a>{% endif %}</div>
     <div class="visages">
         {% for ligne in equipe %}
             <a href="{{ path('atelier_taches', {intervenant: ligne.intervenant.id}) }}" style="--couleur: {{ ligne.intervenant.couleur }}">

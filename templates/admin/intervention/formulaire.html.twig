@@ -3,6 +3,8 @@
 {% set titre = intervention.id ? "Corriger l'intervention" : (intervention.ticket ? "Valider l'intervention" : 'Ajouter une intervention') %}
 {% block title %}{{ titre }}{% endblock %}
 
+{% block retour %}{{ intervention.id ? path('admin_navire_intervention_voir', {id: intervention.id}) : (intervention.ticket ? path('admin_ticket_voir', {id: intervention.ticket.id}) : path('admin_navire_voir', {id: intervention.navire.id})) }}{% endblock %}
+
 {% block contenu %}
     <div class="titre"><div><h1>{{ titre }}</h1><p>{{ intervention.navire.nom }}{% if intervention.ticket %}, <a href="{{ path('admin_ticket_voir', {id: intervention.ticket.id}) }}">ticket {{ intervention.ticket.id }}</a>{% endif %}</p></div></div>
 

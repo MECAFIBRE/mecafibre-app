@@ -2,6 +2,8 @@
 
 {% block title %}{{ titre|default('Ajouter un navire') }}{% endblock %}
 
+{% block retour %}{{ navire.id ? path('admin_navire_voir', {id: navire.id}) : path('admin_navire_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre"><h1>{{ titre|default('Ajouter un navire') }}</h1></div>
 

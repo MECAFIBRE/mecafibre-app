@@ -2,6 +2,8 @@
 
 {% block title %}{{ article.id ? article.titre : 'Écrire un article' }}{% endblock %}
 
+{% block retour %}{{ path('admin_article_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre">
         <h1>{{ article.id ? article.titre : 'Écrire un article' }}</h1>

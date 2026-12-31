@@ -2,6 +2,8 @@
 
 {% block title %}Ticket {{ ticket.id }}, {{ ticket.bateauNom }}{% endblock %}
 
+{% block retour %}{{ path('admin_ticket_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre fiche-titre">
         <span class="plaque grande">{{ ticket.place }}</span>

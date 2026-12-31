@@ -2,6 +2,8 @@
 
 {% block title %}Demande de {{ demande.nom }}{% endblock %}
 
+{% block retour %}{{ path('admin_demande_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre">
         <div><h1>{{ demande.nom }}</h1><p>{{ demande.typeLibelle }}, reçue {{ demande.recueLe|depuis }}.</p></div>

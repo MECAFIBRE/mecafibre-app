@@ -2,6 +2,8 @@
 
 {% block title %}{{ bateau.id ? bateau.nom : 'Ajouter un bateau' }}{% endblock %}
 
+{% block retour %}{{ path('admin_bateau_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre">
         <h1>{{ bateau.id ? bateau.nom : 'Ajouter un bateau' }}</h1>

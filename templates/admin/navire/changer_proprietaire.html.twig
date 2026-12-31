@@ -2,6 +2,8 @@
 
 {% block title %}Changer de propriétaire{% endblock %}
 
+{% block retour %}{{ path('admin_navire_voir', {id: navire.id}) }}{% endblock %}
+
 {% block contenu %}
     <div class="titre"><div><h1>Changer de propriétaire</h1><p><a href="{{ path('admin_navire_voir', {id: navire.id}) }}">{{ navire.nom }}</a></p></div></div>
 

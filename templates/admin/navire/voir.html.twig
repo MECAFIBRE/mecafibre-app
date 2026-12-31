@@ -6,6 +6,8 @@
     <dl>{% for libelle, valeur in lignes %}{% if valeur is not null and valeur != '' %}<dt>{{ libelle }}</dt><dd>{{ valeur }}</dd>{% endif %}{% endfor %}</dl>
 {% endmacro %}
 
+{% block retour %}{{ path('admin_navire_liste') }}{% endblock %}
+
 {% block contenu %}
     <div class="titre fiche-titre">
         {% if navire.ponton or navire.place %}<span class="plaque grande">{{ navire.ponton }}{{ navire.place }}</span>{% endif %}
