@@ -97,6 +97,33 @@ class PointageTest extends WebTestCase
         $this->assertSame('Mikel', $lignes[0]->getSaisiPar());
     }
 
+    public function testApresUnPointageLeSalarieResteSurSonMenu(): void
+    {
+        $salarie = $this->salarie('Mikel');
+        $this->activerLaTablette();
+        $adresse = "/atelier/pointage/{$salarie->getId()}";
+
+        $this->client->request('POST', "$adresse/verifier", ['code' => self::CODE]);
+        $page = $this->client->request('GET', "$adresse/actions")->filter('[data-controller="pointage"]');
+        $this->assertSame("$adresse/menu", $page->attr('data-pointage-suite-value'));
+
+        $this->client->request('POST', "$adresse/recevoir", [
+            'type' => Pointage::ARRIVEE,
+            'cle' => 'cle-du-pointage-direct',
+            'preuve' => $page->attr('data-pointage-preuve-value'),
+            'secondes' => '0',
+        ]);
+        $this->assertResponseIsSuccessful();
+
+        $menu = $this->client->request('GET', "$adresse/menu");
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('enregistré à', $menu->text());
+
+        $this->client->click($menu->selectLink('Quitter')->link());
+        $this->client->request('GET', "$adresse/menu");
+        $this->assertResponseRedirects($adresse, null, 'le code est redemandé après « Quitter »');
+    }
+
     public function testLeMemePointageEnvoyeDeuxFoisNeCompteQuUneFois(): void
     {
         $salarie = $this->salarie('Mikel');
@@ -372,6 +399,7 @@ class PointageTest extends WebTestCase
             'type' => $type,
             'cle' => $cle ?: uniqid('cle', true),
         ]);
+        $this->assertResponseRedirects("/atelier/pointage/{$salarie->getId()}/menu");
         $texte = $this->client->followRedirect()->text();
 
         $this->assertStringContainsString($attendreRefus ? 'déjà enregistré' : 'enregistré à', $texte);

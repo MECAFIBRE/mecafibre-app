@@ -152,10 +152,9 @@ class PointageController extends AbstractController
         $this->tablette->exigerCode($request, $intervenant, saisie: true);
 
         $this->validations->validerParLeSalarie($intervenant, $this->lundiDeLaSemainePassee());
-        $this->tablette->quitter($request);
         $this->addFlash('succes', 'Semaine validée. Un responsable la contrôlera à son tour.');
 
-        return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('pointage_menu', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{intervenant}/chantier', name: 'chantier', methods: ['GET'])]
@@ -201,10 +200,9 @@ class PointageController extends AbstractController
         }
 
         $declarations->deposer($declaration);
-        $this->tablette->quitter($request);
         $this->addFlash('succes', 'Heures de chantier déclarées. Un responsable doit les valider pour qu\'elles comptent.');
 
-        return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('pointage_menu', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
     }
 
     private function lundiDeLaSemainePassee(): \DateTimeImmutable
@@ -223,16 +221,15 @@ class PointageController extends AbstractController
         // Vérifié avant l'enchaînement des étapes : un pointage renvoyé après une coupure arrive
         // alors que la journée a déjà avancé, et il doit être reconnu, pas refusé.
         if ($this->pointages->dejaRecu($cle)) {
-            $this->tablette->quitter($request);
             $this->addFlash('succes', 'Ce pointage était déjà enregistré.');
 
-            return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('pointage_menu', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
         }
 
         if (!\in_array($type, $this->pointages->actionsPossibles($intervenant), true)) {
-            $this->addFlash('erreur', "Cette action n'est plus possible. Reprenez depuis votre prénom.");
+            $this->addFlash('erreur', "Cette action n'est plus possible. Ouvrez à nouveau « Pointage ».");
 
-            return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('pointage_menu', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
         }
 
         $pointage = $this->pointages->enregistrer(
@@ -242,13 +239,11 @@ class PointageController extends AbstractController
             '' !== $cle ? $cle : bin2hex(random_bytes(16)),
         );
 
-        $this->tablette->quitter($request);
-
         $this->addFlash('succes', $pointage
             ? sprintf('%s enregistré à %s.', Pointage::TYPES[$type], $pointage->getMoment()->format('H\hi'))
             : 'Ce pointage était déjà enregistré.');
 
-        return $this->redirectToRoute('pointage_accueil', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('pointage_menu', ['intervenant' => $intervenant->getId()], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -279,9 +274,8 @@ class PointageController extends AbstractController
         $moment = (new \DateTimeImmutable('@'.($identifieA + (int) $secondes)))->setTimezone(new \DateTimeZone(date_default_timezone_get()));
         $this->pointages->enregistrer($intervenant, $type, $intervenant->getPrenom() ?? '', $cle, $moment);
 
-        // Envoi direct : le salarié est encore devant l'écran, on lui confirme et on ferme son accès
+        // Envoi direct : le salarié est encore devant l'écran, on lui confirme et il revient à son menu
         if ($this->tablette->estIdentifie($request, $intervenant, saisie: true)) {
-            $this->tablette->quitter($request);
             $this->addFlash('succes', \sprintf('%s enregistré à %s.', Pointage::TYPES[$type], $moment->format('H\hi')));
         }
 

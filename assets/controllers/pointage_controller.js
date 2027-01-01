@@ -15,7 +15,7 @@ const DELAI_RENVOI = 20000;
  */
 export default class extends Controller {
     static targets = ['etat', 'equipe', 'salarie', 'secours', 'prenom'];
-    static values = { url: String, accueil: String, script: String, preuve: String, max: Number };
+    static values = { url: String, accueil: String, suite: String, script: String, preuve: String, max: Number };
 
     connect() {
         this.ouvertA = Date.now();
@@ -64,7 +64,7 @@ export default class extends Controller {
 
         if (await this.transmettre(attente)) {
             localStorage.removeItem(PREFIXE + cle);
-            window.location.href = this.accueilValue;
+            window.location.href = this.suiteValue;
 
             return;
         }
@@ -186,7 +186,7 @@ export default class extends Controller {
             this.dire(`${restants} pointage(s) en attente d'envoi. Si ce message reste affiché avec du réseau, prévenez un responsable.`);
         } else if (partis > 0) {
             if (this.appuye) {
-                window.location.href = this.accueilValue;
+                window.location.href = this.suiteValue;
             } else {
                 this.dire('Les pointages en attente ont été envoyés.');
             }

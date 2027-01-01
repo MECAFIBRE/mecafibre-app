@@ -14,7 +14,7 @@
 
     <div class="actions-pointage" data-controller="pointage"
          data-pointage-url-value="{{ path('pointage_recevoir', {intervenant: intervenant.id}) }}"
-         data-pointage-accueil-value="{{ path('pointage_accueil') }}"
+         data-pointage-suite-value="{{ path('pointage_menu', {intervenant: intervenant.id}) }}"
          data-pointage-preuve-value="{{ preuve }}"
          data-pointage-max-value="{{ secondes_max }}">
         {% for type in actions %}
