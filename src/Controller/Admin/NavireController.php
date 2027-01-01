@@ -322,6 +322,15 @@ class NavireController extends AbstractController
             $this->addFlash('erreur', $erreur);
         }
 
+        // Envoi depuis le haut de la fiche : la nouvelle photo devient la principale
+        if ($request->getPayload()->getBoolean('principale')) {
+            if ($acceptees) {
+                $this->gestion->placerPhoto($navire->getPhotos()->last(), 0);
+            }
+
+            return $this->versNavire($navire);
+        }
+
         return $this->versNavire($navire, 'photos');
     }
 

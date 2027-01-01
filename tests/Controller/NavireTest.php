@@ -266,6 +266,38 @@ class NavireTest extends WebTestCase
         $this->assertResponseRedirects('/admin/connexion');
     }
 
+    public function testLaPhotoDuHautDeLaFicheDevientLaPrincipale(): void
+    {
+        $navire = $this->navire('Mouette', 'Alix Fictif');
+        $this->connecter();
+        $adresse = '/admin/navires/'.$navire->getId();
+        $page = $this->client->request('GET', $adresse);
+        $this->assertSelectorTextContains('.photo-navire', 'Ajouter une photo du navire');
+        $this->assertSelectorNotExists('.photo-navire img');
+        $vues = [];
+
+        foreach (['premiere', 'seconde'] as $nom) {
+            $image = tempnam(sys_get_temp_dir(), 'photo');
+            imagejpeg(imagecreatetruecolor(20, 20), $image);
+            $form = $page->filter('.photo-navire form')->form();
+            $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => [new UploadedFile($image, "$nom.jpg", test: true)]]);
+            $this->assertResponseRedirects($adresse);
+            $page = $this->client->followRedirect();
+            $vues[] = $page->filter('.photo-navire img')->attr('src');
+        }
+
+        $this->assertNotSame($vues[0], $vues[1]);
+        $this->assertSelectorTextContains('.photo-navire', 'Changer la photo');
+        $this->assertSelectorCount(2, '.photos img');
+
+        $texte = tempnam(sys_get_temp_dir(), 'photo');
+        file_put_contents($texte, 'pas une image');
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => [new UploadedFile($texte, 'texte.jpg', test: true)]]);
+        $page = $this->client->followRedirect();
+        $this->assertSelectorTextContains('.message-erreur', 'Utilisez une image');
+        $this->assertSame($vues[1], $page->filter('.photo-navire img')->attr('src'));
+    }
+
     public function testSupprimerUnNavireGardeSonProprietaire(): void
     {
         $navire = $this->navire('Mouette', 'Alix Fictif');

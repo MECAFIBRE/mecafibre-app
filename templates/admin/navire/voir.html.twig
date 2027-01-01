@@ -28,6 +28,21 @@
 
     <div class="fiche">
         <div>
+            <section class="photo-navire">
+                {% set principale = navire.photoPrincipale %}
+                {% if principale %}
+                    {% set adresse = path('admin_navire_photo', {id: navire.id, photo: principale.id}) %}
+                    <a href="{{ adresse }}" target="_blank" title="Voir en grand"><img src="{{ adresse }}" alt="{{ navire.nom }}"></a>
+                {% endif %}
+                <form method="post" enctype="multipart/form-data" action="{{ path('admin_navire_photos', {id: navire.id}) }}" data-controller="photos envoi-auto" data-action="submit->photos#envoyer change->envoi-auto#envoyer">
+                    <label class="bouton petit">{{ principale ? 'Changer la photo' : 'Ajouter une photo du navire' }}<input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" required data-photos-target="fichiers"></label>
+                    <input type="hidden" name="principale" value="1">
+                    {{ include('gestion/_jeton.html.twig') }}
+                    <small data-photos-target="etat" role="status"></small>
+                    <noscript><button class="bouton petit">Envoyer</button></noscript>
+                </form>
+                {% if navire.photos|length > 1 %}<p><a href="#photos">Voir les {{ navire.photos|length }} photos</a></p>{% endif %}
+            </section>
             <section>
                 <h2>Bateau</h2>
                 {{ _self.details({

@@ -113,6 +113,11 @@
 .admin .choix-intervenant label { padding: 13px 4px; background: none; border: 0; border-top: 1px solid var(--trait); border-radius: 0; }
 .admin .choix-intervenant label:has(:checked) { font-weight: 600; outline: 0; box-shadow: 0 -1px 0 var(--encre), 0 1px 0 var(--encre); }
 .admin :is(.libre, .pris) { font-weight: 500; }
+.admin .photo-navire img { display: block; width: 100%; max-height: 420px; margin-bottom: 14px; object-fit: cover; aspect-ratio: 3 / 2; background: var(--clair); }
+.photo-navire label { position: relative; overflow: hidden; }
+.photo-navire label input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.photo-navire label:focus-within { outline: 2px solid var(--bleu); outline-offset: 2px; }
+.photo-navire p { margin-top: 10px; }
 .admin .photos img, .admin .photos-client img, .admin .photo-piece img { border-radius: 0; }
 
 /* Journée et planning */
