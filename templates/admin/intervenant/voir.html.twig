@@ -1,0 +1,53 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ intervenant.prenom }}{% endblock %}
+
+{% block retour %}{{ path('admin_intervenant_liste') }}{% endblock %}
+
+{% block contenu %}
+    <div class="titre fiche-titre">
+        <span class="plaque grande" style="background: {{ intervenant.couleur }}">{{ intervenant.initiales }}</span>
+        <div>
+            <h1>{{ intervenant.prenom }}</h1>
+            {% if etat %}<p class="presence presence-{{ etat.code }}">{{ etat.texte }}</p>{% else %}<p>{{ intervenant.typeLibelle }}</p>{% endif %}
+        </div>
+        {% if intervenant.estSalarie %}<a class="bouton" href="{{ path('admin_conge_nouveau', {salarie: intervenant.id}) }}">Saisir une absence</a>{% endif %}
+        <a class="bouton" href="{{ path('admin_intervenant_modifier', {id: intervenant.id}) }}">Modifier</a>
+    </div>
+
+    {% if intervenant.estSalarie %}
+        <dl class="chiffres">
+            <div><dt>Cette semaine</dt><dd>{{ compteurs.semaine.travaillees|heures }}</dd></div>
+            <div><dt>Ce mois-ci</dt><dd>{{ compteurs.mois|heures }}</dd></div>
+            <div><dt>Congés restants</dt><dd>{% if compteurs.solde %}{{ compteurs.solde.restant|jours }}{% else %}<a href="{{ path('admin_conge_solde', {id: intervenant.id}) }}">À renseigner</a>{% endif %}</dd></div>
+            <div><dt>Repos compensateur</dt><dd>{{ compteurs.repos|heures }}</dd></div>
+        </dl>
+
+        <section>
+            <div class="titre">
+                <h2>Semaine du {{ lundi|jour }}</h2>
+                <nav class="filtres" aria-label="Changer de semaine">
+                    <a href="{{ path('admin_intervenant_voir', {id: intervenant.id, lundi: lundi|date_modify('-7 days')|date('Y-m-d')}) }}">Précédente</a>
+                    {% if not semaine_courante %}<a href="{{ path('admin_intervenant_voir', {id: intervenant.id, lundi: lundi|date_modify('+7 days')|date('Y-m-d')}) }}">Suivante</a>{% endif %}
+                    <a href="{{ path('admin_heures_semaine', {lundi: lundi|date('Y-m-d')}) }}">Corriger ou valider</a>
+                </nav>
+            </div>
+            {{ include('gestion/_semaine_salarie.html.twig') }}
+        </section>
+    {% endif %}
+
+    <div class="colonnes">
+        <section>
+            <h2>Tickets en cours et à venir</h2>
+            <div class="lignes">{% for ticket in tickets %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Aucun ticket attribué.</p>{% endfor %}</div>
+        </section>
+        {% if intervenant.estSalarie %}
+            <section>
+                <h2>Absences en cours et à venir</h2>
+                {% for absence in absences %}
+                    <div class="declaration"><div><strong>{{ absence.debut == absence.fin ? absence.debut|jour|capitalize : 'Du ' ~ absence.debut|jour ~ ' au ' ~ absence.fin|jour }}</strong><br>{{ absence.typeLibelle }}, {{ absence|decompte }}{% if absence.enAttente %}<br><a href="{{ path('admin_conge_liste') }}">En attente de votre réponse</a>{% endif %}</div></div>
+                {% else %}<p class="vide">Aucune absence prévue.</p>{% endfor %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

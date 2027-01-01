@@ -4,9 +4,12 @@ namespace App\Twig;
 
 use App\Entity\Demande;
 use App\Entity\DemandeConge;
+use App\Entity\PointageSecours;
 use App\Entity\Ticket;
+use App\Repository\DeclarationChantierRepository;
 use App\Repository\DemandeCongeRepository;
 use App\Repository\DemandeRepository;
+use App\Repository\PointageSecoursRepository;
 use App\Repository\TicketRepository;
 use App\Service\Conges;
 use App\Service\Format;
@@ -23,6 +26,8 @@ class GestionExtension
         private readonly DemandeRepository $demandes,
         private readonly DemandeCongeRepository $demandesConge,
         private readonly Conges $conges,
+        private readonly DeclarationChantierRepository $chantiers,
+        private readonly PointageSecoursRepository $secours,
     ) {
     }
 
@@ -96,6 +101,12 @@ class GestionExtension
     public function nombreCongesAValider(): int
     {
         return $this->demandesConge->count(['statut' => DemandeConge::EN_ATTENTE]);
+    }
+
+    #[AsTwigFunction('nombre_heures_a_valider')]
+    public function nombreHeuresAValider(): int
+    {
+        return $this->chantiers->nombreEnAttente() + $this->secours->count(['statut' => PointageSecours::EN_ATTENTE]);
     }
 
     #[AsTwigFunction('peut')]

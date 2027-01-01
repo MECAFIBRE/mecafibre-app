@@ -13,6 +13,7 @@ use App\Service\Conges;
 use App\Service\DeclarationsChantier;
 use App\Service\Pointages;
 use App\Service\PointagesSecours;
+use App\Service\SuiviEquipe;
 use App\Service\Tablette;
 use App\Service\ValidationsSemaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -115,6 +116,15 @@ class PointageController extends AbstractController
             'solde' => $conges->solde($intervenant),
             'reponses' => $demandes->count(['intervenant' => $intervenant, 'reponseVue' => false]),
         ]);
+    }
+
+    /** Heures, congés et tickets de la personne qui a tapé son code, et d'elle seule. */
+    #[Route('/{intervenant}/moi', name: 'moi', methods: ['GET'])]
+    public function moi(Intervenant $intervenant, Request $request, SuiviEquipe $suivi): Response
+    {
+        $this->tablette->exigerCode($request, $intervenant);
+
+        return $this->render('atelier/pointage/moi.html.twig', $suivi->fiche($intervenant, $request->query->getString('lundi')));
     }
 
     #[Route('/{intervenant}/actions', name: 'actions', methods: ['GET'])]

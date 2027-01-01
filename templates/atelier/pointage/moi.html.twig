@@ -1,0 +1,46 @@
+{% extends 'atelier/base.html.twig' %}
+
+{% block title %}Espace de {{ intervenant.prenom }}{% endblock %}
+
+{% block inactivite %}data-turbo="false" data-controller="inactivite" data-inactivite-url-value="{{ path('pointage_accueil') }}"{% endblock %}
+
+{% block contenu %}
+    <div class="barre">
+        <h1>Mon espace</h1>
+        <div class="retours"><a class="retour" href="{{ path('pointage_menu', {intervenant: intervenant.id}) }}">Menu</a><a class="retour" href="{{ path('pointage_accueil') }}">Quitter</a></div>
+    </div>
+
+    <dl class="chiffres">
+        <div><dt>Cette semaine</dt><dd>{{ compteurs.semaine.travaillees|heures }}</dd></div>
+        <div><dt>Ce mois-ci</dt><dd>{{ compteurs.mois|heures }}</dd></div>
+        <div><dt>Congés restants</dt><dd>{{ compteurs.solde ? compteurs.solde.restant|jours : 'À venir' }}</dd></div>
+        <div><dt>Repos compensateur</dt><dd>{{ compteurs.repos|heures }}</dd></div>
+    </dl>
+
+    <section>
+        <div class="barre">
+            <h2>Semaine du {{ lundi|jour }}</h2>
+            <div class="retours">
+                <a class="retour" href="{{ path('pointage_moi', {intervenant: intervenant.id, lundi: lundi|date_modify('-7 days')|date('Y-m-d')}) }}">Précédente</a>
+                {% if not semaine_courante %}<a class="retour" href="{{ path('pointage_moi', {intervenant: intervenant.id, lundi: lundi|date_modify('+7 days')|date('Y-m-d')}) }}">Suivante</a>{% endif %}
+            </div>
+        </div>
+        {{ include('gestion/_semaine_salarie.html.twig') }}
+        <p>Une heure ne vous paraît pas juste ? Prévenez un responsable, il peut la corriger.</p>
+    </section>
+
+    <h2>Mes tickets</h2>
+    <ul class="liste-conges">
+        {% for ticket in tickets %}
+            <li><div><strong>{{ ticket.bateauNom }}</strong><span>{{ ticket.typeLibelle }}{% if ticket.debutPrevu %}, {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}{% endif %}</span></div><a class="retour" href="{{ path('atelier_ticket', {intervenant: intervenant.id, ticket: ticket.id}) }}">Ouvrir</a></li>
+        {% else %}<li>Aucun ticket en cours ou à venir.</li>{% endfor %}
+    </ul>
+
+    <h2>Mes absences</h2>
+    <ul class="liste-conges">
+        {% for absence in absences %}
+            <li><div><strong>{{ absence.debut == absence.fin ? absence.debut|jour|capitalize : 'Du ' ~ absence.debut|jour ~ ' au ' ~ absence.fin|jour }}</strong><span>{{ absence.typeLibelle }}, {{ absence|decompte }}</span></div><span class="etiquette conge-{{ absence.statut }}">{{ absence.statutLibelle }}</span></li>
+        {% else %}<li>Aucune absence prévue.</li>{% endfor %}
+    </ul>
+    <p class="lien-chantier"><a class="retour" href="{{ path('conges_accueil', {intervenant: intervenant.id}) }}">Demander un congé</a></p>
+{% endblock %}

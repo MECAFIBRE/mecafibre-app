@@ -8,12 +8,20 @@
         <a class="bouton principal" href="{{ path('admin_ticket_nouveau') }}">Nouveau ticket</a>
     </div>
 
+    {% if suivi.a_traiter %}
+        <section class="a-traiter">
+            <h2>À traiter</h2>
+            <ul>{% for point in suivi.a_traiter %}<li><a href="{{ path(point.route, point.parametres) }}">{{ point.texte }}</a></li>{% endfor %}</ul>
+        </section>
+    {% endif %}
+
     <section>
         <h2>L'atelier aujourd'hui</h2>
         <div class="equipe-jour">
             {% for intervenant in intervenants %}
                 <div>
-                    <h3>{{ intervenant.prenom }}</h3>
+                    <h3><a href="{{ path('admin_intervenant_voir', {id: intervenant.id}) }}">{{ intervenant.prenom }}</a></h3>
+                    {% if etats[intervenant.id] is defined %}<p class="presence presence-{{ etats[intervenant.id].code }}">{{ etats[intervenant.id].texte }}</p>{% endif %}
                     {% for bloc in semaine[intervenant.id][aujourdhui|date('Y-m-d')]|default([]) %}
                         {{ include('admin/_bloc.html.twig') }}
                     {% else %}
@@ -42,4 +50,34 @@
             {% if nombres.standby > standby|length %}<p><a href="{{ path('admin_ticket_liste', {statut: 'standby'}) }}">Voir les {{ nombres.standby }} tickets en stand-by</a></p>{% endif %}
         </section>
     </div>
+
+    {% if suivi.compteurs %}
+        <section>
+            <h2>Heures et congés</h2>
+            <div class="defile">
+                <table class="tableau-heures compteurs">
+                    <thead><tr><th>Salarié</th><th>Cette semaine</th><th>Ce mois-ci</th><th>Congés restants</th><th>Repos compensateur</th></tr></thead>
+                    <tbody>
+                        {% for ligne in suivi.compteurs %}
+                            <tr>
+                                <td><a href="{{ path('admin_intervenant_voir', {id: ligne.intervenant.id}) }}">{{ ligne.intervenant.prenom }}</a></td>
+                                <td><strong>{{ ligne.semaine.travaillees|heures }}</strong> sur {{ ligne.semaine.contrat|heures }}</td>
+                                <td>{{ ligne.mois|heures }}</td>
+                                <td>{% if ligne.solde %}{{ ligne.solde.restant|jours }}{% if ligne.solde.rappel %}<br><small>{{ ligne.solde.a_prendre|jours }} à prendre avant le {{ ligne.solde.avant_le|date('d/m/Y') }}</small>{% endif %}{% else %}<a href="{{ path('admin_conge_solde', {id: ligne.intervenant.id}) }}">À renseigner</a>{% endif %}</td>
+                                <td>{{ ligne.repos|heures }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {% if suivi.alertes %}
+            <section class="a-traiter">
+                <h2>Alertes sur les heures</h2>
+                <ul>{% for alerte in suivi.alertes %}<li><a href="{{ path('admin_heures_semaine', {lundi: alerte.lundi|date('Y-m-d')}) }}">{{ alerte.intervenant.prenom }}</a> : {{ alerte.texte }}</li>{% endfor %}</ul>
+                <p class="discret suite">Une alerte disparaît quand vous validez la semaine.</p>
+            </section>
+        {% endif %}
+    {% endif %}
 {% endblock %}

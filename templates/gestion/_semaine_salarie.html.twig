@@ -1,0 +1,25 @@
+{# Semaine d'un salarié : journees, semaine, validation, aujourdhui. #}
+<div class="defile">
+    <table class="tableau-heures">
+        <thead><tr><th>Jour</th><th>Arrivée</th><th>Départ</th><th>Pause</th><th>Travaillé</th></tr></thead>
+        <tbody>
+            {% for j in journees %}
+                {% if j.ouvre or j.pointages %}
+                    <tr>
+                        <td>{{ j.jour|jour|capitalize }}</td>
+                        {% if j.pointages %}
+                            <td>{{ j.arrivee ? j.arrivee|heure }}</td>
+                            <td>{{ j.depart ? j.depart|heure : (j.jour < aujourdhui ? 'Non pointé' : 'En cours') }}</td>
+                            <td>{{ j.pause ? j.pause|heures }}</td>
+                            <td><strong>{{ j.minutes|heures }}</strong></td>
+                        {% else %}
+                            <td colspan="4" class="discret">{{ j.absence ? j.absence.typeLibelle : (j.jour < aujourdhui ? 'Aucun pointage') }}</td>
+                        {% endif %}
+                    </tr>
+                {% endif %}
+            {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="4">Total, pour un contrat de {{ semaine.contrat|heures }}</td><td>{{ semaine.travaillees|heures }}</td></tr></tfoot>
+    </table>
+</div>
+<p class="discret">{% if validation and validation.valideeParLAdmin %}Semaine validée : {{ validation.minutesTravaillees|heures }} retenues{% if validation.minutesRepos %}, {{ validation.minutesRepos|heures }} de repos compensateur créditées{% endif %}.{% elseif validation and validation.valideeParLeSalarie %}Validée par le salarié, en attente du responsable.{% elseif not semaine_courante %}Semaine pas encore validée.{% endif %}</p>

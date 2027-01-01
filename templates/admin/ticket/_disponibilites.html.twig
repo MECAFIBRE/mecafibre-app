@@ -1,7 +1,10 @@
 {% for etat in etats %}
     {% set i = etat.intervenant %}
     <span data-intervenant="{{ i.id }}">
-        {% if etat.conflit %}
+        {% if etat.absence %}
+            <span class="pris">Absent</span>
+            <small>du {{ etat.absence.debut|jour }} au {{ etat.absence.fin|jour }}</small>
+        {% elseif etat.conflit %}
             <span class="pris">Occupé</span>
             <small>{{ etat.conflit.ticket.bateauNom }}, {{ etat.conflit.segment.debut|jour }} de {{ etat.conflit.segment.debut|heure }} à {{ etat.conflit.segment.fin|heure }}</small>
         {% else %}

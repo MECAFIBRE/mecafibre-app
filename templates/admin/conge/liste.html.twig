@@ -21,6 +21,9 @@
                     <strong>{% if demande.debut == demande.fin %}{{ demande.debut|jour|capitalize }}{% else %}Du {{ demande.debut|jour }} au {{ demande.fin|jour }}{% endif %} {{ demande.fin|date('Y') }}</strong>, {{ demande|decompte }}<br>
                     <span class="discret">Demandé le {{ demande.creeLe|date_longue }}</span>
                     {% if ligne.depasse %}<p class="message message-erreur">Cette demande dépasse son solde à cette date.</p>{% endif %}
+                    {% for prevu in ligne.prevus %}
+                        <p class="message message-info"><a href="{{ path('admin_ticket_voir', {id: prevu.ticket.id}) }}">{{ prevu.ticket.bateauNom }}</a> lui est attribué {{ prevu.segment.debut|jour }} : à déplacer si vous acceptez.</p>
+                    {% endfor %}
                     {% for absence in ligne.collegues %}
                         <p class="message message-info">{{ absence.intervenant.prenom }} est déjà absent du {{ absence.debut|date('d/m') }} au {{ absence.fin|date('d/m') }}.</p>
                     {% endfor %}

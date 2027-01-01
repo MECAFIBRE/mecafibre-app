@@ -4,7 +4,7 @@
 
 {% block body %}
     {% set onglet = app.current_route|default('') %}
-    {% set nombres_menu = {admin_ticket: nombre_nouveaux_tickets(), admin_demande: nombre_nouvelles_demandes(), admin_navire: nombre_navires_a_traiter(), admin_conge: nombre_conges_a_valider()} %}
+    {% set nombres_menu = {admin_ticket: nombre_nouveaux_tickets(), admin_demande: nombre_nouvelles_demandes(), admin_navire: nombre_navires_a_traiter(), admin_conge: nombre_conges_a_valider(), admin_heures_semaine: nombre_heures_a_valider()} %}
     <div class="cadre">
         <header class="volet" data-controller="entete">
             <a class="marque" href="{{ path('admin_tableau_de_bord') }}"><img src="{{ asset('images/logo-blanc.webp') }}" alt="Mecafibre, tableau de bord" width="576" height="175"></a>
@@ -12,12 +12,12 @@
             <nav aria-label="Administration">
                 {% for groupe, liens in {
                     'Atelier': {admin_tableau_de_bord: "Aujourd'hui", admin_ticket: 'Tickets', admin_navire: 'Navires', admin_planning: 'Planning', admin_demande: 'Demandes'},
-                    'Équipe': {admin_heures: 'Heures', admin_heures_bateaux: 'Heures par bateau', admin_conge: 'Congés', admin_intervenant: 'Salariés'},
+                    'Équipe': {admin_heures_semaine: 'Heures', admin_heures_bateaux: 'Heures par bateau', admin_heures_comptable: 'Relevé comptable', admin_conge: 'Congés', admin_intervenant: 'Salariés'},
                     'Site': {admin_bateau: 'Bateaux à vendre', admin_piece: 'Pièces', admin_article: 'Actualités'},
                 } %}
                     <p>{{ groupe }}</p>
                     {% for route, libelle in liens %}
-                        <a href="{{ path(route in ['admin_planning', 'admin_tableau_de_bord'] ? route : (route starts with 'admin_heures' ? (route == 'admin_heures' ? 'admin_heures_semaine' : route) : route ~ '_liste')) }}" {% if onglet starts with route %}aria-current="page"{% endif %}>{{ libelle }}{% if nombres_menu[route]|default(0) %} <span class="pastille">{{ nombres_menu[route] }}<span class="cache"> à traiter</span></span>{% endif %}</a>
+                        <a href="{{ path(route in ['admin_planning', 'admin_tableau_de_bord'] or route starts with 'admin_heures' ? route : route ~ '_liste') }}" {% if onglet starts with route %}aria-current="page"{% endif %}>{{ libelle }}{% if nombres_menu[route]|default(0) %} <span class="pastille">{{ nombres_menu[route] }}<span class="cache"> à traiter</span></span>{% endif %}</a>
                     {% endfor %}
                 {% endfor %}
                 <p>Ouvrir</p>

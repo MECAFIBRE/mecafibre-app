@@ -11,6 +11,7 @@ use App\Repository\DemandeCongeRepository;
 use App\Repository\IntervenantRepository;
 use App\Service\Conges;
 use App\Service\JoursOuvres;
+use App\Service\Planning;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -33,7 +34,7 @@ class CongesController extends AbstractController
     }
 
     #[Route('', name: 'liste', methods: ['GET'])]
-    public function liste(Request $request, IntervenantRepository $intervenants, JoursOuvres $joursOuvres): Response
+    public function liste(Request $request, IntervenantRepository $intervenants, JoursOuvres $joursOuvres, Planning $planning): Response
     {
         $aujourdhui = $this->clock->now()->setTime(0, 0);
         $mois = \DateTimeImmutable::createFromFormat('!Y-m', $request->query->getString('mois')) ?: $aujourdhui->modify('first day of this month');
@@ -45,6 +46,7 @@ class CongesController extends AbstractController
                 'demande' => $demande,
                 'depasse' => $this->conges->depasseLeSolde($demande),
                 'collegues' => $this->conges->collegues($demande),
+                'prevus' => $planning->pendant($demande->getIntervenant(), $demande->getDebut(), $demande->getFin()),
             ];
         }
 
@@ -66,9 +68,9 @@ class CongesController extends AbstractController
     }
 
     #[Route('/absence', name: 'nouveau', methods: ['GET', 'POST'])]
-    public function nouveau(Request $request): Response
+    public function nouveau(Request $request, IntervenantRepository $intervenants): Response
     {
-        $demande = new DemandeConge();
+        $demande = (new DemandeConge())->setIntervenant($intervenants->find($request->query->getInt('salarie')));
         $form = $this->createForm(AbsenceType::class, $demande)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

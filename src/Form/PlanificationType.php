@@ -34,7 +34,7 @@ class PlanificationType extends AbstractType
                 'expanded' => true,
                 'required' => false,
             ])
-            ->add('forcer', CheckboxType::class, ['label' => "Planifier quand même si quelqu'un est déjà pris", 'required' => false])
+            ->add('forcer', CheckboxType::class, ['label' => "Planifier quand même si quelqu'un est pris ou absent", 'required' => false])
             ->add('planifier', SubmitType::class, ['label' => 'Attribuer et planifier'])
             ->add('creneau', SubmitType::class, ['label' => 'Trouver le premier créneau libre'])
             ->add('estimer', SubmitType::class, ['label' => "Garder seulement l'estimation"]);

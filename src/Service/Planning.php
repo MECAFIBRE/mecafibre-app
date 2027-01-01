@@ -2,8 +2,10 @@
 
 namespace App\Service;
 
+use App\Entity\DemandeConge;
 use App\Entity\Intervenant;
 use App\Entity\Ticket;
+use App\Repository\DemandeCongeRepository;
 use App\Repository\TicketRepository;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -22,6 +24,7 @@ class Planning
 
     public function __construct(
         private readonly TicketRepository $tickets,
+        private readonly DemandeCongeRepository $demandes,
         private readonly JoursOuvres $joursOuvres,
         private readonly ClockInterface $clock,
     ) {
@@ -64,8 +67,49 @@ class Planning
         return $this->premierChevauchement($voulus, $this->occupations($occupes, $saufTicket));
     }
 
+    /** Absence acceptée qui tombe sur l'un des jours de cette intervention. */
+    public function absence(Intervenant $intervenant, \DateTimeImmutable $debut, int $minutes): ?DemandeConge
+    {
+        return $this->premiereAbsence($this->decouper($debut, $minutes), $this->absencesAcceptees($intervenant));
+    }
+
+    /** @return list<Occupation> Interventions prévues pour une personne entre deux jours compris, une fois chacune */
+    public function pendant(Intervenant $intervenant, \DateTimeImmutable $debut, \DateTimeImmutable $fin): array
+    {
+        $apres = $fin->setTime(0, 0)->modify('+1 day');
+        $prevues = [];
+
+        foreach ($this->occupations($this->tickets->occupantLePlanning($debut->modify('-'.self::ETALEMENT_MAX), $apres, $intervenant), null) as $occupation) {
+            if ($occupation->segment->debut >= $debut && $occupation->segment->debut < $apres) {
+                $prevues[$occupation->ticket->getId()] ??= $occupation;
+            }
+        }
+
+        return array_values($prevues);
+    }
+
     /**
-     * Premier créneau à partir de maintenant, sur trois mois, où une équipe est libre au complet.
+     * Absences acceptées ou demandées, du premier jour compris au dernier non compris.
+     *
+     * @return array<int, array<string, DemandeConge>> Par intervenant puis par jour (Y-m-d)
+     */
+    public function absences(\DateTimeImmutable $debut, \DateTimeImmutable $fin): array
+    {
+        $grille = [];
+
+        foreach ($this->demandes->entre($debut, $fin->modify('-1 day'), [DemandeConge::ACCEPTEE, DemandeConge::EN_ATTENTE]) as $demande) {
+            for ($jour = max($debut, $demande->getDebut()); $jour < $fin && $jour <= $demande->getFin(); $jour = $jour->modify('+1 day')) {
+                if ($this->joursOuvres->estOuvre($jour)) {
+                    $grille[$demande->getIntervenant()->getId()][$jour->format('Y-m-d')] = $demande;
+                }
+            }
+        }
+
+        return $grille;
+    }
+
+    /**
+     * Premier créneau à partir de maintenant, sur trois mois, où une équipe est présente et libre au complet.
      *
      * @param list<list<Intervenant>> $equipes Équipes possibles
      */
@@ -76,14 +120,15 @@ class Planning
         $candidats = [];
 
         foreach ($equipes as $equipe) {
-            $occupations = [];
+            $occupations = $absences = [];
 
             foreach ($equipe as $intervenant) {
                 $occupes = $this->tickets->occupantLePlanning($maintenant->modify('-'.self::ETALEMENT_MAX), $limite->modify('+'.self::ETALEMENT_MAX), $intervenant);
                 array_push($occupations, ...$this->occupations($occupes, $saufTicket));
+                array_push($absences, ...$this->absencesAcceptees($intervenant));
             }
 
-            $candidats[] = [$equipe, $occupations];
+            $candidats[] = [$equipe, $occupations, $absences];
         }
 
         for ($jour = $this->joursOuvres->prochain($maintenant); $jour < $limite; $jour = $this->joursOuvres->prochain($jour->modify('+1 day'))) {
@@ -96,8 +141,8 @@ class Planning
                     continue;
                 }
 
-                foreach ($candidats as [$equipe, $occupations]) {
-                    if (null === $this->premierChevauchement($segments, $occupations)) {
+                foreach ($candidats as [$equipe, $occupations, $absences]) {
+                    if (null === $this->premierChevauchement($segments, $occupations) && null === $this->premiereAbsence($segments, $absences)) {
                         return new Creneau($equipe, $debut);
                     }
                 }
@@ -145,6 +190,21 @@ class Planning
         }
 
         return $grille;
+    }
+
+    /** @return list<DemandeConge> */
+    private function absencesAcceptees(Intervenant $intervenant): array
+    {
+        return array_values(array_filter($this->demandes->enCoursPour($intervenant), static fn (DemandeConge $d) => !$d->enAttente()));
+    }
+
+    /**
+     * @param list<Segment>      $segments
+     * @param list<DemandeConge> $absences
+     */
+    private function premiereAbsence(array $segments, array $absences): ?DemandeConge
+    {
+        return array_find($absences, static fn (DemandeConge $absence) => array_any($segments, static fn (Segment $s) => $absence->couvre($s->debut->setTime(0, 0))));
     }
 
     private function heureOuverte(\DateTimeImmutable $moment): \DateTimeImmutable

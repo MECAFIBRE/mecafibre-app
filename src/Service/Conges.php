@@ -158,18 +158,52 @@ class Conges
         ];
     }
 
+    /**
+     * Jours de congés payés restants, sans déduire ceux pris à partir de $avant. Null si le solde de départ
+     * n'est pas saisi, ou s'il est postérieur.
+     */
+    public function soldeArrete(Intervenant $intervenant, \DateTimeImmutable $avant): ?float
+    {
+        if (null === $intervenant->getCongesDepuis() || $intervenant->getCongesDepuis() > $avant) {
+            return null;
+        }
+
+        $restant = $this->solde($intervenant, $avant)['restant'];
+
+        foreach ($this->demandes->enCoursPour($intervenant) as $demande) {
+            if (DemandeConge::CONGES_PAYES === $demande->getType() && !$demande->enAttente() && $demande->getFin() >= $avant) {
+                $restant += $this->jours($demande->getType(), max($demande->getDebut(), $avant), $demande->getFin());
+            }
+        }
+
+        return round($restant, 2);
+    }
+
+    /** Partie d'une absence comprise entre deux dates, la seconde exclue. Null si aucun jour n'y est décompté. */
+    public function partie(DemandeConge $demande, \DateTimeImmutable $debut, \DateTimeImmutable $avant): ?DemandeConge
+    {
+        if ($demande->getDebut() >= $avant || $demande->getFin() < $debut) {
+            return null;
+        }
+
+        $partie = (clone $demande)->setDebut(max($demande->getDebut(), $debut))->setFin(min($demande->getFin(), $avant->modify('-1 day')));
+
+        return $this->joursDe($partie) > 0 ? $partie : null;
+    }
+
     /** Repos compensateur restant, en minutes : une journée prise vaut un cinquième du contrat. */
-    public function minutesRepos(Intervenant $intervenant): int
+    public function minutesRepos(Intervenant $intervenant, ?\DateTimeImmutable $avant = null): int
     {
         $jours = 0;
 
         foreach ($this->demandes->enCoursPour($intervenant) as $demande) {
             if (DemandeConge::REPOS === $demande->getType() && !$demande->enAttente()) {
-                $jours += $this->joursDe($demande);
+                $prise = null === $avant ? $demande : $this->partie($demande, $demande->getDebut(), $avant);
+                $jours += null === $prise ? 0 : $this->joursDe($prise);
             }
         }
 
-        return $this->validations->minutesReposAcquises($intervenant) - (int) round($jours * $intervenant->getMinutesContrat() / 5);
+        return $this->validations->minutesReposAcquises($intervenant, $avant) - (int) round($jours * $intervenant->getMinutesContrat() / 5);
     }
 
     /** Vrai si la demande dépasse ce que le salarié aura acquis à son premier jour d'absence. */

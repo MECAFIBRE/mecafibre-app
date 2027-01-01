@@ -2,7 +2,7 @@
 
 {% block title %}{{ intervenant.id ? intervenant.prenom : 'Ajouter une personne' }}{% endblock %}
 
-{% block retour %}{{ path('admin_intervenant_liste') }}{% endblock %}
+{% block retour %}{{ intervenant.id ? path('admin_intervenant_voir', {id: intervenant.id}) : path('admin_intervenant_liste') }}{% endblock %}
 
 {% block contenu %}
     <h1>{{ intervenant.id ? intervenant.prenom : 'Ajouter une personne' }}</h1>
@@ -14,6 +14,7 @@
             {{ form_errors(form.specialites) }}
             {% for specialite in form.specialites %}<label class="case">{{ form_widget(specialite) }} {{ specialite.vars.label }}</label>{% endfor %}
         </fieldset>
+        <fieldset><legend>Pointage</legend>{{ form_row(form.heuresContrat) }}{{ form_row(form.nouveauCode) }}</fieldset>
         {{ form_row(form.actif) }}
         <div class="actions"><button class="bouton principal">Enregistrer</button><a class="bouton" href="{{ path('admin_intervenant_liste') }}">Annuler</a></div>
     {{ form_end(form) }}

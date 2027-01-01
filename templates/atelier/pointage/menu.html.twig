@@ -23,5 +23,9 @@
             {{ include('atelier/_icone.html.twig', {nom: 'calendrier'}) }}Mes congés
             <small>{% if reponses %}Une réponse vous attend{% elseif solde %}Il vous reste {{ solde.restant|jours }}{% else %}Demander un congé{% endif %}</small>
         </a>
+        <a class="clair" href="{{ path('pointage_moi', {intervenant: intervenant.id}) }}">
+            {{ include('atelier/_icone.html.twig', {nom: 'client'}) }}Mon espace
+            <small>Mes heures, mes jours, mes tickets</small>
+        </a>
     </nav>
 {% endblock %}

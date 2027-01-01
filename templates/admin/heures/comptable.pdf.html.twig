@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Relevé de {{ mois|mois }}</title>
+    <style>
+        @page { margin: 44px 40px 54px; }
+        body { font: 9.5px/1.45 'DejaVu Sans', sans-serif; color: #0e1a22; }
+        h1 { margin: 0 0 3px; font-size: 20px; color: #14407f; }
+        h2 { margin: 0 0 3px; font-size: 16px; color: #14407f; }
+        h3 { margin: 16px 0 5px; font-size: 11px; }
+        p { margin: 0 0 4px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 5px 6px; font-size: 8.5px; text-align: left; vertical-align: bottom; color: #55636c; border-bottom: 1px solid #0e1a22; }
+        td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid #d5dbde; }
+        .e { padding-left: 20px; }
+        .n { text-align: right; white-space: nowrap; }
+        .entete { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid #14407f; }
+        .gris { color: #55636c; }
+        .provisoire { margin-bottom: 14px; padding: 8px 10px; background: #f6e3b4; }
+        .provisoire p { margin: 0 0 2px; }
+        .page { page-break-before: always; }
+        .total td { font-weight: bold; border-top: 1px solid #0e1a22; border-bottom: 0; }
+        tr { page-break-inside: avoid; }
+        .pied { position: fixed; bottom: -32px; left: 0; right: 0; font-size: 8px; color: #55636c; }
+    </style>
+</head>
+<body>
+    <div class="pied">MECAFIBRE, 8 rue des Orangers, 64700 Hendaye. Relevé de {{ mois|mois }}, établi le {{ date|date_longue }}. Document confidentiel.</div>
+    <div class="entete">
+        <h1>Relevé de {{ mois|mois }}</h1>
+        <p class="gris">Heures, absences et soldes des salariés de MECAFIBRE, arrêtés au {{ arrete_au|date_longue }}</p>
+    </div>
+    {% if a_verifier %}
+        <div class="provisoire"><p><strong>Relevé provisoire</strong></p>{% for point in a_verifier %}<p>{{ point.texte }}</p>{% endfor %}</div>
+    {% endif %}
+    <table>
+        <thead><tr><th>Salarié</th><th class="n">Travaillé</th><th class="n">Contrat<br>mensuel</th><th class="n">Au-delà<br>du contrat</th><th class="n">Repos<br>crédité</th><th class="n">Congés<br>payés pris</th><th class="e">Autres absences</th><th class="n">Solde<br>congés</th><th class="n">Solde<br>repos</th></tr></thead>
+        <tbody>
+            {% for ligne in lignes %}
+                <tr>
+                    <td><strong>{{ ligne.intervenant.prenom }}</strong></td>
+                    <td class="n">{{ ligne.minutes|heures }}</td>
+                    <td class="n">{{ ligne.mensuel|heures }}</td>
+                    <td class="n">{{ ligne.au_dela|heures }}</td>
+                    <td class="n">{{ ligne.repos_credite|heures }}</td>
+                    <td class="n">{{ (ligne.jours_absence.conges_payes ?? 0)|jours }}</td>
+                    <td class="e">{{ ligne.absences|filter(a => a.type != 'conges_payes')|map(a => a.typeLibelle ~ ', ' ~ a|decompte)|join(' ; ')|default('Aucune') }}</td>
+                    <td class="n">{{ ligne.solde is null ? 'non saisi' : ligne.solde|jours }}</td>
+                    <td class="n">{{ ligne.repos|heures }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <h3>Comment lire ce relevé</h3>
+    <p class="gris">Travaillé : temps pointé pendant le mois, pauses déduites, corrections comprises.</p>
+    <p class="gris">Au-delà du contrat : compté par semaine entière. Une semaine à cheval sur deux mois est rattachée au mois où elle se termine.</p>
+    <p class="gris">Repos crédité : repos compensateur accordé à la validation de chaque semaine par le responsable.</p>
+    <p class="gris">Solde congés : jours de congés payés restants, y compris ceux de la période en cours d'acquisition.</p>
+
+    {% for ligne in lignes %}
+        <div class="page">
+            <div class="entete">
+                <h2>{{ ligne.intervenant.prenom }}</h2>
+                <p class="gris">{{ mois|mois|capitalize }}, contrat de {{ ligne.intervenant.minutesContrat|heures }} par semaine</p>
+            </div>
+            <h3>Semaines terminées dans le mois</h3>
+            <table>
+                <thead><tr><th>Semaine du</th><th class="n">Travaillé</th><th class="n">Au-delà du contrat</th><th class="n">Repos crédité</th><th class="e">Validation</th></tr></thead>
+                <tbody>
+                    {% for semaine in ligne.semaines %}
+                        <tr><td>{{ semaine.lundi|jour }}</td><td class="n">{{ semaine.minutes|heures }}</td><td class="n">{{ semaine.au_dela|heures }}</td><td class="n">{{ semaine.repos|heures }}</td><td class="e">{{ semaine.validee ? 'Validée' : (semaine.minutes ? 'À valider' : 'Aucune heure') }}</td></tr>
+                    {% else %}<tr><td colspan="5">Aucune semaine terminée.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+            {% if ligne.absences %}
+                <h3>Absences</h3>
+                <table>
+                    <thead><tr><th>Type</th><th>Du</th><th>Au</th><th class="n">Décompte dans le mois</th></tr></thead>
+                    <tbody>{% for absence in ligne.absences %}<tr><td>{{ absence.typeLibelle }}</td><td>{{ absence.debut|jour }}</td><td>{{ absence.fin|jour }}</td><td class="n">{{ absence|decompte }}</td></tr>{% endfor %}</tbody>
+                </table>
+            {% endif %}
+            <h3>Jour par jour</h3>
+            <table>
+                <thead><tr><th>Jour</th><th class="n">Arrivée</th><th class="n">Départ</th><th class="n">Pause</th><th class="n">Travaillé</th><th class="e">Absence</th></tr></thead>
+                <tbody>
+                    {% for jour in ligne.jours %}
+                        <tr>
+                            <td>{{ jour.jour|jour }}</td>
+                            <td class="n">{{ jour.arrivee ? jour.arrivee|date('H:i') }}</td>
+                            <td class="n">{{ jour.depart ? jour.depart|date('H:i') : (jour.pointages ? 'non pointé') }}</td>
+                            <td class="n">{{ jour.pause ? jour.pause|heures }}</td>
+                            <td class="n">{{ jour.pointages ? jour.minutes|heures }}</td>
+                            <td class="e">{{ jour.absence ? jour.absence.typeLibelle }}</td>
+                        </tr>
+                    {% else %}<tr><td colspan="6">Aucun pointage ni absence.</td></tr>{% endfor %}
+                    {% if ligne.jours %}<tr class="total"><td colspan="4">Total du mois, {{ ligne.jours_travailles }} jour{{ ligne.jours_travailles > 1 ? 's' }} travaillé{{ ligne.jours_travailles > 1 ? 's' }}</td><td class="n">{{ ligne.minutes|heures }}</td><td></td></tr>{% endif %}
+                </tbody>
+            </table>
+        </div>
+    {% endfor %}
+</body>
+</html>
