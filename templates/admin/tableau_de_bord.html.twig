@@ -34,6 +34,13 @@
         </div>
     </section>
 
+    {% if mouvements %}
+        <section>
+            <h2>Manutentions des sept prochains jours</h2>
+            <div class="equipe-jour">{% for mouvement in mouvements %}{{ include('admin/manutention/_mouvement.html.twig', {jour: true}) }}{% endfor %}</div>
+        </section>
+    {% endif %}
+
     <div class="colonnes">
         <section>
             <h2>Nouveaux tickets</h2>

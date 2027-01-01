@@ -25,6 +25,11 @@ Pour essayer avec des données fictives, en développement seulement :
 - Un ticket glissé sur le planning garde son heure si elle est libre, sinon il prend la première heure libre du jour.
 - Le compte de la tablette (`ROLE_ATELIER`) n'a pas accès à `/admin`.
 
+## Manutentions
+
+`/admin/manutentions` garde les mises à terre et à flot. `App\Service\Manutentions` les place dans le planning, sans occuper le temps d'une personne.
+Le planning s'arrête au vendredi : les mouvements du week-end sont écrits sous le calendrier.
+
 ## Brancher le site public
 
 Dans le contrôleur du formulaire public, remplissez un `Ticket`, validez-le, puis :

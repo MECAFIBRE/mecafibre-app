@@ -11,7 +11,7 @@
             <button type="button" class="menu" data-action="entete#basculer" data-entete-target="bouton" aria-expanded="false">Menu</button>
             <nav aria-label="Administration">
                 {% for groupe, liens in {
-                    'Atelier': {admin_tableau_de_bord: "Aujourd'hui", admin_ticket: 'Tickets', admin_navire: 'Navires', admin_planning: 'Planning', admin_demande: 'Demandes'},
+                    'Atelier': {admin_tableau_de_bord: "Aujourd'hui", admin_ticket: 'Tickets', admin_navire: 'Navires', admin_planning: 'Planning', admin_manutention: 'Manutentions', admin_demande: 'Demandes'},
                     'Équipe': {admin_heures_semaine: 'Heures', admin_heures_bateaux: 'Heures par bateau', admin_heures_comptable: 'Relevé comptable', admin_conge: 'Congés', admin_intervenant: 'Salariés'},
                     'Site': {admin_bateau: 'Bateaux à vendre', admin_piece: 'Pièces', admin_article: 'Actualités'},
                 } %}

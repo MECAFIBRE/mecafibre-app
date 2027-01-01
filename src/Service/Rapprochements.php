@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\EvenementTicket;
 use App\Entity\Intervention;
+use App\Entity\Manutention;
 use App\Entity\Navire;
 use App\Entity\Proprietaire;
 use App\Entity\ProprieteNavire;
@@ -117,7 +118,8 @@ class Rapprochements
         if (null === $navire || !$navire->isAVerifier() || !$navire->getPhotos()->isEmpty()
             || \count($navire->getProprietes()) > 1 || $this->tickets->count(['navire' => $navire]) > 0
             || $this->em->getRepository(Intervention::class)->count(['navire' => $navire]) > 0
-            || $this->em->getRepository(RappelEntretien::class)->count(['navire' => $navire]) > 0) {
+            || $this->em->getRepository(RappelEntretien::class)->count(['navire' => $navire]) > 0
+            || $this->em->getRepository(Manutention::class)->count(['navire' => $navire]) > 0) {
             return;
         }
 

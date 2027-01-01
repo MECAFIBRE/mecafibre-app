@@ -11,6 +11,7 @@ use App\Form\ChangementProprietaireType;
 use App\Form\ChoixProprietaireType;
 use App\Form\NavireType;
 use App\Repository\InterventionRepository;
+use App\Repository\ManutentionRepository;
 use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
 use App\Repository\RappelEntretienRepository;
@@ -123,6 +124,7 @@ class NavireController extends AbstractController
         Historique $historique,
         InterventionRepository $interventions,
         RappelEntretienRepository $rappels,
+        ManutentionRepository $manutentions,
         #[MapQueryParameter] string $type = '',
         #[MapQueryParameter] string $annee = '',
     ): Response
@@ -160,6 +162,7 @@ class NavireController extends AbstractController
             'annee' => $annee,
             'rappels' => $rappels->aFaire($navire),
             'a_prevoir' => $interventions->aPrevoir($navire),
+            'manutentions' => $manutentions->duNavire($navire),
         ]);
     }
 

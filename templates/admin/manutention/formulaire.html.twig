@@ -1,0 +1,19 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}{{ manutention.id ? 'Manutention de ' ~ manutention.bateau : 'Nouvelle manutention' }}{% endblock %}
+
+{% block retour %}{{ path('admin_manutention_liste') }}{% endblock %}
+
+{% block contenu %}
+    <h1>{{ manutention.id ? 'Manutention de ' ~ manutention.bateau : 'Nouvelle manutention' }}</h1>
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
+        {{ form_errors(form) }}
+        <fieldset><legend>Bateau</legend>{{ form_row(form.navire) }}{{ form_row(form.bateauNom) }}</fieldset>
+        <fieldset><legend>Dates</legend>{{ form_row(form.miseATerre) }}{{ form_row(form.miseAFlot) }}</fieldset>
+        <fieldset><legend>Détails</legend>{{ form_row(form.lieu) }}{{ form_row(form.notes) }}</fieldset>
+        <div class="actions"><button class="bouton principal">Enregistrer</button><a class="bouton" href="{{ path('admin_manutention_liste') }}">Annuler</a></div>
+    {{ form_end(form) }}
+    {% if manutention.id %}
+        <form method="post" action="{{ path('admin_manutention_supprimer', {id: manutention.id}) }}" data-turbo-confirm="Supprimer cette manutention ?" style="margin-top: 28px">{{ include('gestion/_jeton.html.twig') }}<button class="bouton danger">Supprimer</button></form>
+    {% endif %}
+{% endblock %}

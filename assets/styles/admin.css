@@ -160,6 +160,9 @@
 .admin .compteurs :is(th, td):first-child { padding-left: 0; }
 .admin .bloc-absent { display: block; margin-bottom: 6px; text-decoration: none; background: repeating-linear-gradient(-45deg, #e9eded 0 7px, #dde3e4 7px 14px); }
 .admin .bloc-absent strong { display: block; }
+.admin .bloc-terre { background: #f0dfc8; border-left: 4px solid #a8641c; }
+.admin .bloc-flot { background: #d3ebee; border-left: 4px solid #14788a; }
+.admin .a-terre { margin: 0 0 6px; font-size: 14px; color: var(--gris); }
 .admin .bloc-demande { background: #fff; outline: 1px dashed #8b989f; outline-offset: -1px; }
 .a-deplacer { margin: 6px 0 0; font-weight: 600; color: var(--rouge); }
 

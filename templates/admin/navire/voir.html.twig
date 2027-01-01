@@ -109,6 +109,13 @@
                     {{ form_end(form) }}
                 </details>
             </section>
+            <section>
+                <h2>Manutentions</h2>
+                {% for m in manutentions %}
+                    <p class="note"><a href="{{ path('admin_manutention_modifier', {id: m.id}) }}">{% if m.miseATerre %}Mise à terre {{ m.miseATerre|date('d/m/Y') }}, {{ m.miseATerre|heure }}{% endif %}{% if m.miseATerre and m.miseAFlot %}<br>{% endif %}{% if m.miseAFlot %}Mise à flot {{ m.miseAFlot|date('d/m/Y') }}, {{ m.miseAFlot|heure }}{% endif %}</a>{% if not m.miseAFlot %}<br><small>Mise à flot à fixer</small>{% endif %}</p>
+                {% endfor %}
+                <p style="margin-top: 10px"><a class="bouton petit" href="{{ path('admin_manutention_nouvelle', {navire: navire.id}) }}">Prévoir une manutention</a></p>
+            </section>
             <section id="rappels">
                 <h2>Rappels d'entretien</h2>
                 {% for rappel in rappels %}

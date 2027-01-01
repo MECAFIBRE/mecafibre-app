@@ -29,6 +29,8 @@
                             <td data-jour="{{ jour.date|date('Y-m-d') }}" class="{{ jour.date|date('Y-m') != mois_affiche|date('Y-m') ? 'hors-mois' }} {{ jour.date|date('Y-m-d') == aujourdhui|date('Y-m-d') ? 'aujourdhui' }}">
                                 <a class="numero" href="{{ path('admin_planning', {semaine: jour.date|date('Y-m-d')}) }}" aria-label="Voir la semaine du {{ jour.date|jour }}">{{ jour.date|date('j') }}</a>{% if jour.ferie %} <span class="discret">Férié</span>{% endif %}
                                 {% if jour.absents %}<a class="bloc bloc-absent" href="{{ path('admin_conge_liste', {mois: jour.date|date('Y-m')}) }}">{{ jour.absents|length > 1 ? 'Absents' : 'Absent' }} : {{ jour.absents|join(', ', ' et ') }}</a>{% endif %}
+                                {% for mouvement in jour.mouvements %}{{ include('admin/manutention/_mouvement.html.twig', {deplacable: true, jour: null}) }}{% endfor %}
+                                {% if jour.a_terre %}<p class="a-terre" title="{{ jour.a_terre|map(m => m.bateau)|join(', ') }}">{{ jour.a_terre|length }} à terre</p>{% endif %}
                                 {% for bloc in jour.blocs %}
                                     {% set ticket = bloc.ticket %}
                                     <a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}" title="{{ bloc.segment.debut|heure }} à {{ bloc.segment.fin|heure }}, {{ ticket.typeLibelle }}, {{ ticket.statutLibelle|lower }}"{% if peut(ticket, 'planifier') %} draggable="true" data-deplacer="{{ path('admin_planning_deplacer', {id: ticket.id}) }}"{% endif %}>
@@ -42,5 +44,6 @@
             </tbody>
         </table>
     </div>
+    {% if week_end %}<p class="discret">Le week-end : {% for m in week_end %}<a href="{{ path('admin_manutention_modifier', {id: m.manutention.id}) }}">{{ m.libelle|lower }} de {{ m.manutention.bateau }}, {{ m.le|jour }} à {{ m.le|heure }}</a>{{ loop.last ? '.' : ' ; ' }}{% endfor %}</p>{% endif %}
     <p class="discret">Touchez une date pour ouvrir sa semaine, ou une intervention pour ouvrir son ticket. Glissez une intervention pour la changer de jour.</p>
 {% endblock %}

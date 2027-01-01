@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Intervention;
+use App\Entity\Manutention;
 use App\Entity\Navire;
 use App\Entity\PhotoIntervention;
 use App\Entity\PhotoNavire;
@@ -82,6 +83,10 @@ class Navires
 
         foreach ($this->em->getRepository(Ticket::class)->findBy(['navire' => $navire]) as $ticket) {
             $ticket->setNavire(null);
+        }
+
+        foreach ($this->em->getRepository(Manutention::class)->findBy(['navire' => $navire]) as $manutention) {
+            $manutention->setBateauNom($navire->getNom())->setNavire(null);
         }
 
         $this->em->remove($navire);

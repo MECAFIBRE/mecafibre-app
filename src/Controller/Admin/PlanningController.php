@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Intervenant;
+use App\Entity\Manutention;
 use App\Entity\Ticket;
 use App\Entity\Utilisateur;
 use App\Repository\IntervenantRepository;
@@ -10,7 +11,9 @@ use App\Repository\TicketRepository;
 use App\Service\Format;
 use App\Service\GestionTickets;
 use App\Service\JoursOuvres;
+use App\Service\Manutentions;
 use App\Service\Planning;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,7 +30,7 @@ class PlanningController extends AbstractController
     private const MINUTES_PAR_DEFAUT = 120;
 
     #[Route('/admin/planning/mois', name: 'admin_planning_mois', methods: ['GET'])]
-    public function mois(Planning $planning, JoursOuvres $joursOuvres, ClockInterface $clock, #[MapQueryParameter] string $mois = ''): Response
+    public function mois(Planning $planning, Manutentions $manutentions, JoursOuvres $joursOuvres, ClockInterface $clock, #[MapQueryParameter] string $mois = ''): Response
     {
         $premier = (\DateTimeImmutable::createFromFormat('!Y-m', $mois) ?: $clock->now()->modify('first day of this month'))->setTime(0, 0);
         $suivant = $premier->modify('+1 month');
@@ -44,6 +47,7 @@ class PlanningController extends AbstractController
             }
         }
 
+        $calendrier = $manutentions->calendrier($debut, $suivant->modify('+7 days'));
         $semaines = $absents = [];
 
         foreach ($planning->absences($debut, $suivant->modify('+7 days')) as $parJour) {
@@ -61,7 +65,7 @@ class PlanningController extends AbstractController
                 $date = $lundi->modify("+$i days");
                 $duJour = $blocs[$date->format('Y-m-d')] ?? [];
                 usort($duJour, static fn ($a, $b) => $a->segment->debut <=> $b->segment->debut);
-                $jours[] = ['date' => $date, 'ferie' => $joursOuvres->estFerie($date), 'blocs' => $duJour, 'absents' => $absents[$date->format('Y-m-d')] ?? []];
+                $jours[] = ['date' => $date, 'ferie' => $joursOuvres->estFerie($date), 'blocs' => $duJour, 'absents' => $absents[$date->format('Y-m-d')] ?? []] + $calendrier[$date->format('Y-m-d')];
             }
 
             $semaines[] = $jours;
@@ -71,12 +75,14 @@ class PlanningController extends AbstractController
             'mois_affiche' => $premier,
             'aujourdhui' => $clock->now(),
             'semaines' => $semaines,
+            'week_end' => array_filter($manutentions->duWeekEnd($calendrier), static fn ($mouvement) => $mouvement->le >= $premier && $mouvement->le < $suivant),
         ]);
     }
 
     #[Route('/admin/planning', name: 'admin_planning', methods: ['GET'])]
     public function index(
         Planning $planning,
+        Manutentions $manutentions,
         IntervenantRepository $intervenants,
         TicketRepository $tickets,
         JoursOuvres $joursOuvres,
@@ -86,6 +92,7 @@ class PlanningController extends AbstractController
         $jour = \DateTimeImmutable::createFromFormat('!Y-m-d', $semaine) ?: $clock->now();
         $lundi = $jour->modify('monday this week')->setTime(0, 0);
         $grille = $planning->semaine($lundi);
+        $calendrier = $manutentions->calendrier($lundi, $lundi->modify('+7 days'));
         $jours = [];
 
         for ($i = 0; $i < 5; ++$i) {
@@ -98,6 +105,8 @@ class PlanningController extends AbstractController
             'aujourdhui' => $clock->now()->format('Y-m-d'),
             'jours' => $jours,
             'grille' => $grille,
+            'manutentions' => $calendrier,
+            'week_end' => $manutentions->duWeekEnd($calendrier),
             'absences' => $planning->absences($lundi, $lundi->modify('+7 days')),
             // Un ancien membre de l'équipe reste visible les semaines où il a travaillé
             'intervenants' => array_filter($intervenants->findBy([], ['prenom' => 'ASC']), static fn ($i) => $i->isActif() || isset($grille[$i->getId()])),
@@ -123,10 +132,7 @@ class PlanningController extends AbstractController
     ): Response {
         $saisie = $request->getPayload();
         $jour = \DateTimeImmutable::createFromFormat('!Y-m-d', $saisie->getString('jour'));
-        $mois = $saisie->getString('mois');
-        $retour = '' === $mois
-            ? $this->redirectToRoute('admin_planning', ['semaine' => $saisie->getString('semaine')], Response::HTTP_SEE_OTHER)
-            : $this->redirectToRoute('admin_planning_mois', ['mois' => $mois], Response::HTTP_SEE_OTHER);
+        $retour = $this->retour($request);
 
         if (!$jour || !$gestion->peut($ticket, 'planifier')) {
             $this->addFlash('erreur', 'Ce ticket ne peut pas être déplacé. Ouvrez-le pour vérifier son statut.');
@@ -193,5 +199,44 @@ class PlanningController extends AbstractController
         $this->addFlash('succes', \sprintf('%s : %s, %s à %s%s.', $ticket->getBateauNom(), $prenoms, $format->jour($debut), $format->heure($debut), $sansDuree ? \sprintf(', %s par défaut. Ouvrez le ticket pour changer la durée', $format->duree($minutes)) : ''));
 
         return $retour;
+    }
+
+    /** Mise à terre ou mise à flot glissée sur un autre jour. L'heure ne change pas. */
+    #[Route('/admin/planning/manutentions/{id}/{mouvement}', name: 'admin_planning_deplacer_manutention', requirements: ['id' => Requirement::DIGITS, 'mouvement' => 'terre|flot'], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function deplacerManutention(Manutention $manutention, string $mouvement, Request $request, EntityManagerInterface $em, Format $format): Response
+    {
+        $jour = \DateTimeImmutable::createFromFormat('!Y-m-d', $request->getPayload()->getString('jour'));
+        $avant = $manutention->getDate($mouvement);
+
+        if (!$jour || null === $avant) {
+            $this->addFlash('erreur', 'Cette manutention a changé entre-temps. Vérifiez ses dates.');
+
+            return $this->retour($request);
+        }
+
+        $le = $jour->setTime((int) $avant->format('G'), (int) $avant->format('i'));
+
+        if (!$manutention->setDate($mouvement, $le)->datesEnOrdre()) {
+            $this->addFlash('erreur', \sprintf("%s n'a pas été déplacé : la mise à flot doit être après la mise à terre.", $manutention->getBateau()));
+
+            return $this->retour($request);
+        }
+
+        $em->flush();
+        $this->addFlash('succes', \sprintf('%s de %s : %s à %s.', Manutention::MOUVEMENTS[$mouvement], $manutention->getBateau(), $format->jour($le), $format->heure($le)));
+
+        return $this->retour($request);
+    }
+
+    /** La semaine ou le mois que l'on regardait. */
+    private function retour(Request $request): Response
+    {
+        $saisie = $request->getPayload();
+        $mois = $saisie->getString('mois');
+
+        return '' === $mois
+            ? $this->redirectToRoute('admin_planning', ['semaine' => $saisie->getString('semaine')], Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('admin_planning_mois', ['mois' => $mois], Response::HTTP_SEE_OTHER);
     }
 }

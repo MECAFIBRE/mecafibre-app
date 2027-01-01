@@ -1,0 +1,35 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Manutentions{% endblock %}
+
+{% macro tableau(manutentions, aujourdhui, vide, duree = false) %}
+    <div class="defile">
+        <table class="tableau-heures">
+            <thead><tr><th>Bateau</th><th>Mise à terre</th><th>Mise à flot</th>{% if duree %}<th>À terre depuis</th>{% endif %}<th>Lieu</th><th></th></tr></thead>
+            <tbody>
+                {% for m in manutentions %}
+                    <tr>
+                        <td><strong>{% if m.navire %}<a href="{{ path('admin_navire_voir', {id: m.navire.id}) }}">{{ m.bateau }}</a>{% else %}{{ m.bateau }}{% endif %}</strong>{% if m.notes %}<br><small>{{ m.notes|nl2br }}</small>{% endif %}</td>
+                        <td>{{ m.miseATerre ? m.miseATerre|date('d/m/Y') ~ ', ' ~ m.miseATerre|heure : '' }}</td>
+                        <td>{% if m.miseAFlot %}{{ m.miseAFlot|date('d/m/Y') }}, {{ m.miseAFlot|heure }}{% else %}<a href="{{ path('admin_manutention_modifier', {id: m.id}) }}">À fixer</a>{% endif %}</td>
+                        {% if duree %}{% set jours = aujourdhui.diff(m.miseATerre|date_modify('today')).days %}<td>{{ jours ? jours|jours : "Aujourd'hui" }}</td>{% endif %}
+                        <td>{{ m.lieu }}</td>
+                        <td><a href="{{ path('admin_manutention_modifier', {id: m.id}) }}">Modifier</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="{{ duree ? 6 : 5 }}" class="vide">{{ vide }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{% block contenu %}
+    <div class="titre">
+        <h1>Manutentions</h1>
+        <a class="bouton principal" href="{{ path('admin_manutention_nouvelle') }}">Nouvelle manutention</a>
+    </div>
+    <section><h2>Bateaux à terre{% if a_terre %} ({{ a_terre|length }}){% endif %}</h2>{{ _self.tableau(a_terre, aujourdhui, 'Aucun bateau à terre en ce moment.', true) }}</section>
+    <section><h2>À venir</h2>{{ _self.tableau(a_venir, aujourdhui, 'Aucune manutention prévue.') }}</section>
+    {% if terminees %}<section><h2>Dernières remises à l'eau</h2>{{ _self.tableau(terminees, aujourdhui, '') }}</section>{% endif %}
+{% endblock %}
