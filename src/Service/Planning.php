@@ -120,15 +120,7 @@ class Planning
         $candidats = [];
 
         foreach ($equipes as $equipe) {
-            $occupations = $absences = [];
-
-            foreach ($equipe as $intervenant) {
-                $occupes = $this->tickets->occupantLePlanning($maintenant->modify('-'.self::ETALEMENT_MAX), $limite->modify('+'.self::ETALEMENT_MAX), $intervenant);
-                array_push($occupations, ...$this->occupations($occupes, $saufTicket));
-                array_push($absences, ...$this->absencesAcceptees($intervenant));
-            }
-
-            $candidats[] = [$equipe, $occupations, $absences];
+            $candidats[] = [$equipe, ...$this->indisponibilites($equipe, $maintenant, $limite, $saufTicket)];
         }
 
         for ($jour = $this->joursOuvres->prochain($maintenant); $jour < $limite; $jour = $this->joursOuvres->prochain($jour->modify('+1 day'))) {
@@ -146,6 +138,43 @@ class Planning
                         return new Creneau($equipe, $debut);
                     }
                 }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Début possible ce jour-là pour toute l'équipe : l'heure voulue si elle est libre, sinon la première libre.
+     *
+     * @param list<Intervenant> $equipe
+     */
+    public function debutLibre(array $equipe, \DateTimeImmutable $jour, int $minutes, ?\DateTimeImmutable $heureVoulue = null, ?Ticket $saufTicket = null): ?\DateTimeImmutable
+    {
+        $jour = $jour->setTime(0, 0);
+        $maintenant = $this->clock->now();
+        [$occupations, $absences] = $this->indisponibilites($equipe, $jour, $jour->modify('+1 day'), $saufTicket);
+        $libre = fn (array $segments) => null === $this->premierChevauchement($segments, $occupations) && null === $this->premiereAbsence($segments, $absences);
+
+        if (null !== $heureVoulue) {
+            $debut = $jour->setTime((int) $heureVoulue->format('G'), (int) $heureVoulue->format('i'));
+
+            if ($libre($this->decouper($debut, $minutes))) {
+                return $debut;
+            }
+        }
+
+        for ($minute = self::OUVERTURE * 60; $minute < self::FERMETURE * 60; $minute += 30) {
+            $debut = $jour->setTime(0, $minute);
+
+            if ($debut < $maintenant && $jour->format('Y-m-d') === $maintenant->format('Y-m-d')) {
+                continue;
+            }
+
+            $segments = $this->decouper($debut, $minutes);
+
+            if (($minutes > self::MINUTES_PAR_JOUR || 1 === \count($segments)) && $libre($segments)) {
+                return $debut;
             }
         }
 
@@ -190,6 +219,24 @@ class Planning
         }
 
         return $grille;
+    }
+
+    /**
+     * @param list<Intervenant> $equipe
+     *
+     * @return array{list<Occupation>, list<DemandeConge>}
+     */
+    private function indisponibilites(array $equipe, \DateTimeImmutable $du, \DateTimeImmutable $au, ?Ticket $saufTicket): array
+    {
+        $occupations = $absences = [];
+
+        foreach ($equipe as $intervenant) {
+            $occupes = $this->tickets->occupantLePlanning($du->modify('-'.self::ETALEMENT_MAX), $au->modify('+'.self::ETALEMENT_MAX), $intervenant);
+            array_push($occupations, ...$this->occupations($occupes, $saufTicket));
+            array_push($absences, ...$this->absencesAcceptees($intervenant));
+        }
+
+        return [$occupations, $absences];
     }
 
     /** @return list<DemandeConge> */

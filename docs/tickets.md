@@ -22,6 +22,7 @@ Pour essayer avec des données fictives, en développement seulement :
 - `App\Service\GestionTickets` applique chaque changement et écrit l'historique. Passez toujours par ce service.
 - `App\Service\Planning` compte de 8 h à 18 h, du lundi au vendredi, 8 heures par jour au plus, sans les jours fériés.
 - Un ticket terminé ou en stand-by libère son créneau.
+- Un ticket glissé sur le planning garde son heure si elle est libre, sinon il prend la première heure libre du jour.
 - Le compte de la tablette (`ROLE_ATELIER`) n'a pas accès à `/admin`.
 
 ## Brancher le site public

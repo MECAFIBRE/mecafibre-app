@@ -1,4 +1,4 @@
-<a class="ligne" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}">
+<a class="ligne" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}"{% if deplacable|default %} draggable="true" data-deplacer="{{ path('admin_planning_deplacer', {id: ticket.id}) }}"{% endif %}>
     <span class="plaque">{{ ticket.place }}</span>
     <span>
         <strong>{{ ticket.bateauNom }}</strong>{% if ticket.urgent %} <span class="urgent">Urgent</span>{% endif %}<br>

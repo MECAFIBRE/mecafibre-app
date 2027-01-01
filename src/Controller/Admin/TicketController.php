@@ -147,7 +147,19 @@ class TicketController extends AbstractController
         $saisie = new Planification($ticket->getIntervenants(true) ?: $ticket->getIntervenants());
         $saisie->heures = null === $ticket->getDureeEstimee() ? 2 : $ticket->getDureeEstimee() / 60;
         $saisie->debut = $ticket->getDebutPrevu() ?? $joursOuvres->prochain($clock->now()->modify('+1 day')->setTime(Planning::OUVERTURE, 0));
+
+        // Changement préparé en glissant le ticket sur le planning
+        if ($choisis = $request->query->all('equipe')) {
+            $saisie->intervenants = new ArrayCollection(array_values(array_filter($intervenants->actifs(), static fn (Intervenant $i) => \in_array((string) $i->getId(), $choisis, true))));
+            $saisie->debut = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $request->query->getString('debut')) ?: $saisie->debut;
+        }
+
         $form = $this->createForm(PlanificationType::class, $saisie)->handleRequest($request);
+        $passe = $this->tempsDejaPasse($request);
+
+        if ($form->isSubmitted() && null === $passe) {
+            $form->addError(new FormError("Le temps déjà passé doit être un nombre d'heures."));
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $auteur = (string) $utilisateur->getPrenomNom();
@@ -194,7 +206,7 @@ class TicketController extends AbstractController
                 }
 
                 if (([] === $conflits && [] === $absents) || $saisie->forcer) {
-                    $this->gestion->planifier($ticket, $equipe, $debut, $saisie->getMinutes(), $auteur);
+                    $this->gestion->planifier($ticket, $equipe, $debut, $saisie->getMinutes(), $auteur, $passe);
                     $this->addFlash('succes', \sprintf('Attribué à %s, %s à %s.', $this->prenoms($equipe), $format->jour($debut), $format->heure($debut)));
 
                     return $this->versTicket($ticket);
@@ -363,6 +375,24 @@ class TicketController extends AbstractController
     private function versTicket(Ticket $ticket): Response
     {
         return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /** @return array<int, int>|null Minutes par identifiant. Null si une saisie ne convient pas */
+    private function tempsDejaPasse(Request $request): ?array
+    {
+        $minutes = [];
+
+        foreach ($request->getPayload()->all('passe') as $id => $heures) {
+            if ('' !== $heures) {
+                if (!is_numeric($heures) || $heures < 0 || $heures > 1000) {
+                    return null;
+                }
+
+                $minutes[(int) $id] = (int) round((float) $heures * 60);
+            }
+        }
+
+        return $minutes;
     }
 
     /** @return int|array<int, int>|null Minutes, par personne s'il y en a plusieurs. Null si la saisie ne convient pas */

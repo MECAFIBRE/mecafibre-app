@@ -106,13 +106,27 @@ class GestionTickets
         $this->tracer($ticket, \sprintf('Temps estimé : %s', $this->format->duree($minutes)), $auteur);
     }
 
-    /** @param Intervenant|list<Intervenant> $equipe */
-    public function planifier(Ticket $ticket, Intervenant|array $equipe, \DateTimeImmutable $debut, int $minutes, string $auteur): void
+    /**
+     * @param Intervenant|list<Intervenant> $equipe
+     * @param array<int, int>               $passe  Minutes déjà passées par les personnes retirées, rangées par identifiant
+     */
+    public function planifier(Ticket $ticket, Intervenant|array $equipe, \DateTimeImmutable $debut, int $minutes, string $auteur, array $passe = []): void
     {
         $this->workflow->apply($ticket, 'planifier');
         $equipe = \is_array($equipe) ? $equipe : [$equipe];
+        $detail = '';
+
+        foreach ($ticket->getIntervenants(true) as $intervenant) {
+            $temps = $passe[$intervenant->getId()] ?? 0;
+
+            if ($temps > 0 && !\in_array($intervenant, $equipe, true)) {
+                $ticket->affectationDe($intervenant)->finir($temps, $this->clock->now());
+                $detail .= \sprintf('. %s y a passé %s', $intervenant->getPrenom(), $this->format->duree($temps));
+            }
+        }
+
         $ticket->attribuerA($equipe, $this->clock->now())->setDebutPrevu($debut)->setDureeEstimee($minutes)->setMotifStandby(null);
-        $this->tracer($ticket, \sprintf('Attribué à %s, %s à %s (%s)', $ticket->getEquipe(true), $this->format->jour($debut), $this->format->heure($debut), $this->format->duree($minutes)), $auteur);
+        $this->tracer($ticket, \sprintf('Attribué à %s, %s à %s (%s)%s', $ticket->getEquipe(true), $this->format->jour($debut), $this->format->heure($debut), $this->format->duree($minutes), $detail), $auteur);
     }
 
     public function demarrer(Ticket $ticket, string $auteur): void

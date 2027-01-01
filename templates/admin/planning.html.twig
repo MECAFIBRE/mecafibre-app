@@ -17,6 +17,9 @@
         <a href="{{ path('admin_planning_mois', {mois: lundi|date('Y-m')}) }}">Mois</a>
     </nav>
 
+    <div data-controller="planning" data-action="dragstart->planning#prendre dragover->planning#survoler drop->planning#poser dragend->planning#lacher">
+    {{ include('admin/_deplacer.html.twig', {vue: 'semaine', valeur: lundi|date('Y-m-d')}) }}
+    <p class="discret">Glissez un ticket vers un autre jour ou une autre personne. Pour changer son heure, ouvrez-le.</p>
     <div class="defile">
         <table class="planning">
             <thead><tr><th>Intervenant</th>{% for jour in jours %}<th {% if jour.date|date('Y-m-d') == aujourdhui %}class="aujourdhui"{% endif %}>{{ jour.date|jour }}</th>{% endfor %}</tr></thead>
@@ -28,11 +31,11 @@
                         <th><strong>{{ intervenant.prenom }}</strong><small>{{ intervenant.typeLibelle }}<br>{{ (minutes / 60)|number_format(minutes % 60 ? 1 : 0, ',') }} h prévues</small></th>
                         {% for jour in jours %}
                             {% set absence = absences[intervenant.id][jour.date|date('Y-m-d')]|default %}
-                            <td>
+                            <td data-jour="{{ jour.date|date('Y-m-d') }}" data-personne="{{ intervenant.id }}">
                                 {% if absence %}
                                     <a class="bloc bloc-absent{% if absence.enAttente %} bloc-demande{% endif %}" href="{{ path('admin_conge_liste', absence.enAttente ? {} : {mois: jour.date|date('Y-m')}) }}"><strong>{{ absence.enAttente ? 'Congé demandé' : 'Absent' }}</strong>{{ absence.debut == absence.fin ? 'La journée' : "Jusqu'au " ~ absence.fin|jour }}</a>
                                 {% endif %}
-                                {% for bloc in grille[intervenant.id][jour.date|date('Y-m-d')]|default([]) %}{{ include('admin/_bloc.html.twig') }}{% else %}{% if not absence %}<span class="discret">{{ jour.ferie ? 'Férié' : 'Libre' }}</span>{% endif %}{% endfor %}
+                                {% for bloc in grille[intervenant.id][jour.date|date('Y-m-d')]|default([]) %}{{ include('admin/_bloc.html.twig', {personne: intervenant}) }}{% else %}{% if not absence %}<span class="discret">{{ jour.ferie ? 'Férié' : 'Libre' }}</span>{% endif %}{% endfor %}
                                 {% if absence and not absence.enAttente and grille[intervenant.id][jour.date|date('Y-m-d')]|default([])|filter(b => b.ticket.statut in ['planifie', 'en_cours']) %}<p class="a-deplacer">À déplacer</p>{% endif %}
                             </td>
                         {% endfor %}
@@ -46,6 +49,7 @@
 
     <section>
         <h2>À planifier</h2>
-        <div class="lignes">{% for ticket in a_planifier %}{{ include('admin/ticket/_ligne.html.twig') }}{% else %}<p class="vide">Tout est planifié.</p>{% endfor %}</div>
+        <div class="lignes">{% for ticket in a_planifier %}{{ include('admin/ticket/_ligne.html.twig', {deplacable: true}) }}{% else %}<p class="vide">Tout est planifié.</p>{% endfor %}</div>
     </section>
+    </div>
 {% endblock %}

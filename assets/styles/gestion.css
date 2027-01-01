@@ -108,6 +108,9 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .planning thead th { background: var(--clair); }
 .planning thead th.aujourdhui { color: #fff; background: var(--bleu); }
 .planning td { height: 104px; }
+.planning .depot { background: var(--clair); outline: 3px dashed var(--bleu); outline-offset: -3px; }
+[data-deplacer] { cursor: grab; }
+.glisse { opacity: .5; }
 .planning tbody th strong { display: block; font-size: 18px; }
 
 .connexion { min-height: 100vh; }

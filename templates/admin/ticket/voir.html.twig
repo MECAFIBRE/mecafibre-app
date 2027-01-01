@@ -54,7 +54,7 @@
 
         <aside class="carte">
             {% if form %}
-                <h2>{{ ticket.debutPrevu ? 'Replanifier' : 'Estimer et attribuer' }}</h2>
+                <h2>{{ ticket.debutPrevu ? 'Réattribuer ou replanifier' : 'Estimer et attribuer' }}</h2>
                 {{ form_start(form, {attr: {'data-controller': 'disponibilites', 'data-disponibilites-url-value': path('admin_ticket_disponibilites', {id: ticket.id}), 'data-action': 'change->disponibilites#charger'}}) }}
                     {{ form_errors(form) }}
                     {{ form_row(form.heures, {attr: {'data-disponibilites-target': 'heures'}}) }}
@@ -68,6 +68,12 @@
                             <p><a href="{{ path('admin_intervenant_nouveau') }}">Ajoutez d'abord un membre à l'équipe</a>.</p>
                         {% endfor %}
                     </fieldset>
+                    {% if ticket.statut in ['en_cours', 'standby'] %}
+                        {% for personne in ticket.intervenants(true) %}
+                            {% set minutes = ticket.affectationDe(personne).minutes %}
+                            <label>Si vous retirez {{ personne.prenom }} : temps déjà passé (heures) <input type="number" name="passe[{{ personne.id }}]" min="0" step="0.25" value="{{ app.request.request.all.passe[personne.id]|default(minutes ? minutes / 60) }}"></label>
+                        {% endfor %}
+                    {% endif %}
                     {{ form_row(form.forcer) }}
                     <div class="actions pile">
                         {{ form_widget(form.planifier, {attr: {class: 'bouton principal'}}) }}

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\DemandeConge;
 use App\Entity\Intervenant;
 use App\Entity\Navire;
 use App\Entity\Proprietaire;
@@ -135,6 +136,117 @@ class TicketAPlusieursTest extends WebTestCase
 
         $this->client->request('GET', $this->page($this->nora, $ticket->getId()));
         $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testUnTicketEnCoursChangeDePersonneEtDeDate(): void
+    {
+        $id = $this->enCours()->getId();
+        $this->client->request('GET', "/admin/tickets/$id");
+        $passe = 'passe['.$this->mikel->getId().']';
+
+        $form = $this->client->getCrawler()->selectButton('Attribuer et planifier')->form();
+        $form['planification[intervenants][0]']->untick();
+        $form['planification[intervenants][1]']->tick();
+        $form['planification[debut]'] = '2027-01-07T10:00';
+        $form[$passe] = '-2';
+        $this->client->submit($form);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('.carte', 'Le temps déjà passé');
+
+        // Mikel a travaillé une heure et demie : ses heures restent et le ticket est toujours en cours
+        $form[$passe] = '1.5';
+        $this->client->submit($form);
+        $this->assertStringContainsString('Mikel y a passé 1 h 30', $this->client->followRedirect()->filter('.historique')->text());
+        $ticket = $this->relire($id);
+        $this->assertSame([Ticket::STATUT_EN_COURS, 'Nora', '2027-01-07 10:00'], $this->etat($ticket));
+        $this->assertSame([0, 1], [$this->ouverts($this->mikel), $this->ouverts($this->nora)]);
+
+        $this->finir($this->nora, $id, 30);
+        $this->assertSame([Ticket::STATUT_TERMINE, 120], [$this->relire($id)->getStatut(), $this->relire($id)->getDureeReelle()]);
+    }
+
+    public function testGlisserUnTicketSurLePlanning(): void
+    {
+        $id = $this->planifie()->getId();
+        $mikel = (string) $this->mikel->getId();
+        $nora = (string) $this->nora->getId();
+        $paul = $this->intervenant($this->em, 'Paul');
+
+        $page = $this->client->request('GET', '/admin/planning?semaine=2027-01-04');
+        $this->assertCount(2, $page->filter('td[data-jour="2027-01-05"] [data-deplacer]'));
+
+        $this->glisser($id, '2027-01-07', $mikel, $nora);
+        $this->assertResponseRedirects('/admin/planning?semaine=2027-01-04');
+        $this->assertSame([Ticket::STATUT_PLANIFIE, 'Mikel et Nora', '2027-01-07 09:00'], $this->etat($this->relire($id)), 'sur une collègue déjà prévue, seul le jour change');
+
+        $this->glisser($id, '2027-01-07', $mikel, (string) $paul->getId());
+        $this->assertSame([Ticket::STATUT_PLANIFIE, 'Nora et Paul', '2027-01-07 09:00'], $this->etat($this->relire($id)));
+
+        // Un ticket à planifier, posé chez Paul déjà pris de 9 h à 11 h, prend la première heure libre
+        $ondine = $this->ticket($this->em = static::getContainer()->get(EntityManagerInterface::class), 'Ondine')->getId();
+        $this->glisser($ondine, '2027-01-07', '', (string) $paul->getId());
+        $this->assertSame([Ticket::STATUT_PLANIFIE, 'Paul', '2027-01-07 11:00'], $this->etat($this->relire($ondine)));
+        $this->glisser($id, '2027-01-12', vue: ['mois' => '2027-01']);
+        $this->assertResponseRedirects('/admin/planning/mois?mois=2027-01');
+        $this->assertSame([Ticket::STATUT_PLANIFIE, 'Nora et Paul', '2027-01-12 09:00'], $this->etat($this->relire($id)));
+    }
+
+    public function testUnDepotImpossibleNeChangeRien(): void
+    {
+        $id = $this->planifie()->getId();
+        $paul = $this->intervenant($this->em, 'Paul');
+        $this->em->persist((new DemandeConge())->setIntervenant($paul)->setType(DemandeConge::CONGES_PAYES)
+            ->setDebut(new \DateTimeImmutable('2027-01-07'))->setFin(new \DateTimeImmutable('2027-01-07'))->decider(DemandeConge::ACCEPTEE, 'Test', new \DateTimeImmutable()));
+        $this->em->flush();
+        $avant = [Ticket::STATUT_PLANIFIE, 'Mikel et Nora', '2027-01-05 09:00'];
+
+        foreach ([['2027-01-07', (string) $paul->getId(), 'pas assez de temps libre pour Nora et Paul'], ['2027-05-06', '', 'est férié'], ['2027-01-06', '999', 'ne fait plus partie'], ['faux', '', 'ne peut pas être déplacé']] as [$jour, $vers, $message]) {
+            $this->glisser($id, $jour, (string) $this->mikel->getId(), $vers);
+            $this->client->followRedirect();
+            $this->assertSelectorTextContains('.message-erreur', $message);
+            $this->assertSame($avant, $this->etat($this->relire($id)));
+        }
+    }
+
+    public function testGlisserUnTicketCommenceDemandeLeTempsPasse(): void
+    {
+        $id = $this->enCours()->getId();
+        $mikel = (string) $this->mikel->getId();
+
+        $this->glisser($id, '2027-01-06', $mikel, $mikel);
+        $this->assertSame([Ticket::STATUT_EN_COURS, 'Mikel', '2027-01-06 09:00'], $this->etat($this->relire($id)));
+
+        $this->glisser($id, '2027-01-07', $mikel, (string) $this->nora->getId());
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.message-info', 'Indiquez le temps passé par Mikel');
+        $this->assertSame([Ticket::STATUT_EN_COURS, 'Mikel', '2027-01-06 09:00'], $this->etat($this->relire($id)), 'rien ne change avant la validation');
+
+        $this->client->submitForm('Attribuer et planifier', ["passe[$mikel]" => '2']);
+        $this->assertSame([Ticket::STATUT_EN_COURS, 'Nora', '2027-01-07 09:00'], $this->etat($this->relire($id)));
+    }
+
+    private function enCours(): Ticket
+    {
+        $ticket = $this->ticket($this->em);
+        $gestion = static::getContainer()->get(GestionTickets::class);
+        $gestion->planifier($ticket, [$this->mikel], new \DateTimeImmutable('2027-01-05 09:00'), 120, 'Test');
+        $gestion->demarrer($ticket, 'Mikel');
+
+        return $ticket;
+    }
+
+    /** @param array<string, string> $vue */
+    private function glisser(int $ticket, string $jour, string $de = '', string $vers = '', array $vue = ['semaine' => '2027-01-04']): void
+    {
+        $page = $this->client->request('GET', '/admin/planning?semaine=2027-01-04');
+        $jeton = $page->filter('form[data-planning-target] input[name="_token"]')->attr('value');
+        $this->client->request('POST', "/admin/planning/deplacer/$ticket", ['jour' => $jour, 'de' => $de, 'vers' => $vers, '_token' => $jeton] + $vue, server: ['HTTP_ORIGIN' => 'http://localhost']);
+    }
+
+    /** @return array{string, string, string} */
+    private function etat(Ticket $ticket): array
+    {
+        return [$ticket->getStatut(), $ticket->getEquipe(true), $ticket->getDebutPrevu()->format('Y-m-d H:i')];
     }
 
     public function testLePlanningSignaleCeluiQuiEstPris(): void

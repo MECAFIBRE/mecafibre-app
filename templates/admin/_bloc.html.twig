@@ -1,5 +1,5 @@
 {% set ticket = bloc.ticket %}
-<a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}">
+<a class="bloc bloc-{{ ticket.statut }}{% if ticket.urgent %} bloc-urgent{% endif %}" href="{{ path('admin_ticket_voir', {id: ticket.id}) }}"{% if personne|default and peut(ticket, 'planifier') and not ticket.affectationDe(personne).fini %} draggable="true" data-deplacer="{{ path('admin_planning_deplacer', {id: ticket.id}) }}"{% endif %}>
     <strong>{{ ticket.bateauNom }} <span>{{ ticket.place }}</span></strong>
     {{ bloc.segment.debut|heure }} à {{ bloc.segment.fin|heure }}<br>
     {{ ticket.typeLibelle }}{% if ticket.affectations|length > 1 %}, à {{ ticket.affectations|length }}{% endif %}{% if ticket.statut in ['termine', 'standby', 'en_cours'] %} ({{ ticket.statutLibelle|lower }}){% endif %}
