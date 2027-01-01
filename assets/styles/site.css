@@ -229,6 +229,10 @@ html:has(.visionneuse[open]) { overflow: hidden; }
 .saisie:not(:has([value=intervention]:checked)) .intervention { display: none; }
 .piege { position: absolute; left: -9999px; }
 .suivi { display: grid; gap: 24px; max-width: 860px; }
+.confirmation { display: grid; gap: 8px; max-width: 68ch; padding: 20px 24px; background: var(--pale); border-left: 4px solid var(--bleu); }
+.confirmation strong { font-size: 19px; font-weight: 600; }
+.confirmation p { overflow-wrap: anywhere; }
+.prose .confirmation { margin: 24px 0; }
 .etapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
 .etapes li { padding-top: 12px; color: var(--gris); border-top: 4px solid var(--trait); }
 .etapes .faite { color: var(--encre); border-color: var(--bleu); }

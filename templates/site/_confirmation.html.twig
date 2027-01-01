@@ -1,0 +1,12 @@
+{# Affiché une seule fois, juste après l'envoi du formulaire, et seulement si l'email est parti. #}
+{% for email in app.flashes('confirmation') %}
+    <div class="confirmation" role="status">
+        <strong>Un email de confirmation vous a été envoyé</strong>
+        {% if suivi %}
+            <p>Il a été adressé à {{ email }} et contient votre lien de suivi personnel. Ce lien vous permet de consulter à tout moment l'avancement de votre demande.</p>
+        {% else %}
+            <p>Il a été adressé à {{ email }} et récapitule votre demande.</p>
+        {% endif %}
+        <p>Si vous ne le recevez pas dans les prochaines minutes, nous vous invitons à vérifier votre dossier «&nbsp;Spam&nbsp;» ou «&nbsp;Courrier indésirable&nbsp;».</p>
+    </div>
+{% endfor %}

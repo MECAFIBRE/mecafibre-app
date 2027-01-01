@@ -31,7 +31,8 @@ class Courriels
     ) {
     }
 
-    public function demandeRecue(Ticket|Demande $recue): void
+    /** @return bool Vrai si la confirmation est partie chez le client */
+    public function demandeRecue(Ticket|Demande $recue): bool
     {
         $ticket = $recue instanceof Ticket;
         $nom = $ticket ? $recue->getClient() : (string) $recue->getNom();
@@ -46,12 +47,12 @@ class Courriels
             ->textTemplate('courriels/atelier.txt.twig')
             ->context(['recue' => $recue, 'est_ticket' => $ticket]));
 
-        $this->envoyer((new TemplatedEmail())
+        return $this->envoyer((new TemplatedEmail())
             ->to(new Address((string) $recue->getEmail(), $nom))
             ->replyTo($this->atelier)
             ->subject('Votre demande est bien reçue')
             ->textTemplate('courriels/client.txt.twig')
-            ->context(['recue' => $recue, 'est_ticket' => $ticket]));
+            ->context(['recue' => $recue, 'est_ticket' => $ticket])) && $this->estRegle();
     }
 
     public function motDePasseOublie(Utilisateur $utilisateur, string $lien): void

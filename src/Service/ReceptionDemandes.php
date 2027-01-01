@@ -19,7 +19,6 @@ class ReceptionDemandes
         private readonly EntityManagerInterface $em,
         private readonly GestionTickets $gestion,
         private readonly Galerie $galerie,
-        private readonly Courriels $courriels,
         #[Autowire('%dossier_photos_clients%')]
         private readonly string $dossier,
     ) {
@@ -57,8 +56,6 @@ class ReceptionDemandes
             $this->em->persist($recue);
             $this->em->flush();
         }
-
-        $this->courriels->demandeRecue($recue);
 
         return $recue;
     }

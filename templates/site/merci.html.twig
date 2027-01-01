@@ -7,6 +7,7 @@
     <div class="largeur fiche prose">
         <h1>Votre demande est envoyée</h1>
         <p>L'atelier vous répond sous 48 heures ouvrées, par email ou par téléphone.</p>
+        {{ include('site/_confirmation.html.twig', {suivi: false}) }}
         <p>C'est plus urgent ? Appelez le <a href="tel:+33672858360">06 72 85 83 60</a>.</p>
         <p><a class="bouton" href="{{ path('accueil') }}">Retour à l'accueil</a></p>
     </div>

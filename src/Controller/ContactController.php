@@ -8,6 +8,7 @@ use App\Form\Contact;
 use App\Form\ContactType;
 use App\Repository\BateauRepository;
 use App\Repository\PieceRepository;
+use App\Service\Courriels;
 use App\Service\ReceptionDemandes;
 use App\Site\Activites;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -29,6 +30,7 @@ class ContactController extends AbstractController
         BateauRepository $bateaux,
         PieceRepository $pieces,
         ReceptionDemandes $reception,
+        Courriels $courriels,
         #[Target('contact')] RateLimiterFactoryInterface $limiteur,
         #[MapQueryParameter] string $genre = Contact::INTERVENTION,
         #[MapQueryParameter] string $bateau = '',
@@ -57,6 +59,11 @@ class ContactController extends AbstractController
 
             if ($limiteur->create($request->getClientIp())->consume()->isAccepted()) {
                 $recue = $reception->recevoir($contact, array_values($form->get('photos')->getData() ?? []), $bateauConcerne, $pieceConcernee);
+
+                // En local aucun email ne part : le message s'affiche quand même, pour pouvoir le relire
+                if ($courriels->demandeRecue($recue) || 'dev' === $this->getParameter('kernel.environment')) {
+                    $this->addFlash('confirmation', (string) $recue->getEmail());
+                }
 
                 return $recue instanceof Ticket
                     ? $this->redirectToRoute('suivi', ['jeton' => $recue->getJeton()], Response::HTTP_SEE_OTHER)

@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Utilisateur;
 use App\Service\Courriels;
 use App\Tests\BaseDeDonneesTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -62,6 +63,41 @@ class AlerteCourrielTest extends WebTestCase
         $this->assertSelectorTextContains('#emails', "Aucun problème d'envoi");
         $client->request('GET', '/admin');
         $this->assertSelectorNotExists('.a-traiter');
+    }
+
+    #[DataProvider('demandes')]
+    public function testLeClientEstPrevenuDeLEmailSeulementSIlEstParti(string $dsn, string $genre, ?string $texte): void
+    {
+        $client = $this->client($dsn);
+        static::getContainer()->get('cache.rate_limiter')->clear();
+        $client->request('GET', '/contact');
+        $client->submitForm('Envoyer la demande', [
+            'contact[genre]' => $genre, 'contact[bateau]' => 'Jecrhys', 'contact[place]' => 'I49',
+            'contact[prenom]' => 'Jean', 'contact[nom]' => 'Fictif', 'contact[telephone]' => '06 39 98 00 00', 'contact[email]' => 'jean@example.com',
+            'contact[message]' => 'Le moteur chauffe', 'contact[accord]' => '1',
+        ]);
+        $client->followRedirect();
+        $this->assertResponseIsSuccessful();
+
+        if (null === $texte) {
+            $this->assertSelectorNotExists('.confirmation');
+
+            return;
+        }
+
+        $this->assertSelectorTextContains('.confirmation', 'jean@example.com');
+        $this->assertSelectorTextContains('.confirmation', $texte);
+        $this->assertSelectorTextContains('.confirmation', 'Spam');
+        $client->reload();
+        $this->assertSelectorNotExists('.confirmation');
+    }
+
+    public static function demandes(): iterable
+    {
+        yield 'intervention' => [self::EN_MARCHE, 'intervention', 'lien de suivi personnel'];
+        yield 'conseil' => [self::EN_MARCHE, 'conseil', 'récapitule votre demande'];
+        yield 'panne' => [self::EN_PANNE, 'intervention', null];
+        yield 'non réglé' => ['null://null', 'intervention', null];
     }
 
     private function client(string $dsn, bool $vider = true): KernelBrowser

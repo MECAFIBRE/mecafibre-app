@@ -16,6 +16,7 @@
             {% elseif etape == 1 and prevue %}{{ ticket.equipe(true) }} {{ ticket.intervenants(true)|length > 1 ? 'passent' : 'passe' }} {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}.
             {% else %}L'atelier a bien reçu votre demande et vous répond sous 48 heures ouvrées.{% endif %}
         </p>
+        {{ include('site/_confirmation.html.twig', {suivi: true}) }}
         <ol class="etapes">
             {% for libelle in ['Reçue', 'Planifiée', 'En cours', 'Terminée'] %}<li class="{{ loop.index0 <= etape ? 'faite' }}" {% if loop.index0 == etape %}aria-current="step"{% endif %}>{{ libelle }}</li>{% endfor %}
         </ol>
