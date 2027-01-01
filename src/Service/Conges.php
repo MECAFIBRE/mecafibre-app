@@ -107,7 +107,7 @@ class Conges
      * « precedents » vient des périodes terminées, « en_cours » de la période en cours. Les jours non pris
      * en fin de période sont signalés, jamais retirés : ce choix revient au responsable.
      *
-     * @return array{restant: float, precedents: float, en_cours: float, pris: int, en_attente: int, a_prendre: float, avant_le: \DateTimeImmutable, rappel: bool}|null
+     * @return array{restant: float, precedents: float, en_cours: float, pris: float, en_attente: int, a_prendre: float, avant_le: \DateTimeImmutable, rappel: bool}|null
      */
     public function solde(Intervenant $intervenant, ?\DateTimeImmutable $au = null): ?array
     {
@@ -132,7 +132,8 @@ class Conges
             }
         }
 
-        $pris = $enAttente = 0;
+        $pris = $intervenant->getCongesDejaPris();
+        $enAttente = 0;
 
         foreach ($demandes as $demande) {
             if (DemandeConge::CONGES_PAYES !== $demande->getType() || $demande->getFin() < $depuis) {
@@ -150,7 +151,7 @@ class Conges
             'restant' => round($precedents + $enCours - $pris, 2),
             'precedents' => round($precedents, 2),
             'en_cours' => $enCours,
-            'pris' => $pris,
+            'pris' => round($pris, 2),
             'en_attente' => $enAttente,
             'a_prendre' => $aPrendre,
             'avant_le' => $finPeriode->modify('-1 day'),

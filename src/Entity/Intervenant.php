@@ -68,6 +68,11 @@ class Intervenant
     #[Assert\Range(min: 0, max: 60)]
     private float $congesEnCours = 0;
 
+    /** Jours pris depuis cette date sans avoir été saisis comme absences, avant l'arrivée du logiciel par exemple. */
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\Range(min: 0, max: 1500)]
+    private float $congesDejaPris = 0;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -146,6 +151,18 @@ class Intervenant
     public function setCongesEnCours(?float $jours): static
     {
         $this->congesEnCours = $jours ?? 0;
+
+        return $this;
+    }
+
+    public function getCongesDejaPris(): float
+    {
+        return $this->congesDejaPris;
+    }
+
+    public function setCongesDejaPris(?float $jours): static
+    {
+        $this->congesDejaPris = $jours ?? 0;
 
         return $this;
     }

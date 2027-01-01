@@ -89,9 +89,19 @@ class CongesTest extends KernelTestCase
 
         $solde = $this->conges->solde($this->mikel, new \DateTimeImmutable('2027-03-01'));
         $this->assertSame(28.5, $solde['restant'], '12 + 17,5 + 2 mois à 2,5 - 6');
-        $this->assertSame([6, 6, 6.0], [$solde['pris'], $solde['en_attente'], $solde['a_prendre']]);
+        $this->assertSame([6.0, 6, 6.0], [$solde['pris'], $solde['en_attente'], $solde['a_prendre']]);
         $this->assertTrue($solde['rappel']);
         $this->assertFalse($this->conges->solde($this->mikel, new \DateTimeImmutable('2027-02-28'))['rappel']);
+    }
+
+    public function testDepuisLEmbaucheAvecLesCongesDejaPris(): void
+    {
+        $this->mikel->setCongesDepuis(new \DateTimeImmutable('2024-06-01'))->setCongesDejaPris(48.5);
+        $this->assertSame(29.0, $this->restant('2027-01-01'), '2 ans à 30 + 7 mois à 2,5 - 48,5');
+
+        $this->absence(DemandeConge::CONGES_PAYES, '2027-02-01', '2027-02-05');
+        $solde = $this->conges->solde($this->mikel, new \DateTimeImmutable('2027-02-01'));
+        $this->assertSame([25.5, 54.5, 5.5], [$solde['restant'], $solde['pris'], $solde['a_prendre']]);
     }
 
     private function restant(string $au): float

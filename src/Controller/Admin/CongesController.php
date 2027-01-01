@@ -128,7 +128,7 @@ class CongesController extends AbstractController
     #[Route('/solde/{id}', name: 'solde', methods: ['GET', 'POST'])]
     public function solde(Intervenant $intervenant, Request $request, EntityManagerInterface $em): Response
     {
-        $form = $this->createForm(SoldeCongesType::class, $intervenant)->handleRequest($request);
+        $form = $this->createForm(SoldeCongesType::class, $intervenant, ['regles' => $this->conges->regles()])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $em->flush();
@@ -140,7 +140,7 @@ class CongesController extends AbstractController
         return $this->render('admin/conge/formulaire.html.twig', [
             'form' => $form,
             'titre' => 'Solde de départ de '.$intervenant->getPrenom(),
-            'aide' => 'À recopier de la fiche de paie. Les jours acquis ensuite s\'ajoutent chaque mois ; les congés acceptés à partir de cette date sont déduits.',
+            'aide' => 'Après l\'enregistrement, comparez le solde affiché avec la dernière fiche de paie. Les jours s\'ajoutent ensuite chaque mois et les congés acceptés sont déduits.',
         ]);
     }
 

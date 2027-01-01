@@ -273,6 +273,11 @@ class TabletteTest extends WebTestCase
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.tableau-heures', '10,5 jours');
 
+        $this->client->request('GET', '/admin/conges/solde/'.$this->mikel->getId());
+        $this->client->submitForm('Enregistrer', ['solde_conges[congesDejaPris]' => '3,5']);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.tableau-heures', '7 jours');
+
         $this->client->request('GET', '/admin/conges/absence');
         $saisie = ['absence[intervenant]' => (string) $this->mikel->getId(), 'absence[type]' => DemandeConge::MALADIE, 'absence[debut]' => $this->lundi(), 'absence[fin]' => $this->lundi('+4 days')];
         $this->client->submitForm('Enregistrer', $saisie);
