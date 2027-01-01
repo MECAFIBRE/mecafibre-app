@@ -279,8 +279,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .ressemblance > .candidat { padding: 10px 0; border-top: 1px solid #0002; }
 .proprietaire { margin-bottom: 20px; }
 .proprietaire form { margin-top: 8px; }
-.fiche details > summary { cursor: pointer; font-weight: 500; }
-.fiche details > .carte { display: grid; gap: 16px; margin-top: 14px; }
+:is(.fiche, .ses-navires) details > summary { cursor: pointer; font-weight: 500; }
+:is(.fiche, .ses-navires) details > .carte { display: grid; gap: 16px; margin-top: 14px; }
 .chronologie { list-style: none; }
 .chronologie li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--trait); }
 .chronologie li.vide { display: block; }

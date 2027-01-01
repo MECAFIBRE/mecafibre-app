@@ -26,13 +26,43 @@
         </div>
     {{ form_end(form) }}
 
-    <section style="margin-top: 34px">
+    <section style="margin-top: 34px" class="ses-navires">
         <h2>Ses navires</h2>
-        <div class="lignes">
-            {% for propriete in proprietaire.proprietes %}
-                <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: propriete.navire.id}) }}"><span><strong>{{ propriete.navire.nom }}</strong></span><span class="etat">{{ propriete.estActuelle ? propriete.navire.immatriculation : "Jusqu'au " ~ propriete.jusqua|date('d/m/Y') }}</span></a>
-            {% else %}<p class="vide">Aucun navire.</p>{% endfor %}
-        </div>
+        {% for propriete in proprietaire.proprietes|filter(p => p.estActuelle) %}
+            <div class="proprietaire">
+                <h3><a href="{{ path('admin_navire_voir', {id: propriete.navire.id}) }}">{{ propriete.navire.nom }}</a></h3>
+                <p><small>{{ [propriete.navire.immatriculation, propriete.depuis ? 'depuis le ' ~ propriete.depuis|date('d/m/Y')]|filter(v => v)|join(', ') }}</small></p>
+                {{ include('admin/navire/_detacher.html.twig', {retour: 'proprietaire'}) }}
+            </div>
+        {% else %}<p class="vide">Aucun navire en ce moment.</p>{% endfor %}
+
+        <details>
+            <summary>Associer un navire</summary>
+            <form class="carte" method="post" action="{{ path('admin_navire_proprietaire_associer', {id: proprietaire.id}) }}">
+                <div>
+                    <label for="associer-navire">Navire déjà enregistré</label>
+                    <select id="associer-navire" name="navire" required data-controller="liste-recherche" data-liste-recherche-invite-value="Cherchez par nom, immatriculation ou propriétaire">
+                        <option value="">Choisir un navire</option>
+                        {% for navire in tous_les_navires()|filter(n => proprietaire not in n.proprietaires) %}<option value="{{ navire.id }}">{{ [navire.nom, navire.immatriculation, navire.proprietaires|map(p => p.nom)|join(' et ') ?: 'sans propriétaire']|filter(v => v)|join(', ') }}</option>{% endfor %}
+                    </select>
+                </div>
+                <label>Depuis le <input type="date" name="le" value="{{ 'now'|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}" required></label>
+                <fieldset>
+                    <legend>S'il a déjà un propriétaire</legend>
+                    <label class="case"><input type="radio" name="mode" value="remplace" checked> {{ proprietaire.nom }} le remplace</label>
+                    <label class="case"><input type="radio" name="mode" value="avec"> Ils le possèdent ensemble</label>
+                </fieldset>
+                {{ include('gestion/_jeton.html.twig') }}
+                <button class="bouton principal">Associer</button>
+            </form>
+        </details>
+        <p style="margin-top: 14px"><a class="bouton petit" href="{{ path('admin_navire_nouveau', {proprietaire: proprietaire.id}) }}">Créer un nouveau navire pour ce propriétaire</a></p>
+
+        {% set anciens = proprietaire.proprietes|filter(p => not p.estActuelle) %}
+        {% if anciens|length %}
+            <h3 style="margin-top: 24px">Ses anciens navires</h3>
+            {% for propriete in anciens %}<p><a href="{{ path('admin_navire_voir', {id: propriete.navire.id}) }}">{{ propriete.navire.nom }}</a> <small>{{ propriete.depuis ? 'Du ' ~ propriete.depuis|date('d/m/Y') ~ ' au ' : "Jusqu'au " }}{{ propriete.jusqua|date('d/m/Y') }}</small></p>{% endfor %}
+        {% endif %}
     </section>
 
     {% if proprietaire.proprietes is empty %}

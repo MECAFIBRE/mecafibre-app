@@ -12,6 +12,7 @@ use App\Entity\ProprieteNavire;
 use App\Entity\RappelEntretien;
 use App\Entity\Ticket;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -21,6 +22,7 @@ class Navires
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Galerie $galerie,
+        private readonly ClockInterface $clock,
         #[Autowire('%dossier_photos_navires%')]
         private readonly string $dossier,
     ) {
@@ -52,19 +54,41 @@ class Navires
         $this->em->flush();
     }
 
-    /** @return bool Faux si c'est le seul propriétaire : un navire en garde toujours un */
-    public function detacher(ProprieteNavire $propriete): bool
+    /** Le propriétaire reste visible comme ancien propriétaire, ou disparaît du navire s'il y était par erreur ($le vide). */
+    public function detacher(ProprieteNavire $propriete, ?\DateTimeImmutable $le): void
     {
-        $navire = $propriete->getNavire();
-
-        if ($propriete->estActuelle() && \count($navire->getProprietaires()) < 2) {
-            return false;
+        if (null === $le) {
+            $propriete->getProprietaire()->getProprietes()->removeElement($propriete);
+            $propriete->getNavire()->getProprietes()->removeElement($propriete);
+        } else {
+            $propriete->terminer($le);
         }
 
-        $navire->getProprietes()->removeElement($propriete);
         $this->em->flush();
+    }
 
-        return true;
+    /**
+     * Ce qui empêche de terminer ces propriétés à cette date, ou null.
+     *
+     * @param iterable<ProprieteNavire> $proprietes
+     */
+    public function dateRefusee(iterable $proprietes, ?\DateTimeImmutable $le): ?string
+    {
+        if (null === $le) {
+            return 'Indiquez la date du changement.';
+        }
+
+        if ($le > $this->clock->now()) {
+            return 'Cette date est dans le futur.';
+        }
+
+        foreach ($proprietes as $propriete) {
+            if (null !== $propriete->getDepuis() && $propriete->getDepuis() > $le) {
+                return "Cette date est avant l'arrivée du propriétaire actuel.";
+            }
+        }
+
+        return null;
     }
 
     public function supprimer(Navire $navire): void

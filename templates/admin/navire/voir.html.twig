@@ -88,13 +88,13 @@
                         <h3><a href="{{ path('admin_navire_proprietaire_modifier', {id: proprietaire.id}) }}">{{ proprietaire.nom }}</a></h3>
                         {% if proprietaire.telephone %}<p><a href="tel:{{ proprietaire.telephone|replace({' ': '', '.': ''}) }}">{{ proprietaire.telephone }}</a></p>{% endif %}
                         {% if proprietaire.email %}<p><a href="mailto:{{ proprietaire.email }}">{{ proprietaire.email }}</a></p>{% endif %}
-                        {% if navire.proprietaires|length > 1 %}
-                            <form method="post" action="{{ path('admin_navire_detacher', {id: navire.id, propriete: propriete.id}) }}" data-turbo-confirm="Retirer ce propriétaire du navire ?">{{ include('gestion/_jeton.html.twig') }}<button class="bouton petit danger">Retirer</button></form>
-                        {% endif %}
+                        {{ include('admin/navire/_detacher.html.twig') }}
                     </div>
+                {% else %}
+                    <p class="message">Ce navire n'a pas de propriétaire en ce moment.</p>
                 {% endfor %}
-                <p style="margin-bottom: 14px"><a class="bouton petit" href="{{ path('admin_navire_changer_proprietaire', {id: navire.id}) }}">Changer de propriétaire</a></p>
-                <details {{ form.vars.submitted ? 'open' : '' }}>
+                {% if navire.proprietaires %}<p style="margin-bottom: 14px"><a class="bouton petit" href="{{ path('admin_navire_changer_proprietaire', {id: navire.id}) }}">Changer de propriétaire</a></p>{% endif %}
+                <details {{ form.vars.submitted or not navire.proprietaires ? 'open' : '' }}>
                     <summary>Ajouter un propriétaire</summary>
                     {{ form_start(form, {attr: {class: 'carte'}}) }}
                         {{ form_errors(form) }}
@@ -130,7 +130,7 @@
                 <p style="margin-top: 10px"><a class="bouton petit" href="{{ path('admin_navire_rappel_nouveau', {id: navire.id}) }}">Ajouter un rappel</a></p>
             </section>
             {% set anciennes = navire.proprietes|filter(p => not p.estActuelle) %}
-            {% if anciennes %}
+            {% if anciennes|length %}
                 <section>
                     <h2>Anciens propriétaires</h2>
                     {% for propriete in anciennes %}

@@ -3,9 +3,12 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Proprietaire;
+use App\Entity\ProprieteNavire;
 use App\Form\ProprietaireType;
+use App\Repository\NavireRepository;
 use App\Repository\ProprietaireRepository;
 use App\Service\AnciensProprietaires;
+use App\Service\Navires;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
-/** Un propriétaire se crée depuis la fiche d'un navire. */
+/** Un propriétaire se crée depuis la fiche d'un navire, ou par l'import des clients. */
 #[Route('/admin/navires/proprietaires', name: 'admin_navire_proprietaire_', requirements: ['id' => Requirement::DIGITS])]
 class ProprietaireController extends AbstractController
 {
@@ -63,6 +66,30 @@ class ProprietaireController extends AbstractController
         }
 
         return $this->render('admin/proprietaire/formulaire.html.twig', ['form' => $form, 'proprietaire' => $proprietaire, 'titre' => $titre, 'echeance' => $anciens->echeance($proprietaire)]);
+    }
+
+    /** Le navire change de propriétaire, ou en a un de plus. */
+    #[Route('/{id}/associer', name: 'associer', methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function associer(Proprietaire $proprietaire, Request $request, NavireRepository $navires, Navires $gestion): Response
+    {
+        $saisie = $request->getPayload();
+        $navire = ctype_digit($saisie->getString('navire')) ? $navires->find($saisie->getInt('navire')) : null;
+        $le = \DateTimeImmutable::createFromFormat('!Y-m-d', $saisie->getString('le')) ?: null;
+        $partants = 'avec' === $saisie->getString('mode') ? [] : $navire?->getProprietes()->filter(static fn (ProprieteNavire $p) => $p->estActuelle())->getValues() ?? [];
+
+        if (null === $navire) {
+            $this->addFlash('erreur', 'Choisissez un navire.');
+        } elseif (\in_array($proprietaire, $navire->getProprietaires(), true)) {
+            $this->addFlash('erreur', \sprintf('%s possède déjà « %s ».', $proprietaire->getNom(), $navire->getNom()));
+        } elseif (null !== $refus = $gestion->dateRefusee($partants, $le)) {
+            $this->addFlash('erreur', $refus);
+        } else {
+            $gestion->changerProprietaire($navire, $partants, $proprietaire, $le);
+            $this->addFlash('succes', \sprintf('« %s » est associé à %s.', $navire->getNom(), $proprietaire->getNom()));
+        }
+
+        return $this->redirectToRoute('admin_navire_proprietaire_modifier', ['id' => $proprietaire->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id}/supprimer', name: 'supprimer', methods: ['POST'])]

@@ -46,7 +46,7 @@
             <h2>Fiches à vérifier</h2>
             <div class="lignes">
                 {% for navire in a_verifier %}
-                    <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: navire.id}) }}"><span><strong>{{ navire.nom }}</strong><br>{{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</span><span class="etat"><small>créée {{ navire.creeLe|depuis }}</small></span></a>
+                    <a class="ligne ligne-demande" href="{{ path('admin_navire_voir', {id: navire.id}) }}"><span><strong>{{ navire.nom }}</strong><br>{{ navire.proprietaires|map(p => p.nom)|join(' et ') ?: 'Sans propriétaire' }}</span><span class="etat"><small>créée {{ navire.creeLe|depuis }}</small></span></a>
                 {% endfor %}
             </div>
         </section>
@@ -72,7 +72,7 @@
                 {% if navire.photoPrincipale %}<img class="vignette" src="{{ path('admin_navire_photo', {id: navire.id, photo: navire.photoPrincipale.id}) }}" alt="" loading="lazy">{% else %}<span class="vignette"></span>{% endif %}
                 <div>
                     <h2><a href="{{ path('admin_navire_voir', {id: navire.id}) }}">{{ navire.nom }}</a></h2>
-                    {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}{% if navire.immatriculation %} <small>{{ navire.immatriculation }}</small>{% endif %}<br>
+                    {{ navire.proprietaires|map(p => p.nom)|join(' et ') ?: 'Sans propriétaire' }}{% if navire.immatriculation %} <small>{{ navire.immatriculation }}</small>{% endif %}<br>
                     <small>{{ [[navire.constructeur, navire.modele]|filter(v => v)|join(' '), navire.port, [navire.ponton, navire.place]|filter(v => v)|join(' '), navire.situationLibelle]|filter(v => v)|join(', ') }}</small>
                 </div>
                 <div class="actions"><a class="bouton petit" href="{{ path('admin_navire_modifier', {id: navire.id}) }}">Modifier</a></div>

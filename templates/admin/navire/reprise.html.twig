@@ -23,7 +23,7 @@
                         <select name="choix[{{ groupe.cle }}]">
                             <option value="">Décider plus tard</option>
                             <option value="nouveau" {% if groupe.propose == 'nouveau' %}selected{% endif %}>Créer une nouvelle fiche</option>
-                            {% for navire in groupe.candidats %}<option value="{{ navire.id }}" {% if groupe.propose == navire.id ~ '' %}selected{% endif %}>Relier à {{ navire.nom }}{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}, {{ navire.proprietaires|map(p => p.nom)|join(' et ') }}</option>{% endfor %}
+                            {% for navire in groupe.candidats %}<option value="{{ navire.id }}" {% if groupe.propose == navire.id ~ '' %}selected{% endif %}>Relier à {{ navire.nom }}{% if navire.immatriculation %}, {{ navire.immatriculation }}{% endif %}, {{ navire.proprietaires|map(p => p.nom)|join(' et ') ?: 'Sans propriétaire' }}</option>{% endfor %}
                         </select>
                     </label>
                 </section>

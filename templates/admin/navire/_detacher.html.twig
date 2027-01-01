@@ -1,0 +1,12 @@
+{# Champs : propriete. « retour » vaut « proprietaire » depuis la fiche du propriétaire. #}
+<details>
+    <summary>Détacher</summary>
+    <form class="carte" method="post" action="{{ path('admin_navire_detacher', {id: propriete.navire.id, propriete: propriete.id}) }}">
+        <p>{{ propriete.proprietaire.nom }} ne possède plus « {{ propriete.navire.nom }} ». L'historique reste sur le navire.</p>
+        <label>Depuis le <input type="date" name="le" value="{{ 'now'|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}"></label>
+        <label class="case"><input type="checkbox" name="erreur" value="1"> C'était une erreur : ne pas le garder dans les anciens propriétaires</label>
+        {% if retour|default %}<input type="hidden" name="retour" value="{{ retour }}">{% endif %}
+        {{ include('gestion/_jeton.html.twig') }}
+        <button class="bouton">Détacher</button>
+    </form>
+</details>

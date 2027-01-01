@@ -26,6 +26,7 @@ class NavireRepository extends ServiceEntityRepository
         'travaux' => 'En travaux',
         'prevoir' => 'Travaux à prévoir',
         'rappels' => 'Entretien à faire',
+        'sans_proprietaire' => 'Sans propriétaire',
         'ancien' => "Rien depuis plus d'un an",
     ];
 
@@ -99,6 +100,7 @@ class NavireRepository extends ServiceEntityRepository
                 ->andWhere('NOT '.$existe(Intervention::class, 'x.jour >= :unAn'))
                 ->andWhere('NOT '.$existe(Ticket::class, 'y.termineLe >= :unAn', 'y'))
                 ->setParameter('unAn', $this->clock->now()->modify('-1 year')->setTime(0, 0)),
+            'sans_proprietaire' => $qb->andWhere('NOT '.$existe(ProprieteNavire::class, 'x.jusqua IS NULL')),
             'rappels' => $qb->andWhere('n IN (:avecRappel)')->setParameter('avecRappel', array_map(static fn (RappelEntretien $r) => $r->getNavire()->getId(), $this->rappels->dus()) ?: [0]),
             default => null,
         };

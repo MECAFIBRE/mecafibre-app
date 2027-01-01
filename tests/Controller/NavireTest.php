@@ -6,6 +6,7 @@ use App\Entity\MoteurNavire;
 use App\Entity\Navire;
 use App\Entity\PhotoNavire;
 use App\Entity\Proprietaire;
+use App\Entity\ProprieteNavire;
 use App\Service\Navires;
 use App\Tests\BaseDeDonneesTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -161,26 +162,87 @@ class NavireTest extends WebTestCase
         $this->assertSame(2, $this->nombre(MoteurNavire::class), 'une ligne vide ne crée pas de moteur');
     }
 
-    public function testUnNavireGardeToujoursUnProprietaire(): void
+    public function testUnProprietaireSeDetacheATousMoments(): void
     {
         $navire = $this->navire('Mouette', 'Alix Fictif');
         $this->connecter();
         $adresse = '/admin/navires/'.$navire->getId();
 
         $this->client->request('GET', $adresse);
+        $this->assertSelectorTextNotContains('aside', 'Anciens propriétaires');
         $this->client->submitForm('Ajouter', ['form[proprietaire][nouveau][nom]' => 'Sacha Fictif']);
         $page = $this->client->followRedirect();
         $this->assertCount(2, $page->filter('.proprietaire'));
+        $detacher = $page->selectButton('Détacher');
 
-        $retirer = $page->selectButton('Retirer');
-        $this->assertCount(2, $retirer);
-        $this->client->submit($retirer->eq(0)->form());
+        $this->client->submit($detacher->eq(0)->form(['le' => (new \DateTimeImmutable('+2 days'))->format('Y-m-d')]));
+        $this->assertStringContainsString('dans le futur', $this->client->followRedirect()->text());
+
+        $this->client->submit($detacher->eq(0)->form(['le' => '2026-05-04']));
         $page = $this->client->followRedirect();
-        $this->assertCount(1, $page->filter('.proprietaire'));
-        $this->assertStringContainsString('Sacha Fictif', $page->filter('.proprietaire')->text());
+        $this->assertSame('Sacha Fictif', $page->filter('.proprietaire h3')->text());
+        $this->assertStringContainsString("Jusqu'au 04/05/2026", $page->filter('aside')->text());
 
-        $this->client->submit($retirer->eq(1)->form());
-        $this->assertStringContainsString('garde toujours un propriétaire', $this->client->followRedirect()->text());
+        // Le dernier aussi, et une erreur de saisie ne laisse pas de trace
+        $form = $detacher->eq(1)->form();
+        $form['erreur']->tick();
+        $this->client->submit($form);
+        $page = $this->client->followRedirect();
+        $this->assertStringContainsString("n'a plus de propriétaire", $page->text());
+        $this->assertCount(0, $page->filter('.proprietaire'));
+        $this->assertStringNotContainsString('Sacha Fictif Jusqu', $page->filter('aside')->text());
+        $this->assertSame(1, $this->nombre(ProprieteNavire::class));
+
+        foreach (['/admin/navires?filtre=sans_proprietaire', '/admin/tickets/nouveau', '/admin/tickets/nouveau?navire='.$navire->getId(), '/admin/navires/export'] as $autre) {
+            $this->client->request('GET', $autre);
+            $this->assertResponseIsSuccessful($autre);
+        }
+
+        $this->client->request('GET', '/admin/navires?filtre=sans_proprietaire');
+        $this->assertSelectorTextContains('.ligne-bateau', 'Mouette');
+
+        $this->client->request('GET', $adresse);
+        $this->client->submitForm('Ajouter', ['form[proprietaire][nouveau][nom]' => 'Camille Fictif']);
+        $this->assertSame('Camille Fictif', $this->client->followRedirect()->filter('.proprietaire h3')->text());
+    }
+
+    public function testAssocierEtDetacherDepuisLaFicheDuProprietaire(): void
+    {
+        $navire = $this->navire('Mouette', 'Alix Fictif');
+        $sacha = $this->navire('Ondine', 'Sacha Fictif')->getProprietaires()[0];
+        $camille = $this->navire('Petrel', 'Camille Fictif')->getProprietaires()[0];
+        $this->connecter();
+        $id = (string) $navire->getId();
+
+        // Vente : Sacha remplace Alix
+        $this->client->request('GET', '/admin/navires/proprietaires/'.$sacha->getId());
+        $this->assertSelectorTextNotContains('.ses-navires', 'Ses anciens navires');
+        $this->client->submitForm('Associer', ['navire' => $id, 'le' => '2026-06-01']);
+        $page = $this->client->followRedirect();
+        $this->assertCount(2, $page->filter('.ses-navires .proprietaire'));
+        $page = $this->client->request('GET', "/admin/navires/$id");
+        $this->assertSame(['Sacha Fictif'], $page->filter('.proprietaire h3')->each(static fn ($h) => $h->text()));
+        $this->assertStringContainsString("Jusqu'au 01/06/2026", $page->filter('aside')->text());
+
+        // Copropriété, puis une date impossible
+        $this->client->request('GET', '/admin/navires/proprietaires/'.$camille->getId());
+        $this->client->submitForm('Associer', ['navire' => $id, 'le' => '2026-01-01']);
+        $this->assertStringContainsString("avant l'arrivée", $this->client->followRedirect()->text());
+        $this->client->submitForm('Associer', ['navire' => $id, 'le' => '2026-07-01', 'mode' => 'avec']);
+        $page = $this->client->followRedirect();
+        $this->assertStringContainsString('depuis le 01/07/2026', $page->filter('.ses-navires')->text());
+
+        // Camille revend sa part, et retrouve le navire dans ses anciens
+        $ligne = $page->filter('.ses-navires .proprietaire')->reduce(static fn ($l) => str_contains($l->text(), 'Mouette'));
+        $this->client->submit($ligne->selectButton('Détacher')->form(['le' => '2026-08-01']));
+        $this->assertResponseRedirects('/admin/navires/proprietaires/'.$camille->getId());
+        $this->assertStringContainsString('Du 01/07/2026 au 01/08/2026', $this->client->followRedirect()->filter('.ses-navires')->text());
+
+        // Nouveau navire : son propriétaire est déjà choisi
+        $this->client->clickLink('Créer un nouveau navire pour ce propriétaire');
+        $this->assertSelectorExists('option[value="'.$camille->getId().'"][selected]');
+        $this->client->submitForm('Enregistrer', ['navire[nom]' => 'Sterne']);
+        $this->assertSame('Camille Fictif', $this->client->followRedirect()->filter('.proprietaire h3')->text());
     }
 
     public function testLesPhotosRestentPrivees(): void

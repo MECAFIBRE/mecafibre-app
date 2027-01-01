@@ -78,10 +78,16 @@ class NavireController extends AbstractController
     }
 
     #[Route('/nouveau', name: 'nouveau', methods: ['GET', 'POST'])]
-    public function nouveau(Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    public function nouveau(Request $request, #[CurrentUser] Utilisateur $utilisateur, #[MapQueryParameter] ?int $proprietaire = null): Response
     {
         $navire = new Navire();
-        $form = $this->createForm(NavireType::class, $navire, ['avec_proprietaire' => true])->handleRequest($request);
+        $form = $this->createForm(NavireType::class, $navire, ['avec_proprietaire' => true]);
+
+        if (null !== $proprietaire && $connu = $this->proprietaires->find($proprietaire)) {
+            $form->get('proprietaire')->setData(['connu' => $connu, 'nouveau' => null]);
+        }
+
+        $form->handleRequest($request);
         $ressemblants = $memes = [];
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -215,17 +221,28 @@ class NavireController extends AbstractController
         return $this->redirectToRoute('admin_navire_liste', [], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/{id}/proprietaires/{propriete}/retirer', name: 'detacher', methods: ['POST'])]
+    /** Possible à tout moment : un navire peut rester sans propriétaire en attendant le nouveau. */
+    #[Route('/{id}/proprietaires/{propriete}/detacher', name: 'detacher', methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
-    public function detacher(Navire $navire, #[MapEntity(mapping: ['propriete' => 'id', 'id' => 'navire'])] ProprieteNavire $propriete): Response
+    public function detacher(Navire $navire, #[MapEntity(mapping: ['propriete' => 'id', 'id' => 'navire'])] ProprieteNavire $propriete, Request $request): Response
     {
-        if ($this->gestion->detacher($propriete)) {
-            $this->addFlash('succes', 'Propriétaire retiré de ce navire.');
+        $saisie = $request->getPayload();
+        $proprietaire = $propriete->getProprietaire();
+        $le = \DateTimeImmutable::createFromFormat('!Y-m-d', $saisie->getString('le')) ?: null;
+        $erreur = $saisie->getBoolean('erreur');
+
+        if (!$propriete->estActuelle()) {
+            $this->addFlash('erreur', \sprintf('%s est déjà un ancien propriétaire.', $proprietaire->getNom()));
+        } elseif (!$erreur && null !== $refus = $this->gestion->dateRefusee([$propriete], $le)) {
+            $this->addFlash('erreur', $refus);
         } else {
-            $this->addFlash('erreur', "Un navire garde toujours un propriétaire. Ajoutez d'abord le bon.");
+            $this->gestion->detacher($propriete, $erreur ? null : $le);
+            $this->addFlash('succes', \sprintf('%s est détaché de « %s ».%s', $proprietaire->getNom(), $navire->getNom(), $navire->getProprietaires() ? '' : " Ce navire n'a plus de propriétaire."));
         }
 
-        return $this->versNavire($navire);
+        return 'proprietaire' === $saisie->getString('retour')
+            ? $this->redirectToRoute('admin_navire_proprietaire_modifier', ['id' => $proprietaire->getId()], Response::HTTP_SEE_OTHER)
+            : $this->versNavire($navire);
     }
 
     /** Vente du navire : l'ancien propriétaire garde ses dates, l'historique technique reste au navire. */
@@ -242,8 +259,8 @@ class NavireController extends AbstractController
 
             if (\in_array($nouveau, $navire->getProprietaires(), true)) {
                 $form->addError(new FormError(\sprintf('%s possède déjà ce navire.', $nouveau->getNom())));
-            } elseif (array_any($partants, static fn (ProprieteNavire $p) => null !== $p->getDepuis() && $p->getDepuis() > $le)) {
-                $form->addError(new FormError("Cette date est avant l'arrivée du propriétaire actuel."));
+            } elseif (null !== $refus = $this->gestion->dateRefusee($partants, $le)) {
+                $form->addError(new FormError($refus));
             } elseif ([] !== $memes && !$form->get('forcer')->getData()) {
                 $form->addError(new FormError('Ce téléphone ou cet email est déjà enregistré. Choisissez la personne dans la liste.'));
             } else {
