@@ -8,10 +8,14 @@
         <a class="bouton principal" href="{{ path('admin_ticket_nouveau') }}">Nouveau ticket</a>
     </div>
 
-    {% if suivi.a_traiter %}
+    {% set alerte_courriels = not courriels.regle or courriels.echecs %}
+    {% if alerte_courriels or suivi.a_traiter %}
         <section class="a-traiter">
             <h2>À traiter</h2>
-            <ul>{% for point in suivi.a_traiter %}<li><a href="{{ path(point.route, point.parametres) }}">{{ point.texte }}</a></li>{% endfor %}</ul>
+            <ul>
+                {% if alerte_courriels %}<li><a href="{{ path('admin_compte_voir', {_fragment: 'emails'}) }}">{{ include('admin/_courriels.html.twig') }}</a></li>{% endif %}
+                {% for point in suivi.a_traiter %}<li><a href="{{ path(point.route, point.parametres) }}">{{ point.texte }}</a></li>{% endfor %}
+            </ul>
         </section>
     {% endif %}
 

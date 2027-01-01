@@ -6,6 +6,7 @@ use App\Entity\Intervenant;
 use App\Entity\Ticket;
 use App\Repository\IntervenantRepository;
 use App\Repository\TicketRepository;
+use App\Service\Courriels;
 use App\Service\Manutentions;
 use App\Service\Planning;
 use App\Service\SuiviEquipe;
@@ -17,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class TableauDeBordController extends AbstractController
 {
     #[Route('/admin', name: 'admin_tableau_de_bord', methods: ['GET'])]
-    public function index(TicketRepository $tickets, IntervenantRepository $intervenants, Planning $planning, SuiviEquipe $suivi, Manutentions $manutentions, ClockInterface $clock): Response
+    public function index(TicketRepository $tickets, IntervenantRepository $intervenants, Planning $planning, SuiviEquipe $suivi, Manutentions $manutentions, Courriels $courriels, ClockInterface $clock): Response
     {
         $aujourdhui = $clock->now();
         $equipe = $intervenants->actifs();
@@ -35,6 +36,7 @@ class TableauDeBordController extends AbstractController
             'standby' => $tickets->parStatuts([Ticket::STATUT_STANDBY], 8),
             'intervenants' => $equipe,
             'etats' => $etats,
+            'courriels' => $courriels->etat(),
             'suivi' => $suivi->tableau($salaries),
             'mouvements' => array_merge(...array_column($manutentions->calendrier($aujourdhui, $aujourdhui->setTime(0, 0)->modify('+7 days')), 'mouvements')),
             'semaine' => $planning->semaine($aujourdhui->modify('monday this week')),

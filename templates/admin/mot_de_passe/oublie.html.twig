@@ -1,0 +1,21 @@
+{% extends 'admin/connexion.html.twig' %}
+
+{% block title %}Mot de passe oublié{% endblock %}
+
+{% block formulaire %}
+    <form method="post" action="{{ path('mot_de_passe_demander') }}" class="carte" data-turbo="false">
+        <h1>Mot de passe oublié</h1>
+        {% if not regle %}
+            <p class="message message-erreur">Le site ne peut pas encore envoyer d'email. Demandez un nouveau mot de passe à la personne qui met le site en ligne.</p>
+        {% elseif envoye %}
+            <p class="message" role="status">Si un compte existe avec cette adresse, un email vient de partir. Le lien marche pendant une heure. Regardez aussi dans les indésirables.</p>
+        {% else %}
+            {% if refuse %}<p class="message message-erreur" role="alert">Trop de demandes. Attendez un quart d'heure.</p>{% endif %}
+            <p class="discret">Indiquez l'adresse de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+            <label>Email <input type="email" name="email" autocomplete="username" required autofocus></label>
+            {{ include('gestion/_jeton.html.twig') }}
+            <button class="bouton principal">Recevoir le lien</button>
+        {% endif %}
+        <p><a href="{{ path('admin_connexion') }}">Revenir à la connexion</a></p>
+    </form>
+{% endblock %}

@@ -1,0 +1,5 @@
+{%- if not courriels.regle -%}
+    Aucun email ne part du site : l'envoi n'est pas réglé
+{%- else -%}
+    {{ courriels.echecs > 1 ? courriels.echecs ~ ' emails ne sont pas partis, le dernier le' : "Un email n'est pas parti le" }} {{ courriels.dernier|jour }} à {{ courriels.dernier|heure }}
+{%- endif -%}

@@ -1,0 +1,21 @@
+{% extends 'admin/connexion.html.twig' %}
+
+{% block title %}Nouveau mot de passe{% endblock %}
+
+{% block formulaire %}
+    {% if valable %}
+        {{ form_start(form, {attr: {class: 'carte', 'data-turbo': 'false'}}) }}
+            <h1>Nouveau mot de passe</h1>
+            {{ form_errors(form) }}
+            {{ form_row(form.nouveau.first) }}
+            {{ form_row(form.nouveau.second) }}
+            <button class="bouton principal">Enregistrer</button>
+        {{ form_end(form) }}
+    {% else %}
+        <div class="carte">
+            <h1>Ce lien ne marche plus</h1>
+            <p>Il a déjà servi, ou il date de plus d'une heure.</p>
+            <p><a class="bouton principal" href="{{ path('mot_de_passe_oublie') }}">Demander un nouveau lien</a></p>
+        </div>
+    {% endif %}
+{% endblock %}

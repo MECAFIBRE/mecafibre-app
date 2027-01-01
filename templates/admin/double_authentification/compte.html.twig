@@ -8,6 +8,11 @@
     <div class="titre"><h1>Mon compte</h1></div>
 
     <section>
+        <h2>Mot de passe</h2>
+        <p><a class="bouton" href="{{ path('admin_compte_mot_de_passe') }}">Changer mon mot de passe</a></p>
+    </section>
+
+    <section>
         <h2>Double authentification</h2>
 
         {% if codes_secours %}
@@ -55,6 +60,24 @@
                     </form>
                 </div>
             </div>
+        {% endif %}
+    </section>
+
+    <section id="emails">
+        <h2>Emails du site</h2>
+        {% if not courriels.regle or courriels.echecs %}
+            <p class="message message-erreur">{{ include('admin/_courriels.html.twig') }}</p>
+            <p class="texte">Aucune demande n'est perdue : elles sont toutes dans « Tickets » et « Demandes ». Mais ni vous ni le client n'êtes prévenus par email.</p>
+        {% else %}
+            <p>Aucun problème d'envoi.</p>
+        {% endif %}
+        {% if courriels.regle %}
+            <form method="post" action="{{ path('admin_compte_essai_email') }}">
+                {{ include('gestion/_jeton.html.twig') }}
+                <button class="bouton">Envoyer un email d'essai à {{ courriels.atelier }}</button>
+            </form>
+        {% else %}
+            <p class="texte">Le réglage se fait sur le serveur, par la personne qui met le site en ligne.</p>
         {% endif %}
     </section>
 {% endblock %}

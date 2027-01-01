@@ -10,3 +10,8 @@ rate_limiter:
             policy: sliding_window
             limit: 6
             interval: '10 minutes'
+        # Changement de mot de passe et demandes de lien par email
+        mot_de_passe:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'

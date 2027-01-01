@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Utilisateur;
+use App\Service\Courriels;
 use Doctrine\ORM\EntityManagerInterface;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
@@ -29,7 +30,7 @@ class DoubleAuthentificationController extends AbstractController
     }
 
     #[Route('', name: 'voir', methods: ['GET'])]
-    public function voir(#[CurrentUser] Utilisateur $utilisateur, Request $request): Response
+    public function voir(#[CurrentUser] Utilisateur $utilisateur, Request $request, Courriels $courriels): Response
     {
         // Le secret proposé reste en session tant que le compte n'a pas prouvé qu'il le lit bien
         $secret = $utilisateur->isTotpAuthenticationEnabled()
@@ -39,6 +40,7 @@ class DoubleAuthentificationController extends AbstractController
         return $this->render('admin/double_authentification/compte.html.twig', [
             'secret' => $secret,
             'qr' => $secret ? $this->qrCode($utilisateur, $secret) : null,
+            'courriels' => $courriels->etat(),
             'codes_secours' => $request->getSession()->remove('codes_secours'),
         ]);
     }

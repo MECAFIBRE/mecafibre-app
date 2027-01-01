@@ -1,0 +1,16 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Changer mon mot de passe{% endblock %}
+
+{% block retour %}{{ path('admin_compte_voir') }}{% endblock %}
+
+{% block contenu %}
+    <h1>Changer mon mot de passe</h1>
+    {{ form_start(form, {attr: {class: 'carte formulaire'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.actuel) }}
+        {{ form_row(form.nouveau.first) }}
+        {{ form_row(form.nouveau.second) }}
+        <div class="actions"><button class="bouton principal">Enregistrer</button><a class="bouton" href="{{ path('admin_compte_voir') }}">Annuler</a></div>
+    {{ form_end(form) }}
+{% endblock %}
