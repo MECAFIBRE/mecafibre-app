@@ -53,6 +53,13 @@
             </div>
             {% if nombres.nouveau > nouveaux|length %}<p><a href="{{ path('admin_ticket_liste', {statut: 'nouveau'}) }}">Voir les {{ nombres.nouveau }} nouveaux tickets</a></p>{% endif %}
         </section>
+        {% if attente_pieces %}
+            <section>
+                <h2>En attente de pièces</h2>
+                <div class="lignes">{% for ticket in attente_pieces %}{{ include('admin/ticket/_ligne.html.twig') }}{% endfor %}</div>
+                {% if nombres.attente_pieces > attente_pieces|length %}<p><a href="{{ path('admin_ticket_liste', {statut: 'attente_pieces'}) }}">Voir les {{ nombres.attente_pieces }} tickets en attente de pièces</a></p>{% endif %}
+            </section>
+        {% endif %}
         <section>
             <h2>En stand-by</h2>
             <div class="lignes">

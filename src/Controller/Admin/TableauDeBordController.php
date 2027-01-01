@@ -33,6 +33,7 @@ class TableauDeBordController extends AbstractController
             'aujourdhui' => $aujourdhui,
             'nombres' => $tickets->compterParStatut(),
             'nouveaux' => $tickets->parStatuts([Ticket::STATUT_NOUVEAU], 8),
+            'attente_pieces' => $tickets->parStatuts([Ticket::STATUT_ATTENTE_PIECES], 8),
             'standby' => $tickets->parStatuts([Ticket::STATUT_STANDBY], 8),
             'intervenants' => $equipe,
             'etats' => $etats,

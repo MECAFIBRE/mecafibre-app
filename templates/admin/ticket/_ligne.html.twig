@@ -2,7 +2,7 @@
     <span class="plaque">{{ ticket.place }}</span>
     <span>
         <strong>{{ ticket.bateauNom }}</strong>{% if ticket.urgent %} <span class="urgent">Urgent</span>{% endif %}<br>
-        {{ ticket.typeLibelle }}, {{ ticket.client }}
+        {{ ticket.typeLibelle }}, {{ ticket.client }}{% if ticket.piecesAttendues %}<br><small>Attend : {{ ticket.piecesAttendues }}</small>{% endif %}
     </span>
     <span class="etat">
         {{ include('admin/ticket/_statut.html.twig') }}<br>

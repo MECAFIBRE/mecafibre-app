@@ -4,7 +4,7 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block contenu %}
-    {% set etape = {nouveau: 0, estime: 0, planifie: 1, en_cours: 2, standby: 2, termine: 3}[ticket.statut] %}
+    {% set etape = {nouveau: 0, estime: 0, attente_pieces: 0, planifie: 1, en_cours: 2, standby: 2, termine: 3}[ticket.statut] %}
     {% set prevue = ticket.intervenants and ticket.debutPrevu %}
     <div class="largeur fiche suivi">
         <p class="discret">Demande {{ ticket.id }}, reçue le {{ ticket.recuLe|date_longue }}</p>
@@ -14,6 +14,7 @@
             {% elseif ticket.statut == 'standby' %}L'intervention est en pause. L'atelier vous tient au courant.
             {% elseif etape == 2 %}L'intervention est en cours.
             {% elseif etape == 1 and prevue %}{{ ticket.equipe(true) }} {{ ticket.intervenants(true)|length > 1 ? 'passent' : 'passe' }} {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}.
+            {% elseif ticket.statut == 'attente_pieces' %}L'atelier a bien reçu votre demande et attend des pièces avant de fixer la date.
             {% else %}L'atelier a bien reçu votre demande et vous répond sous 48 heures ouvrées.{% endif %}
         </p>
         {{ include('site/_confirmation.html.twig', {suivi: true}) }}

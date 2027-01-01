@@ -93,12 +93,16 @@ class TicketController extends AbstractController
 
         $this->gestion->preremplir($ticket, $navire, $client);
 
-        $form = $this->createForm(TicketType::class, $ticket)->handleRequest($request);
+        $form = $this->createForm(TicketType::class, $ticket, ['avec_pieces' => true])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $origine?->setStatut(Demande::STATUT_TRAITEE);
             $libelle = null === $origine ? 'Ticket créé' : \sprintf('Ticket créé depuis la demande %d', $origine->getId());
             $this->gestion->creer($ticket, (string) $utilisateur->getPrenomNom(), null === $navire ? $libelle : \sprintf('%s, relié au navire %s', $libelle, $navire->getNom()), $client);
+
+            if (null !== $pieces = $ticket->getPiecesAttendues()) {
+                $this->gestion->attendrePieces($ticket, $pieces, (string) $utilisateur->getPrenomNom());
+            }
 
             return $this->redirectToRoute('admin_ticket_voir', ['id' => $ticket->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -260,6 +264,28 @@ class TicketController extends AbstractController
         }
 
         return $this->render('admin/ticket/_disponibilites.html.twig', ['ticket' => $ticket, 'etats' => $etats]);
+    }
+
+    #[Route('/{id}/attendre-pieces', name: 'attendre_pieces', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function attendrePieces(Ticket $ticket, Request $request, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $pieces = mb_substr(trim($request->getPayload()->getString('pieces')), 0, 255);
+
+        if ('' === $pieces) {
+            $this->addFlash('erreur', 'Indiquez les pièces attendues.');
+
+            return $this->versTicket($ticket);
+        }
+
+        return $this->siPossible($ticket, 'attendre_pieces', fn () => $this->gestion->attendrePieces($ticket, $pieces, (string) $utilisateur->getPrenomNom()));
+    }
+
+    #[Route('/{id}/pieces-arrivees', name: 'recevoir_pieces', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function recevoirPieces(Ticket $ticket, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        return $this->siPossible($ticket, 'recevoir_pieces', fn () => $this->gestion->recevoirPieces($ticket, (string) $utilisateur->getPrenomNom()));
     }
 
     #[Route('/{id}/demarrer', name: 'demarrer', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]

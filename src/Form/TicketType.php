@@ -30,10 +30,19 @@ class TicketType extends AbstractType
             ->add('nom', TextType::class, ['label' => 'Nom ou société', 'empty_data' => ''])
             ->add('telephone', TelType::class, ['label' => 'Téléphone', 'required' => false, 'empty_data' => ''])
             ->add('email', EmailType::class, ['label' => 'Email', 'required' => false]);
+
+        if ($options['avec_pieces']) {
+            $builder->add('piecesAttendues', TextType::class, [
+                'label' => 'Pièces attendues',
+                'help' => "Laissez vide si vous avez tout. Sinon, le ticket reste de côté et l'équipe ne le voit pas.",
+                'required' => false,
+                'attr' => ['placeholder' => 'Turbine, courroie', 'maxlength' => 255],
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Ticket::class]);
+        $resolver->setDefaults(['data_class' => Ticket::class, 'avec_pieces' => false]);
     }
 }

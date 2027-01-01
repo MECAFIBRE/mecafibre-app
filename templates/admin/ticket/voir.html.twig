@@ -53,6 +53,14 @@
         </div>
 
         <aside class="carte">
+            {% if peut(ticket, 'recevoir_pieces') %}
+                <form method="post" action="{{ path('admin_ticket_recevoir_pieces', {id: ticket.id}) }}">
+                    <h2>En attente de pièces</h2>
+                    <p>L'équipe ne voit pas ce ticket. Quand tout est arrivé, vous pourrez l'attribuer.</p>
+                    {{ include('gestion/_jeton.html.twig') }}
+                    <button class="bouton principal">Les pièces sont arrivées</button>
+                </form>
+            {% endif %}
             {% if form %}
                 <h2>{{ ticket.debutPrevu ? 'Réattribuer ou replanifier' : 'Estimer et attribuer' }}</h2>
                 {{ form_start(form, {attr: {'data-controller': 'disponibilites', 'data-disponibilites-url-value': path('admin_ticket_disponibilites', {id: ticket.id}), 'data-action': 'change->disponibilites#charger'}}) }}
@@ -81,6 +89,15 @@
                         {% if peut(ticket, 'estimer') %}{{ form_widget(form.estimer, {attr: {class: 'bouton'}}) }}{% else %}{% do form.estimer.setRendered %}{% endif %}
                     </div>
                 {{ form_end(form) }}
+            {% endif %}
+
+            {% if peut(ticket, 'attendre_pieces') %}
+                <form method="post" action="{{ path('admin_ticket_attendre_pieces', {id: ticket.id}) }}"{% if ticket.statut == 'planifie' %} data-turbo-confirm="Retirer ce ticket du planning et de la tablette en attendant les pièces ?"{% endif %}>
+                    {% if ticket.statut != 'attente_pieces' %}<h2>Il manque des pièces ?</h2>{% endif %}
+                    <label>Pièces attendues <input name="pieces" value="{{ ticket.piecesAttendues }}" maxlength="255" placeholder="Turbine, courroie" required></label>
+                    {{ include('gestion/_jeton.html.twig') }}
+                    <button class="bouton">{{ ticket.statut == 'attente_pieces' ? 'Corriger la liste' : 'Mettre de côté' }}</button>
+                </form>
             {% endif %}
 
             {% if peut(ticket, 'demarrer') %}

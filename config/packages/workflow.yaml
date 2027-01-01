@@ -7,10 +7,16 @@ workflow:
                 property: statut
             supports: App\Entity\Ticket
             initial_marking: nouveau
-            places: [nouveau, estime, planifie, en_cours, standby, termine]
+            places: [nouveau, estime, attente_pieces, planifie, en_cours, standby, termine]
             transitions:
                 - { name: estimer, from: nouveau, to: estime }
                 - { name: estimer, from: estime, to: estime }
+                # Gardé par l'admin : l'équipe ne voit le ticket qu'une fois les pièces arrivées et le ticket attribué
+                - { name: attendre_pieces, from: nouveau, to: attente_pieces }
+                - { name: attendre_pieces, from: estime, to: attente_pieces }
+                - { name: attendre_pieces, from: planifie, to: attente_pieces }
+                - { name: attendre_pieces, from: attente_pieces, to: attente_pieces }
+                - { name: recevoir_pieces, from: attente_pieces, to: nouveau }
                 - { name: planifier, from: nouveau, to: planifie }
                 - { name: planifier, from: estime, to: planifie }
                 - { name: planifier, from: planifie, to: planifie }

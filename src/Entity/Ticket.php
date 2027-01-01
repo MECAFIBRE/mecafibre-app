@@ -31,6 +31,7 @@ class Ticket
 
     public const STATUT_NOUVEAU = 'nouveau';
     public const STATUT_ESTIME = 'estime';
+    public const STATUT_ATTENTE_PIECES = 'attente_pieces';
     public const STATUT_PLANIFIE = 'planifie';
     public const STATUT_EN_COURS = 'en_cours';
     public const STATUT_STANDBY = 'standby';
@@ -39,6 +40,7 @@ class Ticket
     public const STATUTS = [
         self::STATUT_NOUVEAU => 'Nouveau',
         self::STATUT_ESTIME => 'Estimé',
+        self::STATUT_ATTENTE_PIECES => 'En attente de pièces',
         self::STATUT_PLANIFIE => 'Planifié',
         self::STATUT_EN_COURS => 'En cours',
         self::STATUT_STANDBY => 'En stand-by',
@@ -146,6 +148,11 @@ class Ticket
 
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $motifStandby = null;
+
+    /** Ce que l'atelier attend avant d'attribuer le ticket. */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $piecesAttendues = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $recuLe;
@@ -467,6 +474,18 @@ class Ticket
                 $this->affectations->add(new AffectationTicket($this, $intervenant));
             }
         }
+
+        return $this;
+    }
+
+    public function getPiecesAttendues(): ?string
+    {
+        return $this->piecesAttendues;
+    }
+
+    public function setPiecesAttendues(?string $piecesAttendues): static
+    {
+        $this->piecesAttendues = $piecesAttendues;
 
         return $this;
     }

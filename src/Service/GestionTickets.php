@@ -106,6 +106,22 @@ class GestionTickets
         $this->tracer($ticket, \sprintf('Temps estimé : %s', $this->format->duree($minutes)), $auteur);
     }
 
+    /** Met le ticket de côté. S'il était attribué, il quitte le planning et la tablette. */
+    public function attendrePieces(Ticket $ticket, string $pieces, string $auteur): void
+    {
+        $this->workflow->apply($ticket, 'attendre_pieces');
+        $ticket->attribuerA([], $this->clock->now())->setDebutPrevu(null)->setPiecesAttendues($pieces);
+        $this->tracer($ticket, \sprintf('En attente de pièces : %s', $pieces), $auteur);
+    }
+
+    public function recevoirPieces(Ticket $ticket, string $auteur): void
+    {
+        $this->workflow->apply($ticket, 'recevoir_pieces');
+        $pieces = $ticket->getPiecesAttendues();
+        $ticket->setPiecesAttendues(null);
+        $this->tracer($ticket, \sprintf('Pièces arrivées : %s', $pieces), $auteur);
+    }
+
     /**
      * @param Intervenant|list<Intervenant> $equipe
      * @param array<int, int>               $passe  Minutes déjà passées par les personnes retirées, rangées par identifiant

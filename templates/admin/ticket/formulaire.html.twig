@@ -40,7 +40,7 @@
         {{ form_errors(form) }}
         <fieldset><legend>Bateau</legend>{{ form_row(form.bateauNom) }}{{ form_row(form.place) }}{{ form_row(form.immatriculation) }}{{ form_row(form.bateauModele) }}</fieldset>
         <fieldset><legend>Client</legend>{{ form_row(form.prenom) }}{{ form_row(form.nom) }}{{ form_row(form.telephone) }}{{ form_row(form.email) }}</fieldset>
-        <fieldset><legend>Intervention</legend>{{ form_row(form.type) }}<div class="large">{{ form_row(form.description) }}</div><div class="cases large">{{ form_row(form.urgent) }}{{ form_row(form.clientPresent) }}</div></fieldset>
+        <fieldset><legend>Intervention</legend>{{ form_row(form.type) }}<div class="large">{{ form_row(form.description) }}</div><div class="cases large">{{ form_row(form.urgent) }}{{ form_row(form.clientPresent) }}</div>{% if form.piecesAttendues is defined %}<div class="large">{{ form_row(form.piecesAttendues) }}</div>{% endif %}</fieldset>
         <div class="actions">
             <button class="bouton principal">Enregistrer</button>
             <a class="bouton" href="{{ ticket.id ? path('admin_ticket_voir', {id: ticket.id}) : path('admin_ticket_liste') }}">Annuler</a>
