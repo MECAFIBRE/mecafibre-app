@@ -15,6 +15,7 @@ workflow:
                 - { name: attendre_pieces, from: nouveau, to: attente_pieces }
                 - { name: attendre_pieces, from: estime, to: attente_pieces }
                 - { name: attendre_pieces, from: planifie, to: attente_pieces }
+                - { name: attendre_pieces, from: standby, to: attente_pieces }
                 - { name: attendre_pieces, from: attente_pieces, to: attente_pieces }
                 - { name: recevoir_pieces, from: attente_pieces, to: nouveau }
                 - { name: planifier, from: nouveau, to: planifie }

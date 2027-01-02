@@ -76,7 +76,7 @@
                             <p><a href="{{ path('admin_intervenant_nouveau') }}">Ajoutez d'abord un membre à l'équipe</a>.</p>
                         {% endfor %}
                     </fieldset>
-                    {% if ticket.statut in ['en_cours', 'standby'] %}
+                    {% if ticket.statut != 'planifie' %}
                         {% for personne in ticket.intervenants(true) %}
                             {% set minutes = ticket.affectationDe(personne).minutes %}
                             <label>Si vous retirez {{ personne.prenom }} : temps déjà passé (heures) <input type="number" name="passe[{{ personne.id }}]" min="0" step="0.25" value="{{ app.request.request.all.passe[personne.id]|default(minutes ? minutes / 60) }}"></label>
@@ -92,11 +92,11 @@
             {% endif %}
 
             {% if peut(ticket, 'attendre_pieces') %}
-                <form method="post" action="{{ path('admin_ticket_attendre_pieces', {id: ticket.id}) }}"{% if ticket.statut == 'planifie' %} data-turbo-confirm="Retirer ce ticket du planning et de la tablette en attendant les pièces ?"{% endif %}>
+                <form method="post" action="{{ path('admin_ticket_attendre_pieces', {id: ticket.id}) }}"{% if ticket.statut in ['planifie', 'standby'] %} data-turbo-confirm="Retirer ce ticket du planning et de la tablette en attendant les pièces ?"{% endif %}>
                     {% if ticket.statut != 'attente_pieces' %}<h2>Il manque des pièces ?</h2>{% endif %}
                     <label>Pièces attendues <input name="pieces" value="{{ ticket.piecesAttendues }}" maxlength="255" placeholder="Turbine, courroie" required></label>
                     {{ include('gestion/_jeton.html.twig') }}
-                    <button class="bouton">{{ ticket.statut == 'attente_pieces' ? 'Corriger la liste' : 'Mettre de côté' }}</button>
+                    <button class="bouton">{{ ticket.statut == 'attente_pieces' ? 'Corriger la liste' : (ticket.statut == 'standby' ? 'Passer en attente de pièces' : 'Mettre de côté') }}</button>
                 </form>
             {% endif %}
 

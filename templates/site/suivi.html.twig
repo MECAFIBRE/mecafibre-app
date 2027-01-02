@@ -5,13 +5,17 @@
 
 {% block contenu %}
     {% set etape = {nouveau: 0, estime: 0, attente_pieces: 0, planifie: 1, en_cours: 2, standby: 2, termine: 3}[ticket.statut] %}
+    {# Travail commencé, puis mis de côté en attendant des pièces #}
+    {% set pause = etape == 0 and ticket.intervenants %}
+    {% if pause %}{% set etape = 2 %}{% endif %}
     {% set prevue = ticket.intervenants and ticket.debutPrevu %}
     <div class="largeur fiche suivi">
         <p class="discret">Demande {{ ticket.id }}, reçue le {{ ticket.recuLe|date_longue }}</p>
         <h1>{{ ticket.bateauNom }}, place {{ ticket.place }}</h1>
         <p class="chapeau">
             {% if etape == 3 %}L'intervention est terminée.
-            {% elseif ticket.statut == 'standby' %}L'intervention est en pause. L'atelier vous tient au courant.
+            {% elseif pause and ticket.statut == 'attente_pieces' %}L'intervention est en pause, en attendant des pièces. L'atelier vous tient au courant.
+            {% elseif pause or ticket.statut == 'standby' %}L'intervention est en pause. L'atelier vous tient au courant.
             {% elseif etape == 2 %}L'intervention est en cours.
             {% elseif etape == 1 and prevue %}{{ ticket.equipe(true) }} {{ ticket.intervenants(true)|length > 1 ? 'passent' : 'passe' }} {{ ticket.debutPrevu|jour }} à {{ ticket.debutPrevu|heure }}.
             {% elseif ticket.statut == 'attente_pieces' %}L'atelier a bien reçu votre demande et attend des pièces avant de fixer la date.

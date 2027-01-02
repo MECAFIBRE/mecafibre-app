@@ -73,6 +73,46 @@ class AttentePiecesTest extends WebTestCase
         $this->assertSelectorTextNotContains('main', 'Jecrhys');
     }
 
+    public function testUnStandbyPasseEnAttenteSansPerdreLEquipe(): void
+    {
+        $nora = $this->intervenant($this->em, 'Nora', ['mecanique']);
+        $sylvain = $this->intervenant($this->em, 'Sylvain', ['mecanique']);
+        $ticket = $this->ticket($this->em);
+        $gestion = static::getContainer()->get(GestionTickets::class);
+        $gestion->planifier($ticket, $nora, new \DateTimeImmutable('next monday 09:00'), 60, 'Test');
+        $gestion->demarrer($ticket, 'Nora');
+        $gestion->bloquer($ticket, 'piece', 'Nora');
+        $taches = '/atelier/'.$nora->getId();
+        $page = '/admin/tickets/'.$ticket->getId();
+
+        $this->client->request('GET', $page);
+        $this->client->submitForm('Passer en attente de pièces', ['pieces' => 'Turbine']);
+        $this->assertSame(Ticket::STATUT_ATTENTE_PIECES, $this->seul()->getStatut());
+        $this->assertNull($this->seul()->getMotifStandby());
+        $this->client->request('GET', $taches);
+        $this->assertSelectorTextNotContains('main', 'Jecrhys');
+        $this->client->request('GET', '/suivi/'.$ticket->getJeton());
+        $this->assertSelectorTextContains('.chapeau', 'en pause, en attendant des pièces');
+        $this->assertSelectorTextContains('[aria-current=step]', 'En cours');
+
+        // Nora est proposée de nouveau. Si un autre prend la suite, son temps reste
+        $this->client->request('GET', $page);
+        $this->client->submitForm('Les pièces sont arrivées');
+        $this->client->followRedirect();
+        $this->assertSelectorExists('[name="planification[intervenants][]"][value="'.$nora->getId().'"][checked]');
+        $formulaire = $this->client->getCrawler()->selectButton('Attribuer et planifier')->form();
+        $valeurs = $formulaire->getPhpValues();
+        $valeurs['planification']['intervenants'] = [(string) $sylvain->getId()];
+        $valeurs['passe'] = [$nora->getId() => '1.5'];
+        $this->client->request('POST', $page, $valeurs);
+        $this->assertResponseRedirects($page);
+
+        $relu = $this->seul();
+        $this->assertSame(Ticket::STATUT_PLANIFIE, $relu->getStatut());
+        $this->assertSame(['Sylvain'], array_map(static fn ($i) => $i->getPrenom(), $relu->getIntervenants(true)));
+        $this->assertSame([90, null], $relu->getAffectations()->map(static fn ($a) => $a->getMinutes())->getValues());
+    }
+
     public function testSansPieceIndiqueeRienNeChange(): void
     {
         $ticket = $this->ticket($this->em);

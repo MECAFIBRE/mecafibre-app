@@ -106,11 +106,15 @@ class GestionTickets
         $this->tracer($ticket, \sprintf('Temps estimé : %s', $this->format->duree($minutes)), $auteur);
     }
 
-    /** Met le ticket de côté. S'il était attribué, il quitte le planning et la tablette. */
+    /** Met le ticket de côté : il quitte le planning et la tablette. Un travail commencé garde son équipe, pour ne pas perdre le temps passé. */
     public function attendrePieces(Ticket $ticket, string $pieces, string $auteur): void
     {
+        if (Ticket::STATUT_PLANIFIE === $ticket->getStatut()) {
+            $ticket->attribuerA([], $this->clock->now());
+        }
+
         $this->workflow->apply($ticket, 'attendre_pieces');
-        $ticket->attribuerA([], $this->clock->now())->setDebutPrevu(null)->setPiecesAttendues($pieces);
+        $ticket->setDebutPrevu(null)->setMotifStandby(null)->setPiecesAttendues($pieces);
         $this->tracer($ticket, \sprintf('En attente de pièces : %s', $pieces), $auteur);
     }
 
