@@ -359,6 +359,18 @@ class TicketController extends AbstractController
         return $this->versTicket($ticket);
     }
 
+    /** Recopie dans les fiches les informations du ticket cochées par l'admin. */
+    #[Route('/{id}/fiche', name: 'fiche', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit')]
+    public function fiche(Ticket $ticket, Request $request, Rapprochements $rapprochements, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $champs = array_values(array_filter($request->getPayload()->all('champs'), \is_string(...)));
+        $changes = $rapprochements->mettreAJour($ticket, $champs, (string) $utilisateur->getPrenomNom());
+        $this->addFlash($changes ? 'succes' : 'erreur', $changes ? \sprintf('Fiche mise à jour : %s.', implode(', ', $changes)) : 'Cochez ce que vous voulez reporter dans la fiche.');
+
+        return $this->versTicket($ticket);
+    }
+
     #[Route('/{id}/spam', name: 'spam', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
     #[IsCsrfTokenValid('submit')]
     public function spam(Ticket $ticket, Request $request, InterventionRepository $interventions, #[CurrentUser] Utilisateur $utilisateur): Response

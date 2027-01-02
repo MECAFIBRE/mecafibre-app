@@ -52,7 +52,7 @@ class NavireExtension
         return $this->navires->findBy([], ['nomCompare' => 'ASC', 'id' => 'ASC']);
     }
 
-    /** @return list<array{libelle: string, ticket: string, fiche: string}> */
+    /** @return list<array{code: string, libelle: string, ticket: string, fiche: string, modifiable: bool}> */
     #[AsTwigFunction('differences_navire')]
     public function differences(Ticket $ticket): array
     {

@@ -2,6 +2,7 @@
 {% macro choisir(ticket, valeur, libelle, classe) %}
     <form method="post" action="{{ path('admin_ticket_navire', {id: ticket.id}) }}">{{ include('gestion/_jeton.html.twig') }}<button class="bouton {{ classe }}" name="navire" value="{{ valeur }}">{{ libelle }}</button></form>
 {% endmacro %}
+{% macro difference(d) %}{{ d.libelle }} : « {{ d.ticket }} » dans le ticket, {{ d.fiche ? '« ' ~ d.fiche ~ ' » dans la fiche' : 'rien dans la fiche' }}{% endmacro %}
 
 <section id="navire">
     <h2>Navire</h2>
@@ -11,8 +12,20 @@
         {% if differences %}
             <div class="ressemblance">
                 <p><strong>Ce ticket ne dit pas la même chose que la fiche :</strong></p>
-                <ul>{% for d in differences %}<li>{{ d.libelle }} : « {{ d.ticket }} » dans le ticket, {{ d.fiche ? '« ' ~ d.fiche ~ ' » dans la fiche' : 'rien dans la fiche' }}</li>{% endfor %}</ul>
-                <p>La fiche n'a pas été changée.</p>
+                {% set modifiables = differences|filter(d => d.modifiable) %}
+                {% set autres = differences|filter(d => not d.modifiable) %}
+                {% if modifiables %}
+                    <form method="post" action="{{ path('admin_ticket_fiche', {id: ticket.id}) }}">
+                        {% for d in modifiables %}<label class="a-reporter"><input type="checkbox" name="champs[]" value="{{ d.code }}"{{ d.fiche ? '' : ' checked' }}><span>{{ _self.difference(d) }}</span></label>{% endfor %}
+                        <p>Cochez ce qui est juste dans le ticket. Le reste de la fiche ne change pas.</p>
+                        {{ include('gestion/_jeton.html.twig') }}
+                        <button class="bouton petit principal">Mettre à jour la fiche</button>
+                    </form>
+                {% endif %}
+                {% if autres %}
+                    <ul>{% for d in autres %}<li>{{ _self.difference(d) }}</li>{% endfor %}</ul>
+                    <p>{{ ticket.navire.proprietaires ? "Si le bateau a changé de mains, changez le propriétaire depuis la fiche du navire." : "Ces coordonnées iront dans la fiche du propriétaire." }}</p>
+                {% endif %}
             </div>
         {% endif %}
         {% if ticket.statut == 'termine' %}

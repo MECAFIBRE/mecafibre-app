@@ -174,6 +174,84 @@ class RapprochementTest extends WebTestCase
         $this->assertStringNotContainsString('Propriétaire', $texte);
     }
 
+    public function testLAdminReporteLeTicketDansLaFiche(): void
+    {
+        $navire = (new Navire())->setNom('Mouette')->setImmatriculation('ST C30893')->setPonton('I')->setPlace('49');
+        static::getContainer()->get(Navires::class)->creer($navire, (new Proprietaire())->setNom('Alix Fictif')->setTelephone('06 39 98 00 01'), 'Compte test');
+        $ticket = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'STC30893', 'place' => 'B12', 'telephone' => '06 39 98 00 07']);
+
+        // Ce qui manque est coché d'avance, ce qui serait remplacé ne l'est pas
+        $this->connecter();
+        $page = $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+        $this->assertSame(['email'], $page->filter('.a-reporter input[checked]')->extract(['value']));
+        $this->client->submitForm('Mettre à jour la fiche');
+        $this->assertStringContainsString('Fiche mise à jour : email.', $this->client->followRedirect()->text());
+        $relu = $this->relire($ticket)->getNavire();
+        $this->assertSame(['alix@example.com', '06 39 98 00 01', 'I', '49'], [$relu->getProprietaires()[0]->getEmail(), $relu->getProprietaires()[0]->getTelephone(), $relu->getPonton(), $relu->getPlace()]);
+
+        $jeton = $this->client->getCrawler()->filter('.ressemblance input[name=_token]')->attr('value');
+        $this->client->request('POST', '/admin/tickets/'.$ticket->getId().'/fiche', ['_token' => $jeton, 'champs' => ['telephone', 'place', 'inconnu']], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $this->assertSelectorNotExists('#navire .ressemblance', $this->client->followRedirect()->text());
+        $relu = $this->relire($ticket)->getNavire();
+        $this->assertSame(['06 39 98 00 07', 'B', '12'], [$relu->getProprietaires()[0]->getTelephone(), $relu->getPonton(), $relu->getPlace()]);
+    }
+
+    public function testLesCoordonneesDUnAutreNeRemplacentPasCellesDuProprietaire(): void
+    {
+        $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893']);
+        $ticket = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893', 'prenom' => 'Sacha', 'telephone' => '06 39 98 00 02', 'email' => 'sacha@example.com']);
+
+        $this->connecter();
+        $page = $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+        $this->assertStringContainsString('Sacha Fictif', $page->filter('#navire .ressemblance')->text());
+        $this->assertSelectorNotExists('.a-reporter');
+    }
+
+    public function testUnClientConnuQuiEcritDUneAutreAdresseGardeSaFiche(): void
+    {
+        // Fiche importée : un email, pas de téléphone ni de bateau
+        $this->em()->persist($alix = (new Proprietaire())->setNom('FICTIF Alix')->setEmail('ancien@example.com'));
+        $this->em()->flush();
+
+        $ticket = $this->envoyer(['bateau' => 'Mouette']);
+        $this->assertSame($alix->getId(), $ticket->getNavire()->getProprietaires()[0]->getId());
+        $this->assertSame('ancien@example.com', $ticket->getNavire()->getProprietaires()[0]->getEmail(), "rien n'est remplacé sans l'admin");
+
+        // Deux clients du même nom : impossible de savoir lequel
+        $this->em()->persist((new Proprietaire())->setNom('Alix Fictif')->setEmail('autre@example.com'));
+        $this->em()->flush();
+        $this->envoyer(['bateau' => 'Grand Large']);
+        $this->assertSame(3, $this->nombre(Proprietaire::class));
+    }
+
+    public function testUnNavireSansProprietaireLeRecoitDuTicket(): void
+    {
+        $this->em()->persist($navire = (new Navire())->setNom('Mouette')->setImmatriculation('ST C30893'));
+        $this->em()->flush();
+        $id = $navire->getId();
+
+        // Une personne inconnue, depuis le site : l'admin décide
+        $ticket = $this->envoyer(['bateau' => 'Mouette', 'immatriculation' => 'ST C30893']);
+        $this->assertSame([$id, []], [$ticket->getNavire()->getId(), $ticket->getNavire()->getProprietaires()]);
+        $this->connecter();
+        $this->client->request('GET', '/admin/tickets/'.$ticket->getId());
+        $this->client->submitForm('Mettre à jour la fiche');
+        $proprietaire = $this->relire($ticket)->getNavire()->getProprietaires()[0];
+        $this->assertSame(['Alix Fictif', '06 39 98 00 01', 'alix@example.com', false], [$proprietaire->getNom(), $proprietaire->getTelephone(), $proprietaire->getEmail(), $proprietaire->isAVerifier()]);
+
+        // Un client déjà enregistré : le lien se fait seul
+        $this->em()->persist((new Navire())->setNom('Grand Large')->setImmatriculation('ST C00009'));
+        $this->em()->flush();
+        $ticket = $this->envoyer(['bateau' => 'Grand Large', 'immatriculation' => 'ST C00009']);
+        $this->assertSame($proprietaire->getId(), $ticket->getNavire()->getProprietaires()[0]->getId());
+
+        // Parti du navire, il n'y revient pas tout seul
+        $navire = $ticket->getNavire();
+        static::getContainer()->get(Navires::class)->detacher($navire->getProprietes()->first(), new \DateTimeImmutable());
+        $ticket = $this->envoyer(['bateau' => 'Grand Large', 'immatriculation' => 'ST C00009']);
+        $this->assertSame([], $ticket->getNavire()->getProprietaires());
+    }
+
     public function testLaReponseAuClientNeReveleRien(): void
     {
         $textes = [];
